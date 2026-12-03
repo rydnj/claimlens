@@ -12,7 +12,7 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
 | 3 to 8 | Not started |
 
-Nothing has been pushed anywhere. The work is committed locally on its own branch, and `main` gets it only when the owner says so.
+The work is committed locally on `main` and has not been pushed anywhere.
 
 ## Your to-do list
 
@@ -26,11 +26,11 @@ Only you can do these. They are listed in the order they block the build.
   - **D72:** sales gets no metrics from `get_metric`, only the summary tables, because adding up summary cells silently leaves out suppressed ones. This reverses what D49 first said.
   - **D73:** every suppressed sales cell reads "suppressed to protect small groups", not the spec's "fewer than 11", because complementary cells can cover 11 or more people.
 - [ ] **Sign off the tighter rules**, or ask about any of them: D26 to D34, D41, D42, D44, D47, D48, D52 to D60, D62 to D71, D74 to D88, D90 to D97 and D99 to D118. None changes what a role sees.
-- [ ] **Approve merging the baseline into `main`.** Before anything is pushed to a public repository, decide which email the commits should carry: they hold the address you gave, and GitHub can give you a private `noreply` address instead.
+- [ ] **Choose the email your commits carry** before anything is pushed to a public repository. They hold the address you gave, and GitHub can give you a private `noreply` address instead.
 
 ### Before Phase 3 (the agent)
 
-- [ ] **Create an OpenAI API key** for this project and put it in `.env` yourself, as `OPENAI_API_KEY=...`. Never paste it into a chat.
+- [ ] **Create an OpenAI API key** for this project and put it in `.env` yourself, as `OPENAI_API_KEY=...`. Never paste it into a chat. Re-running `scripts/init_env.py` keeps that line.
 - [ ] **Set a monthly budget** on the OpenAI project (SPEC.md: "set a monthly budget on your OpenAI project").
 - [ ] **Choose the three models** at three price points, and say whether to add one Claude model as a fourth run (the spec allows it).
 
