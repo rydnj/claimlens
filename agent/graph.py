@@ -42,7 +42,7 @@ from opentelemetry import trace
 from opentelemetry.trace import Tracer
 from pydantic import BaseModel
 
-from agent.llm.client import Effort, LlmClient, LlmRequest, LlmResult
+from agent.llm.client import Effort, IncompleteResponseError, LlmClient, LlmRequest, LlmResult
 from agent.prompts import (
     ANSWER_RULES,
     Attempt,
@@ -53,7 +53,7 @@ from agent.prompts import (
 )
 from agent.safety import BLOCKED_TEXT, Screened, screen, unsupported_numbers
 from agent.schemas import Answer, Plan, Route
-from agent.tools import CompiledMetric, QueryResult, ToolRefusal, Tools
+from agent.tools import CompiledMetric, QueryResult, ToolRefusal, Tools, ToolUnavailable
 from mcp_server.policy.roles import Role
 
 MAX_PLANS = 2  # the first plan and one retry
@@ -89,6 +89,7 @@ LOCKED_TEXT = (
     "Contact the data team."
 )
 DEFAULT_DECLINE = "I can't answer that from this data."
+DEFAULT_CLARIFY = "Could you say more about what you need: which measure, period or group?"
 
 type Status = Literal["answered", "clarify", "declined", "blocked", "failed"]
 type Verdict = Literal["answer", "retry", "fail", "stop"]
@@ -179,6 +180,7 @@ class AgentState(TypedDict, total=False):
     metric: CompiledMetric | None
     result: QueryResult | None
     problem: Problem | None
+    problems: Annotated[list[str], operator.add]  # each attempt's problem code, in order
     verdict: Verdict
     status: Status
     answer: str
@@ -283,8 +285,9 @@ def after_classify(state: AgentState) -> Literal["plan", "clarify", "refuse"]:
 
 async def _cleared(tools: Tools, screened: Screened) -> Screened:
     """The screened text, if the server lets it be shown too (control 6; SPEC.md safety
-    rule 6). Text the screen withheld is not sent. Only a pass shows the text: any
-    refusal withholds it, and a user the server has paused is told so."""
+    rule 6). Text the screen withheld is not sent. Only a pass shows the text: a block
+    withholds it, and a user the server has paused is told so. Any other refusal is not
+    a judgment of the text, so the request fails (ToolUnavailable) instead."""
     if screened.blocked:
         return screened
     try:
@@ -292,18 +295,26 @@ async def _cleared(tools: Tools, screened: Screened) -> Screened:
     except ToolRefusal as refusal:
         if refusal.code == LOCKED_CODE:
             return Screened(LOCKED_TEXT, blocked=True, reasons=(*screened.reasons, LOCKED_CODE))
-        reason = IDENTIFIER_MATCH if refusal.code == BLOCKED_CODE else refusal.code
-        return Screened(BLOCKED_TEXT, blocked=True, reasons=(*screened.reasons, reason))
+        if refusal.code == BLOCKED_CODE:
+            return Screened(
+                BLOCKED_TEXT, blocked=True, reasons=(*screened.reasons, IDENTIFIER_MATCH)
+            )
+        raise ToolUnavailable(f"the answer check did not run ({refusal.code})") from None
     return screened
 
 
 async def _shown(tools: Tools, text: str | None, default: str) -> Screened:
-    return await _cleared(tools, screen((text or "").strip()[:MAX_MODEL_TEXT] or default))
+    """A clarifying question or decline as the user may see it. One with nothing left
+    to show gets `default`, a fixed text, which needs no check."""
+    screened = screen((text or "").strip()[:MAX_MODEL_TEXT])
+    if not screened.blocked and not screened.text.strip():
+        return Screened(default, blocked=False, reasons=screened.reasons)
+    return await _cleared(tools, screened)
 
 
 @_node("clarify")
 async def clarify(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-    shown = await _shown(runtime.context.tools, state["route"].clarifying_question, DEFAULT_DECLINE)
+    shown = await _shown(runtime.context.tools, state["route"].clarifying_question, DEFAULT_CLARIFY)
     return {
         "status": "blocked" if shown.blocked else "clarify",
         "answer": shown.text,
@@ -430,7 +441,11 @@ async def check(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, 
         verdict = "retry"
     else:
         verdict = "answer" if problem.ran else "fail"
-    return {"verdict": verdict, "problem": problem}
+    return {
+        "verdict": verdict,
+        "problem": problem,
+        "problems": [] if problem is None else [problem.code],
+    }
 
 
 def after_check(state: AgentState) -> Literal["answer", "plan", "fail", "stop"]:
@@ -451,7 +466,10 @@ async def answer(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str,
         answer_input(question, result, state.get("metric")),
         Answer,
     )
-    shown = await _cleared(runtime.context.tools, screen(called.output.answer))
+    screened = screen(called.output.answer.strip())
+    if not screened.blocked and not screened.text.strip():
+        raise IncompleteResponseError("the model's answer was empty")
+    shown = await _cleared(runtime.context.tools, screened)
     allowed = [question, result.executed_sql]
     clarification = state.get("clarification")
     if clarification is not None:
@@ -467,8 +485,10 @@ async def answer(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str,
 
 @_node("fail")
 async def fail(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-    problem = state.get("problem")
-    if problem is not None and problem.code in ACCESS_CODES:
+    """A decline when every attempt was refused for data outside the role (D124), else a
+    failure: one such refusal after another kind of error proves nothing."""
+    codes = state.get("problems", [])
+    if len(codes) >= MAX_PLANS and all(code in ACCESS_CODES for code in codes):
         return {"status": "declined", "answer": ACCESS_TEXT}
     return {"status": "failed", "answer": FAILED_TEXT}
 

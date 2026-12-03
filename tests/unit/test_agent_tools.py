@@ -199,6 +199,18 @@ async def test_an_answer_check_that_comes_back_changed_is_unavailable() -> None:
         await tools(client).check_answer("Medicare had the most claims.")
 
 
+@pytest.mark.parametrize("code", ["audit_unavailable", "internal_error", "busy", "unavailable"])
+async def test_a_refusal_for_a_server_outage_is_unavailable(code: str) -> None:
+    """An outage is not a policy decision: it must neither be retried by the planner nor
+    shown as a withheld answer."""
+    text, _ = envelope({"error": {"code": code, "message": "secret detail"}})
+    with pytest.raises(ToolUnavailable) as failed:
+        await tools(FakeClient(error(text))).run_sql("SELECT 1", None)
+    assert "secret detail" not in str(failed.value)
+    with pytest.raises(ToolUnavailable):
+        await tools(FakeClient(error(text))).check_answer("Acme had 10 claims.")
+
+
 async def test_a_blocked_answer_check_is_a_refusal() -> None:
     text, _ = envelope({"error": {"code": "blocked", "message": "blocked by the data policy"}})
     with pytest.raises(ToolRefusal) as refused:

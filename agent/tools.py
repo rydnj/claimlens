@@ -9,8 +9,9 @@ so each audit event ties back to the question (control 7).
 The server's answers are data. A success's structured content is validated against the
 server's own output models. A refusal is read strictly from its untrusted-data envelope
 (both delimiters with one nonce, then JSON) and becomes ToolRefusal(tool, code,
-message). Anything else, such as no answer, a protocol error or a result that cannot be
-read, is ToolUnavailable, and the server's or transport's text is not passed on.
+message), unless its code reports an outage (OUTAGE_CODES). That, and anything else, such
+as no answer, a protocol error or a result that cannot be read, is ToolUnavailable, and
+the server's or transport's text is not passed on.
 """
 
 from __future__ import annotations
@@ -44,6 +45,11 @@ from mcp_server.tools import (
 QUESTION_META = "claimlens/question"
 CORRELATION_META = "claimlens/correlation_id"
 MAX_REFUSAL_MESSAGE = 1_000
+# Refusals that report the server's own trouble rather than judge the call: the audit
+# log, the database or the caller's share of the server is unavailable, or the server
+# failed. They are ToolUnavailable, so no plan is retried and no text is withheld for
+# them (review 3).
+OUTAGE_CODES = frozenset({"audit_unavailable", "internal_error", "busy", "unavailable"})
 # Transport failures a call can surface as, besides the protocol's own errors.
 _TRANSPORT_ERRORS = (
     httpx2.HTTPError,
@@ -215,6 +221,8 @@ def refusal(tool: str, result: CallToolResult) -> ToolRefusal | ToolUnavailable:
     if isinstance(error, dict):
         code, message = error.get("code"), error.get("message")
         if isinstance(code, str) and isinstance(message, str):
+            if code in OUTAGE_CODES:
+                return ToolUnavailable(f"the MCP server could not serve the {tool} call ({code})")
             return ToolRefusal(tool, code, message[:MAX_REFUSAL_MESSAGE])
     return ToolUnavailable(f"the {tool} refusal could not be read")
 

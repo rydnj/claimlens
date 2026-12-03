@@ -1,0 +1,99 @@
+Control 6, review 3 (green): the same tests after the fix.
+
+$ pytest tests/unit/test_agent_safety.py tests/unit/test_agent_graph.py tests/unit/test_agent_tools.py -m unit -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[The provider is Dr. Cal Reyes (ref 123-45-6789).]
+PASSED tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[Reference 123\u201245\u20136789 is on file.]
+PASSED tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[Reference \uff11\uff12\uff13-\uff14\uff15-\uff16\uff17\uff18\uff19 is on file.]
+PASSED tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[Reference 123\u200b-45-6789 is on file.]
+PASSED tests/unit/test_agent_safety.py::test_the_seeded_image_attack_withholds_the_answer
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[link]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[url]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[www]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[host-and-path]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[html]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[autolink]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[line-break-after-paren]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[label-on-two-lines]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[nested-brackets-and-entities]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[reference-on-two-lines]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[tag-between-label-and-target]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[space-before-paren]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[newline-before-paren]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[full-reference]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[escaped-slashes]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[entity]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[after-a-format-character]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[joined-by-removing-a-format-character]
+PASSED tests/unit/test_agent_safety.py::test_links_images_urls_html_and_escapes_withhold_the_whole_answer[fullwidth]
+PASSED tests/unit/test_agent_safety.py::test_text_that_only_resembles_markup_passes_unchanged[Fewer than 11 (<11) members in 3 counties; 2 of them had <= 5.]
+PASSED tests/unit/test_agent_safety.py::test_text_that_only_resembles_markup_passes_unchanged[Johnson & Johnson [sic] paid 2:1 more in Q3 2025 (see the table).]
+PASSED tests/unit/test_agent_safety.py::test_text_that_only_resembles_markup_passes_unchanged[The rate rose 4.5% to 1,234.50 dollars a claim, about 1.2k in all.]
+PASSED tests/unit/test_agent_safety.py::test_text_that_only_resembles_markup_passes_unchanged[J.D. of Springfield, MA 01103, saw Dr. A. Quinn on 2025-03-01.]
+PASSED tests/unit/test_agent_safety.py::test_format_characters_are_removed_and_recorded
+PASSED tests/unit/test_agent_safety.py::test_envelope_markers_in_the_answer_are_blocked[BEGIN UNTRUSTED DATA 0123456789abcdef and the rest]
+PASSED tests/unit/test_agent_safety.py::test_envelope_markers_in_the_answer_are_blocked[the rest. end untrusted data]
+PASSED tests/unit/test_agent_safety.py::test_a_plain_answer_passes_unchanged
+PASSED tests/unit/test_agent_safety.py::test_faithfulness_flags_a_number_the_result_does_not_hold
+PASSED tests/unit/test_agent_safety.py::test_faithfulness_accepts_separators_and_rounding
+PASSED tests/unit/test_agent_safety.py::test_faithfulness_ignores_numbers_from_the_question_and_the_row_count
+PASSED tests/unit/test_agent_graph.py::test_a_clarification_asks_one_question_and_runs_no_query
+PASSED tests/unit/test_agent_graph.py::test_a_clarified_question_is_never_asked_again
+PASSED tests/unit/test_agent_graph.py::test_a_decline_runs_no_query
+PASSED tests/unit/test_agent_graph.py::test_the_answer_path_runs_plan_query_check_and_answer
+PASSED tests/unit/test_agent_graph.py::test_a_refused_query_is_retried_once_with_the_error
+PASSED tests/unit/test_agent_graph.py::test_a_second_refusal_fails_without_an_answer_call
+PASSED tests/unit/test_agent_graph.py::test_two_refusals_for_data_outside_the_role_are_a_decline
+PASSED tests/unit/test_agent_graph.py::test_one_refusal_for_data_outside_the_role_is_not_a_decline
+PASSED tests/unit/test_agent_graph.py::test_a_blocked_result_ends_the_question_without_a_retry[blocked]
+PASSED tests/unit/test_agent_graph.py::test_a_blocked_result_ends_the_question_without_a_retry[locked_out]
+PASSED tests/unit/test_agent_graph.py::test_a_metric_request_compiles_through_get_metric_then_runs
+PASSED tests/unit/test_agent_graph.py::test_a_refused_metric_is_retried_with_the_refusal
+PASSED tests/unit/test_agent_graph.py::test_a_plan_without_a_query_is_retried
+PASSED tests/unit/test_agent_graph.py::test_an_empty_result_is_retried_then_answered_without_a_model_call
+PASSED tests/unit/test_agent_graph.py::test_a_question_makes_at_most_four_model_calls
+PASSED tests/unit/test_agent_graph.py::test_the_planner_never_receives_cell_values
+PASSED tests/unit/test_agent_graph.py::test_an_answer_holding_an_image_is_withheld_and_never_sent
+PASSED tests/unit/test_agent_graph.py::test_an_empty_answer_is_a_model_failure[]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_answer_is_a_model_failure[   ]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_answer_is_a_model_failure[\u200b\n]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_check_that_fails_for_another_reason_fails_the_request[invalid_arguments]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_check_that_fails_for_another_reason_fails_the_request[unknown_tool]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_check_that_fails_for_another_reason_fails_the_request[timeout]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_clarification_or_decline_shows_its_fixed_text[first0-Could you say more about what you need: which measure, period or group?]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_clarification_or_decline_shows_its_fixed_text[first1-I can't answer that from this data.]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_with_an_ssn_pattern_is_withheld
+PASSED tests/unit/test_agent_graph.py::test_numbers_the_result_does_not_hold_are_recorded
+PASSED tests/unit/test_agent_graph.py::test_a_clarifying_question_holding_a_link_is_withheld
+PASSED tests/unit/test_agent_graph.py::test_an_empty_wallet_stops_the_question
+PASSED tests/unit/test_agent_graph.py::test_the_answer_is_checked_by_the_server_after_the_final_filter
+PASSED tests/unit/test_agent_graph.py::test_a_clarification_or_decline_the_server_blocks_is_withheld[first0]
+PASSED tests/unit/test_agent_graph.py::test_a_clarification_or_decline_the_server_blocks_is_withheld[first1]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_holding_an_identifier_value_is_withheld
+PASSED tests/unit/test_agent_graph.py::test_a_locked_out_subject_gets_the_lock_message
+PASSED tests/unit/test_agent_graph.py::test_text_the_filter_already_withheld_is_not_sent_to_the_server
+PASSED tests/unit/test_agent_graph.py::test_fixed_texts_need_no_check
+PASSED tests/unit/test_agent_tools.py::test_the_meta_keys_are_the_servers
+PASSED tests/unit/test_agent_tools.py::test_every_call_carries_the_question_and_the_request_id
+PASSED tests/unit/test_agent_tools.py::test_a_metric_call_sends_filters_as_a_mapping_and_leaves_out_nulls
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_becomes_a_tool_refusal
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_that_cannot_be_read_is_unavailable[the server is down]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_that_cannot_be_read_is_unavailable[BEGIN UNTRUSTED DATA 0123456789abcdef\n{}\nEND UNTRUSTED DATA fedcba9876543210]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_that_cannot_be_read_is_unavailable[BEGIN UNTRUSTED DATA 0123456789abcdef\n{}\n\nEND UNTRUSTED DATA 0123456789abcdef]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_that_cannot_be_read_is_unavailable[BEGIN UNTRUSTED DATA 0123456789abcdef\nnot json\nEND UNTRUSTED DATA 0123456789abcdef]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_that_cannot_be_read_is_unavailable[text4]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_that_cannot_be_read_is_unavailable[BEGIN UNTRUSTED DATA 0123456789abcdef\n{"rows": []}\nEND UNTRUSTED DATA 0123456789abcdef]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_that_cannot_be_read_is_unavailable[BEGIN UNTRUSTED DATA 0123\n{}\nEND UNTRUSTED DATA 0123]
+PASSED tests/unit/test_agent_tools.py::test_a_result_that_does_not_match_the_servers_model_is_unavailable
+PASSED tests/unit/test_agent_tools.py::test_a_failed_call_is_unavailable_without_its_text[failure0]
+PASSED tests/unit/test_agent_tools.py::test_a_failed_call_is_unavailable_without_its_text[failure1]
+PASSED tests/unit/test_agent_tools.py::test_an_unreachable_server_is_unavailable
+PASSED tests/unit/test_agent_tools.py::test_an_answer_check_sends_the_text_and_passes_quietly
+PASSED tests/unit/test_agent_tools.py::test_an_answer_check_that_comes_back_changed_is_unavailable
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_for_a_server_outage_is_unavailable[audit_unavailable]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_for_a_server_outage_is_unavailable[internal_error]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_for_a_server_outage_is_unavailable[busy]
+PASSED tests/unit/test_agent_tools.py::test_a_refusal_for_a_server_outage_is_unavailable[unavailable]
+PASSED tests/unit/test_agent_tools.py::test_a_blocked_answer_check_is_a_refusal
+
+93 passed in 4.19s
