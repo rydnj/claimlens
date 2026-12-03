@@ -1,0 +1,7 @@
+The agent's budget guard, Phase 3: before the ledger exists, the tests cannot import agent.llm.ledger or agent.llm.pricing, so the whole module fails.
+
+$ pytest tests/unit/test_agent_budget.py -q --tb=no -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_agent_budget.py
+
+1 error in 0.16s
