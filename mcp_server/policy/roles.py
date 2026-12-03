@@ -26,6 +26,7 @@ class DbRole(StrEnum):
     ANALYST = "cl_analyst"
     AUDIT_WRITER = "cl_audit_writer"
     POLICY_READER = "cl_policy_reader"
+    QUESTION_WRITER = "cl_question_writer"
 
     @classmethod
     def for_role(cls, role: Role) -> DbRole:
@@ -34,4 +35,4 @@ class DbRole(StrEnum):
 
 
 USER_DB_ROLES = (DbRole.SALES, DbRole.SUPERVISOR, DbRole.ANALYST)
-SERVICE_DB_ROLES = (DbRole.AUDIT_WRITER, DbRole.POLICY_READER)
+SERVICE_DB_ROLES = (DbRole.AUDIT_WRITER, DbRole.POLICY_READER, DbRole.QUESTION_WRITER)

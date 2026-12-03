@@ -223,11 +223,12 @@ def test_no_one_can_change_or_remove_an_event(
 # outlives rebuilds and CREATE OR REPLACE keeps a function's grants, so the build revokes
 # every login role's grants before granting these; anything else is stale.
 SERVICE_SCHEMA_GRANTS = {
-    "audit": {("cl_audit_writer", "USAGE")},
+    "audit": {("cl_audit_writer", "USAGE"), ("cl_question_writer", "USAGE")},
     "policy": {("cl_policy_reader", "USAGE")},
 }
 SERVICE_OBJECT_GRANTS = {
     "audit.events": {("cl_audit_writer", "INSERT")},
+    "audit.questions": {("cl_question_writer", "INSERT")},
     "audit.lock_clears": set(),
     "audit.subject_locked": {("cl_audit_writer", "EXECUTE")},
     "audit.stamp_event": set(),

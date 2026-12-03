@@ -1,7 +1,9 @@
-"""Audit events, control 7 (POLICY.md section 9).
+"""Audit records, control 7 (POLICY.md section 9).
 
 One `AuditEvent` per request that reaches the MCP endpoint, written to audit.events by
-`mcp_server.db.AuditStore`. The database stamps the time; the server never sets it.
+`mcp_server.db.AuditStore`, and one `QuestionRecord` per question the agent API
+receives, written to audit.questions by `mcp_server.db.QuestionLog`. The database stamps
+the time; no writer sets it.
 """
 
 from __future__ import annotations
@@ -43,3 +45,18 @@ class AuditEvent:
     def __post_init__(self) -> None:
         if self.outcome not in OUTCOMES:
             raise ValueError(f"unknown audit outcome {self.outcome}")
+
+
+@dataclass(frozen=True)
+class QuestionRecord:
+    """A question as the agent API received it, before anything ran. Fields match
+    audit.questions, except the time. The request id is the correlation id that the
+    question's MCP events carry."""
+
+    request_id: str
+    subject: str
+    role: Role
+    question: str
+    clarification_asked: str | None = None
+    clarification_reply: str | None = None
+    client_address: str | None = None

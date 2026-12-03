@@ -7,6 +7,7 @@ spend ledger refuse what the wallet cannot afford. Errors never carry a stack tr
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -18,11 +19,13 @@ from agent.llm.fake import ScriptedLlm
 from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, Plan, Route
 from agent.tools import ToolRefusal
+from mcp_server.db import AuditUnavailableError
 from mcp_server.policy.auth import SCOPE
 from mcp_server.policy.roles import Role
 from tests.unit.agent_fakes import (
     SALES_SCHEMA,
     DevIssuer,
+    FakeQuestionLog,
     FakeTools,
     FakeToolsFactory,
     agent_services,
@@ -56,6 +59,8 @@ def services(
     tools: FakeToolsFactory | None = None,
     total: str = "1.00",
     per_minute: int = 30,
+    questions: FakeQuestionLog | None = None,
+    audit_timeout_s: float = 5.0,
 ) -> AgentServices:
     return agent_services(
         issuer.verifier(),
@@ -64,6 +69,8 @@ def services(
         tools=tools,
         total=total,
         per_minute=per_minute,
+        questions=questions,
+        audit_timeout_s=audit_timeout_s,
     )
 
 
@@ -220,3 +227,92 @@ async def test_a_withheld_answer_comes_back_without_its_table(
     assert body["answer"] == BLOCKED_TEXT
     assert body["table"] is None
     assert "Garcia152" not in response.text
+
+
+# -- the question log (control 7: SPEC.md rule 7, POLICY.md section 9) ----------------
+
+
+async def test_every_question_is_logged_with_who_asked_it(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    log = FakeQuestionLog()
+    agent = services(issuer, tmp_path, questions=log)
+    asked = {
+        "question": "How did the weather change claims?",
+        "clarification": {"asked": "Which year do you mean?", "reply": "2025"},
+    }
+    bearer = issuer.token(Role.ANALYST, subject="test:question-log")
+    response = await ask(agent, asked, bearer)
+    assert response.status_code == 200
+    (record,) = log.records
+    assert record.request_id == response.json()["request_id"]
+    assert record.request_id == response.headers["x-request-id"]
+    assert (record.subject, record.role) == ("test:question-log", Role.ANALYST)
+    assert record.question == asked["question"]
+    assert (record.clarification_asked, record.clarification_reply) == (
+        "Which year do you mean?",
+        "2025",
+    )
+    assert record.client_address == "127.0.0.1"
+
+
+async def test_a_question_that_cannot_be_logged_runs_nothing(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    unavailable = AuditUnavailableError("the audit log could not be written (OperationalError)")
+    llm = decline_script()
+    tools = FakeToolsFactory()
+    agent = services(
+        issuer, tmp_path, llm=llm, tools=tools, questions=FakeQuestionLog(error=unavailable)
+    )
+    response = await ask(agent, QUESTION, token(issuer))
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "audit_unavailable"
+    assert "OperationalError" not in response.text
+    assert llm.requests == []
+    assert tools.tokens == []  # no connection to the MCP server either
+
+
+async def test_a_question_log_that_does_not_answer_in_time_runs_nothing(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    release = threading.Event()
+    llm = decline_script()
+    log = FakeQuestionLog(hold=release)
+    agent = services(issuer, tmp_path, llm=llm, questions=log, audit_timeout_s=0.2)
+    try:
+        response = await ask(agent, QUESTION, token(issuer))
+    finally:
+        release.set()
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "audit_unavailable"
+    assert llm.requests == []
+
+
+async def test_a_question_the_quota_refuses_is_still_logged(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    log = FakeQuestionLog()
+    agent = services(issuer, tmp_path, per_minute=1, questions=log)
+    bearer = token(issuer)
+    first = await ask(agent, QUESTION, bearer)
+    second = await ask(agent, QUESTION, bearer)
+    assert (first.status_code, second.status_code) == (200, 429)
+    assert [record.request_id for record in log.records] == [
+        first.json()["request_id"],
+        second.json()["request_id"],
+    ]
+
+
+async def test_a_request_refused_before_its_question_is_read_logs_nothing(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    log = FakeQuestionLog()
+    agent = services(issuer, tmp_path, questions=log)
+    refused = [
+        await ask(agent, QUESTION),
+        await ask(agent, QUESTION, token(issuer, scope="something.else")),
+        await ask(agent, {"question": "x" * 1_001}, token(issuer)),
+    ]
+    assert [response.status_code for response in refused] == [401, 403, 422]
+    assert log.records == []

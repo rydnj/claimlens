@@ -1,0 +1,38 @@
+The agent API's question log, control 7 (SPEC.md rule 7; POLICY.md section 9): with the record type, the writer class and the services' field in place but no table, no login, no build secret and no call from the API, these tests fail. The guard that refused requests log nothing passes already, and the role-wide tests pass for the logins that exist.
+
+$ pytest tests/unit/test_agent_api.py::test_every_question_is_logged_with_who_asked_it tests/unit/test_agent_api.py::test_a_question_that_cannot_be_logged_runs_nothing tests/unit/test_agent_api.py::test_a_question_log_that_does_not_answer_in_time_runs_nothing tests/unit/test_agent_api.py::test_a_question_the_quota_refuses_is_still_logged tests/unit/test_agent_api.py::test_a_request_refused_before_its_question_is_read_logs_nothing tests/unit/test_init_env.py::test_every_login_role_has_a_password_the_build_and_the_services_read tests/db/test_question_log.py tests/db/test_audit.py::test_the_service_schemas_grant_exactly_what_the_policy_names tests/db/test_roles.py::test_login_roles_have_no_power_beyond_login tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database tests/db/test_roles.py::test_service_roles_read_no_data tests/db/test_roles.py::test_no_role_may_create_objects_or_temporary_tables tests/integration/test_agent_e2e.py::test_the_question_is_logged_under_the_request_id_its_mcp_events_carry -k question or service_schemas or login_role_has or not cl_
+
+ERROR tests/db/test_question_log.py::test_the_writer_records_every_field - mc...
+ERROR tests/db/test_question_log.py::test_the_database_stamps_the_time - mcp_...
+ERROR tests/db/test_question_log.py::test_text_the_log_cannot_hold_is_replaced
+ERROR tests/db/test_question_log.py::test_a_request_is_recorded_once - mcp_se...
+ERROR tests/db/test_question_log.py::test_no_one_can_change_or_remove_a_question[UPDATE audit.questions SET question = 'changed' WHERE request_id = %(id)s-owner]
+ERROR tests/db/test_question_log.py::test_no_one_can_change_or_remove_a_question[UPDATE audit.questions SET question = 'changed' WHERE request_id = %(id)s-superuser]
+ERROR tests/db/test_question_log.py::test_no_one_can_change_or_remove_a_question[DELETE FROM audit.questions WHERE request_id = %(id)s-owner]
+ERROR tests/db/test_question_log.py::test_no_one_can_change_or_remove_a_question[DELETE FROM audit.questions WHERE request_id = %(id)s-superuser]
+ERROR tests/db/test_question_log.py::test_no_one_can_change_or_remove_a_question[TRUNCATE audit.questions-owner]
+ERROR tests/db/test_question_log.py::test_no_one_can_change_or_remove_a_question[TRUNCATE audit.questions-superuser]
+ERROR tests/integration/test_agent_e2e.py::test_the_question_is_logged_under_the_request_id_its_mcp_events_carry
+FAILED tests/unit/test_agent_api.py::test_every_question_is_logged_with_who_asked_it
+FAILED tests/unit/test_agent_api.py::test_a_question_that_cannot_be_logged_runs_nothing
+FAILED tests/unit/test_agent_api.py::test_a_question_log_that_does_not_answer_in_time_runs_nothing
+FAILED tests/unit/test_agent_api.py::test_a_question_the_quota_refuses_is_still_logged
+FAILED tests/unit/test_init_env.py::test_every_login_role_has_a_password_the_build_and_the_services_read[cl_question_writer]
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[SELECT count(*) FROM audit.questions]
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[UPDATE audit.questions SET question = 'changed']
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[DELETE FROM audit.questions]
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[TRUNCATE audit.questions]
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[SELECT count(*) FROM audit.events]
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[statement5]
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[SELECT count(*) FROM audit.lock_clears]
+FAILED tests/db/test_question_log.py::test_the_writer_can_insert_questions_and_nothing_else[SELECT audit.subject_locked('x')]
+FAILED tests/db/test_question_log.py::test_no_other_login_can_read_or_write_the_questions[read-cl_audit_writer]
+FAILED tests/db/test_question_log.py::test_no_other_login_can_read_or_write_the_questions[write-cl_audit_writer]
+FAILED tests/db/test_audit.py::test_the_service_schemas_grant_exactly_what_the_policy_names
+FAILED tests/db/test_roles.py::test_login_roles_have_no_power_beyond_login[cl_question_writer]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_question_writer-postgres]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_question_writer-template1]
+FAILED tests/db/test_roles.py::test_service_roles_read_no_data[cl_question_writer]
+FAILED tests/db/test_roles.py::test_no_role_may_create_objects_or_temporary_tables[cl_question_writer]
+
+21 failed, 15 passed, 22 deselected, 11 errors in 4.69s

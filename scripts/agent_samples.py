@@ -42,7 +42,7 @@ import yaml
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
-from agent.__main__ import build_llm
+from agent.__main__ import build_llm, open_question_log
 from agent.api import AgentServices, ApiLimits, create_app
 from agent.config import AgentSettings
 from agent.graph import ModelChoice
@@ -279,6 +279,7 @@ def main(argv: list[str] | None = None) -> int:
     llm: LlmClient = FixedLlm() if args.dry_run else build_llm(settings, ledger)
     provider = tracer_provider(settings.cl_trace_path)
     model = settings.cl_agent_model
+    questions = open_question_log()
     services = AgentServices(
         verifier=JwtVerifier(
             issuer=server_settings.cl_issuer_url,
@@ -291,6 +292,7 @@ def main(argv: list[str] | None = None) -> int:
         tools=McpToolsFactory(server_settings.cl_mcp_resource_url),
         quotas=SubjectQuotas(per_minute=60, per_day=1_000),
         tracer=provider.get_tracer("claimlens.agent"),
+        questions=questions,
         models=ModelChoice(classify=model, plan=model, answer=model),
         limits=ApiLimits(),
     )
@@ -311,6 +313,7 @@ def main(argv: list[str] | None = None) -> int:
             answers = asyncio.run(ask_all(f"http://127.0.0.1:{agent_port}", samples, tokens))
     finally:
         mcp_services.close()
+        questions.close()
     provider.force_flush()
     spans = _span_counts(settings.cl_trace_path)
     records = [

@@ -29,13 +29,15 @@ class _Base(BaseSettings):
 
 
 class DatabaseSettings(_Base):
-    """Where the database is, and the passwords of the server's login roles."""
+    """Where the database is, and the passwords of the login roles: the MCP server's,
+    and the agent API's question writer."""
 
     cl_sales_password: SecretStr | None = None
     cl_supervisor_password: SecretStr | None = None
     cl_analyst_password: SecretStr | None = None
     cl_audit_writer_password: SecretStr | None = None
     cl_policy_reader_password: SecretStr | None = None
+    cl_question_writer_password: SecretStr | None = None
 
 
 class FingerprintSettings(_Base):

@@ -6,6 +6,7 @@ against the real MCP server.
 
 from __future__ import annotations
 
+import threading
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -20,6 +21,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from agent.api import AgentServices, ApiLimits, create_app
+from agent.api import QuestionLog as QuestionLogLike
 from agent.graph import ModelChoice
 from agent.llm.client import LlmClient
 from agent.llm.fake import ScriptedLlm
@@ -29,6 +31,7 @@ from agent.schemas import MetricCall, Route
 from agent.tools import Cell, CompiledMetric, QueryResult, ToolRefusal
 from agent.tools import ToolsFactory as OpenTools
 from mcp_server.config import ServerSettings
+from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.auth import SCOPE, Jwks, JwtVerifier
 from mcp_server.policy.roles import Role
 from scripts.dev_token import init_issuer, mint
@@ -180,6 +183,25 @@ class FakeToolsFactory:
         yield self.tools
 
 
+class FakeQuestionLog:
+    """Stands in for the question log (mcp_server.db.QuestionLog): keeps each record,
+    raises `error` instead when one is given, and waits for `hold` first if given."""
+
+    def __init__(
+        self, *, error: Exception | None = None, hold: threading.Event | None = None
+    ) -> None:
+        self.records: list[QuestionRecord] = []
+        self.error = error
+        self.hold = hold
+
+    def append(self, record: QuestionRecord) -> None:
+        if self.hold is not None:
+            self.hold.wait(timeout=30)
+        if self.error is not None:
+            raise self.error
+        self.records.append(record)
+
+
 @dataclass(frozen=True)
 class DevIssuer:
     """A throwaway development issuer, and the server settings that trust it."""
@@ -239,9 +261,12 @@ def agent_services(
     total: str = "1.00",
     per_minute: int = 30,
     exporter: InMemorySpanExporter | None = None,
+    questions: FakeQuestionLog | QuestionLogLike | None = None,
+    audit_timeout_s: float = 5.0,
 ) -> AgentServices:
     """The API's services with a scripted model, scripted or given tools, a ledger at
-    `ledger_path` capped at `total` dollars, and spans kept in memory."""
+    `ledger_path` capped at `total` dollars, a question log kept in memory unless one is
+    given, and spans kept in memory."""
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter or InMemorySpanExporter()))
     return AgentServices(
@@ -252,7 +277,8 @@ def agent_services(
         quotas=SubjectQuotas(per_minute=per_minute, per_day=500),
         tracer=provider.get_tracer("test"),
         models=ModelChoice(),
-        limits=ApiLimits(),
+        limits=ApiLimits(audit_timeout_s=audit_timeout_s),
+        questions=questions or FakeQuestionLog(),
     )
 
 

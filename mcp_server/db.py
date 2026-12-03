@@ -9,8 +9,10 @@ sets `truncated`; any result column that is not a plain scalar is refused. A con
 runs `DISCARD ALL` when it returns to its pool.
 
 The audit store writes audit events as cl_audit_writer, which can insert and ask
-whether a subject is locked out, and nothing else (POLICY.md section 9). The fingerprint
-loader reads the output filter's digests as cl_policy_reader (section 8).
+whether a subject is locked out, and nothing else (POLICY.md section 9). The question
+log writes the agent API's record of each question as cl_question_writer, which can
+insert questions and nothing else (section 9). The fingerprint loader reads the output
+filter's digests as cl_policy_reader (section 8).
 
 Every connection gives up on a database that stops answering: TCP keepalives notice a
 silent peer within about a minute, and a TCP user timeout bounds data it never
@@ -39,7 +41,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 from mcp_server.config import AdminSettings, DatabaseSettings
-from mcp_server.policy.audit import AuditEvent
+from mcp_server.policy.audit import AuditEvent, QuestionRecord
 from mcp_server.policy.limits import SubjectLimiter
 from mcp_server.policy.roles import DbRole, Role
 from mcp_server.policy.sql_validator import ValidatedQuery, issued
@@ -452,6 +454,19 @@ _AUDIT_INSERT = sql.SQL("INSERT INTO audit.events ({}) VALUES ({})").format(
     sql.SQL(", ").join(map(sql.Identifier, _AUDIT_COLUMNS)),
     sql.SQL(", ").join(map(sql.Placeholder, _AUDIT_COLUMNS)),
 )
+_QUESTION_COLUMNS = (
+    "request_id",
+    "client_address",
+    "subject",
+    "role",
+    "question",
+    "clarification_asked",
+    "clarification_reply",
+)
+_QUESTION_INSERT = sql.SQL("INSERT INTO audit.questions ({}) VALUES ({})").format(
+    sql.SQL(", ").join(map(sql.Identifier, _QUESTION_COLUMNS)),
+    sql.SQL(", ").join(map(sql.Placeholder, _QUESTION_COLUMNS)),
+)
 
 
 class AuditStore:
@@ -555,6 +570,66 @@ class AuditStore:
                 yield conn
         except (PoolTimeout, psycopg.Error) as error:
             raise _unavailable(verb, error) from None
+
+
+class QuestionLog:
+    """Writes the agent API's record of each question as cl_question_writer
+    (POLICY.md section 9).
+
+    The database stamps each question's time, and a request id is recorded once. Text
+    the log cannot hold is replaced, and text longer than MAX_AUDIT_TEXT keeps its start,
+    so every question can be written. Any failure raises AuditUnavailableError, whose
+    message names only the error's type, never a value from the question.
+    """
+
+    def __init__(
+        self, settings: DatabaseSettings, *, pool_size: int = 2, timeout_s: float = 5.0
+    ) -> None:
+        self._timeout_s = timeout_s
+        self._pool: ConnectionPool[Connection] = ConnectionPool(
+            kwargs=_connect_kwargs(DbRole.QUESTION_WRITER, settings) | {"autocommit": True},
+            min_size=1,
+            max_size=pool_size,
+            open=False,
+            check=ConnectionPool.check_connection,
+            name="claimlens-questions",
+            timeout=timeout_s,
+        )
+        self._pool.open()
+
+    def __enter__(self) -> QuestionLog:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._pool.close()
+
+    def check_login(self, timeout_s: float) -> None:
+        """Wait for the pool's first connection, or raise LoginFailedError."""
+        try:
+            self._pool.wait(timeout=timeout_s)
+        except PoolTimeout:
+            detail = f"no connection within {timeout_s:g} seconds"
+            raise LoginFailedError(DbRole.QUESTION_WRITER, detail) from None
+
+    def append(self, record: QuestionRecord) -> None:
+        """Insert one question, or raise AuditUnavailableError."""
+        values = {
+            "request_id": _bounded_text(record.request_id),
+            "client_address": _bounded_text(record.client_address),
+            "subject": _bounded_text(record.subject),
+            "role": record.role.value,
+            "question": _bounded_text(record.question),
+            "clarification_asked": _bounded_text(record.clarification_asked),
+            "clarification_reply": _bounded_text(record.clarification_reply),
+        }
+        try:
+            with self._pool.connection(timeout=self._timeout_s) as conn:
+                conn.execute(_QUESTION_INSERT, values)
+        except (PoolTimeout, psycopg.Error) as error:
+            raise _unavailable("written", error) from None
 
 
 def _unavailable(verb: str, error: Exception) -> AuditUnavailableError:

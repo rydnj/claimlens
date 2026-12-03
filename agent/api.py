@@ -30,7 +30,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 import anyio
 from fastapi import FastAPI, Request
@@ -55,6 +55,7 @@ from agent.prompts import PROMPT_VERSION, Clarification, planner_prefix
 from agent.quotas import QuotaExceededError, SubjectQuotas
 from agent.tools import Cell, Tools, ToolsFactory, ToolUnavailable
 from agent.tracing import TracedLlm, TracedTools, question_for_trace, span, trace_id_of
+from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.auth import SCOPE, JwtVerifier, Principal, principal_from
 from mcp_server.policy.roles import Role
 
@@ -78,6 +79,17 @@ class ApiLimits:
     # question on the cheapest model can reserve is well under it.
     min_headroom_usd: Decimal = Decimal("0.02")
     schema_ttl_s: float = 600.0
+    # A question the log has not recorded by then is refused, and nothing runs.
+    audit_timeout_s: float = 5.0
+
+
+class QuestionLog(Protocol):
+    """Where every question is recorded before anything runs (mcp_server.db.QuestionLog;
+    POLICY.md section 9)."""
+
+    def append(self, record: QuestionRecord) -> None:
+        """Record one question, or raise AuditUnavailableError."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -90,6 +102,7 @@ class AgentServices:
     tools: ToolsFactory
     quotas: SubjectQuotas
     tracer: Tracer
+    questions: QuestionLog
     models: ModelChoice = field(default_factory=ModelChoice)
     limits: ApiLimits = field(default_factory=ApiLimits)
     probe: Callable[[], Awaitable[bool]] | None = None  # does the MCP server answer?

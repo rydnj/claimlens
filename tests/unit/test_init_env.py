@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from agent.config import AgentSettings
-from datagen.load import BuildSecrets
+from datagen.load import FILE_SECRETS, BuildSecrets
 from mcp_server.config import (
     ROOT,
     AdminSettings,
@@ -19,6 +19,7 @@ from mcp_server.config import (
     FingerprintSettings,
     ServerSettings,
 )
+from mcp_server.policy.roles import DbRole
 from scripts.init_env import ENV_PATH, OBSOLETE, SECRETS, STATIC, build_env, read_env, write_env
 from tests.unit.owner_only import current_user, mode, principals
 
@@ -33,6 +34,15 @@ def test_fresh_env_has_every_key_with_hex_secrets() -> None:
     for key in SECRETS:
         assert HEX_48.match(env[key]), key
     assert len({env[key] for key in SECRETS}) == len(SECRETS), "secrets must be distinct"
+
+
+@pytest.mark.parametrize("role", list(DbRole), ids=str)
+def test_every_login_role_has_a_password_the_build_and_the_services_read(role: DbRole) -> None:
+    name = f"{role.value.upper()}_PASSWORD"
+    assert name in SECRETS
+    assert name in FILE_SECRETS["50_roles_grants.sql"]
+    assert name.lower() in BuildSecrets.model_fields
+    assert name.lower() in DatabaseSettings.model_fields
 
 
 def test_fingerprint_and_surrogate_keys_are_separate_secrets() -> None:

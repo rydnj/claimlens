@@ -26,10 +26,12 @@ from agent.llm.pricing import UnknownModelError, load_prices
 from agent.quotas import SubjectQuotas
 from agent.tools import McpToolsFactory
 from agent.tracing import tracer_provider
-from mcp_server.config import ServerSettings
+from mcp_server.config import DatabaseSettings, ServerSettings
+from mcp_server.db import LoginFailedError, MissingCredentialError, QuestionLog
 from mcp_server.policy.auth import Jwks, JwtVerifier
 
 PROBE_TIMEOUT_S = 3.0
+LOGIN_TIMEOUT_S = 10.0  # for the question log's first connection, at startup
 
 
 class StartupError(RuntimeError):
@@ -67,6 +69,21 @@ def mcp_probe(mcp_url: str) -> httpx2.URL:
     )
 
 
+def open_question_log(settings: DatabaseSettings | None = None) -> QuestionLog:
+    """The question log, once its login works: the API refuses to start without it,
+    as it refuses every question it cannot record."""
+    try:
+        log = QuestionLog(settings or DatabaseSettings())
+    except MissingCredentialError as error:
+        raise StartupError(str(error)) from None
+    try:
+        log.check_login(LOGIN_TIMEOUT_S)
+    except LoginFailedError as error:
+        log.close()
+        raise StartupError(str(error)) from None
+    return log
+
+
 def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServices:
     verifier = JwtVerifier(
         issuer=server.cl_issuer_url,
@@ -98,6 +115,7 @@ def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServ
             per_minute=settings.cl_quota_per_minute, per_day=settings.cl_quota_per_day
         ),
         tracer=tracer_provider(settings.cl_trace_path).get_tracer("claimlens.agent"),
+        questions=open_question_log(),
         models=ModelChoice(classify=model, plan=model, answer=model),
         probe=probe,
     )

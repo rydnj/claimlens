@@ -11,20 +11,21 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import httpx2
 import pytest
 
-from agent.api import AgentServices
+from agent.api import AgentServices, QuestionLog
 from agent.graph import ACCESS_TEXT
 from agent.llm.fake import ScriptedLlm
 from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, MetricCall, Plan, Route
 from agent.tools import McpToolsFactory
 from mcp_server import db
-from mcp_server.config import AdminSettings
+from mcp_server.config import AdminSettings, DatabaseSettings
 from mcp_server.policy.auth import Jwks, JwtVerifier
 from mcp_server.policy.roles import Role
 from tests.integration.conftest import RunningServer, audit_events, new_subject
@@ -59,7 +60,9 @@ def scripted(
     )
 
 
-def services(server: RunningServer, tmp_path: Path, llm: ScriptedLlm) -> AgentServices:
+def services(
+    server: RunningServer, tmp_path: Path, llm: ScriptedLlm, questions: QuestionLog | None = None
+) -> AgentServices:
     settings = server.settings
     verifier = JwtVerifier(
         issuer=settings.cl_issuer_url,
@@ -68,7 +71,11 @@ def services(server: RunningServer, tmp_path: Path, llm: ScriptedLlm) -> AgentSe
         role_claim=settings.cl_role_claim,
     )
     return agent_services(
-        verifier, tmp_path / "spend.jsonl", llm=llm, tools=McpToolsFactory(server.url)
+        verifier,
+        tmp_path / "spend.jsonl",
+        llm=llm,
+        tools=McpToolsFactory(server.url),
+        questions=questions,
     )
 
 
@@ -219,3 +226,31 @@ async def test_an_answer_naming_a_patient_is_withheld_by_the_server(
     assert (check["outcome"], check["reason"]) == ("blocked", "identifier_match")
     audited = name in json.dumps(check)
     assert not audited
+
+
+@pytest.fixture(scope="module")
+def question_log() -> Iterator[db.QuestionLog]:
+    with db.QuestionLog(DatabaseSettings()) as log:
+        yield log
+
+
+async def test_the_question_is_logged_under_the_request_id_its_mcp_events_carry(
+    server: RunningServer, tmp_path: Path, question_log: db.QuestionLog
+) -> None:
+    subject = new_subject()
+    llm = scripted(sql_plan(SUPERVISOR_TOP_PATIENTS))
+    agent = services(server, tmp_path, llm, questions=question_log)
+    response = await post_ask(
+        agent, {"question": TOP_PATIENTS}, server.token(Role.SUPERVISOR, subject=subject)
+    )
+    assert response.status_code == httpx2.codes.OK
+    request_id = response.json()["request_id"]
+    with db.connect_admin(AdminSettings()) as admin:
+        logged = admin.execute(
+            "SELECT request_id, role, question FROM audit.questions WHERE subject = %s",
+            (subject,),
+        ).fetchall()
+    assert logged == [(request_id, "supervisor", TOP_PATIENTS)]
+    calls = [event for event in audit_events(subject) if event["method"] == "tools/call"]
+    assert calls
+    assert {event["correlation_id"] for event in calls} == {request_id}
