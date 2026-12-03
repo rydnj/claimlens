@@ -51,9 +51,10 @@ such as data these tables do not hold or detail this role cannot see, decline it
 what is missing.
 3. Ask a clarifying question only when one missing choice, such as which measure or \
 which period, would change the answer. Never ask again after the user has replied.
-4. Prefer a defined metric when one answers the question. Otherwise write one PostgreSQL \
-SELECT: name every column (no SELECT *), aggregate in SQL, give computed columns clear \
-names, and use ORDER BY with LIMIT for rankings.
+4. Prefer a defined metric when one answers the question as asked. A metric's rows come \
+sorted by its dimensions, not ranked by value, so for a ranking or a top N write SQL. \
+Write one PostgreSQL SELECT: name every column (no SELECT *), aggregate in SQL, give \
+computed columns clear names, and use ORDER BY with LIMIT for rankings.
 5. Today is the reference date in the schema; CURRENT_DATE is rewritten to it. "Last \
 year" means the last full calendar year before it.
 6. Follow the schema's notes.

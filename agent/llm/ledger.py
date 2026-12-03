@@ -23,7 +23,7 @@ import json
 import os
 import uuid
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -80,11 +80,35 @@ class Reservation:
     purpose: str
 
 
+@dataclass(frozen=True)
+class CallSpend:
+    """One call as the ledger holds it: at its worst case until it settles."""
+
+    id: str
+    run: str
+    day: dt.date
+    model: str
+    purpose: str
+    usd: Decimal
+    settled: bool
+    input_tokens: int = 0
+    cached_tokens: int = 0
+    output_tokens: int = 0
+    reasoning_tokens: int = 0
+
+
+TOKEN_KEYS = ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens")
+
+
 @dataclass
 class _Entry:
     usd: Decimal
     day: dt.date
     run: str
+    model: str = ""
+    purpose: str = ""
+    settled: bool = False
+    tokens: dict[str, int] = field(default_factory=dict)
 
 
 def _utcnow() -> dt.datetime:
@@ -161,6 +185,22 @@ class SpendLedger:
             ),
         )
 
+    def calls(self) -> list[CallSpend]:
+        """Every call in the ledger, in the order it was reserved."""
+        return [
+            CallSpend(
+                id=key,
+                run=entry.run,
+                day=entry.day,
+                model=entry.model,
+                purpose=entry.purpose,
+                usd=entry.usd,
+                settled=entry.settled,
+                **entry.tokens,
+            )
+            for key, entry in self._read().items()
+        ]
+
     def remaining(self) -> Decimal:
         """The most the next call may cost under every cap."""
         totals = self.totals()
@@ -200,9 +240,17 @@ class SpendLedger:
                 event, key, usd = line["event"], line["id"], _amount(line["usd"])
                 if event == RESERVE and key not in entries:
                     at = dt.datetime.fromisoformat(line["at"]).astimezone(dt.UTC)
-                    entries[key] = _Entry(usd, at.date(), str(line["run"]))
+                    entries[key] = _Entry(
+                        usd,
+                        at.date(),
+                        str(line["run"]),
+                        model=str(line.get("model", "")),
+                        purpose=str(line.get("purpose", "")),
+                    )
                 elif event == SETTLE and key in entries:
-                    entries[key].usd = usd
+                    entry = entries[key]
+                    entry.usd, entry.settled = usd, True
+                    entry.tokens = {name: int(line[name]) for name in TOKEN_KEYS if name in line}
                 else:
                     raise LedgerCorruptError(f"{self.path.name} line {number}: unexpected {event}")
             except (ValueError, KeyError, TypeError, AttributeError) as error:
