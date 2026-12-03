@@ -1,0 +1,7 @@
+The agent's model gateway, Phase 3: before the OpenAI adapter, the replay cache and the scripted fake exist, the tests cannot import agent.llm.cache, so the whole module fails.
+
+$ pytest tests/unit/test_agent_llm.py -q --tb=no -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_agent_llm.py
+
+1 error in 0.25s
