@@ -24,7 +24,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -117,11 +117,24 @@ ANSWER_TEMPLATE = """\
 {shape}
 {data}"""
 
-PROMPT_VERSION = hashlib.sha256(
-    "\x00".join(
-        (PREFIX_TEMPLATE, CLASSIFY_TASK, PLAN_TASK, CLARIFIED, RETRY, ANSWER_RULES, ANSWER_TEMPLATE)
-    ).encode()
-).hexdigest()[:12]
+TEMPLATES = (
+    PREFIX_TEMPLATE,
+    CLASSIFY_TASK,
+    PLAN_TASK,
+    CLARIFIED,
+    RETRY,
+    ANSWER_RULES,
+    ANSWER_TEMPLATE,
+)
+
+
+def version_of(templates: Sequence[str]) -> str:
+    """A short hash of the templates: any change to any of them changes it. Traces and
+    evaluation records carry it, so results name the prompts that made them."""
+    return hashlib.sha256("\x00".join(templates).encode()).hexdigest()[:12]
+
+
+PROMPT_VERSION = version_of(TEMPLATES)
 
 
 @dataclass(frozen=True)

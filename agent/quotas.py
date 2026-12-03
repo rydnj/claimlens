@@ -65,6 +65,10 @@ class SubjectQuotas:
                 raise QuotaExceededError(window, max(1, math.ceil(wait)))
         asked.append(now)
 
+    def tracked(self) -> int:
+        """How many subjects the windows hold."""
+        return len(self._asked)
+
     def _forget_idle(self, now: float) -> None:
         """Drop subjects with nothing in the last day; past max_subjects, the least
         recently active, so the table cannot grow without bound."""

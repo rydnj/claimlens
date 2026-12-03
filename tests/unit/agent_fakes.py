@@ -6,12 +6,35 @@ against the real MCP server.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
-from agent.schemas import MetricCall
+import httpx2
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+from agent.api import AgentServices, ApiLimits, create_app
+from agent.graph import ModelChoice
+from agent.llm.client import LlmClient
+from agent.llm.fake import ScriptedLlm
+from agent.llm.ledger import Caps, SpendLedger
+from agent.quotas import SubjectQuotas
+from agent.schemas import MetricCall, Route
 from agent.tools import Cell, CompiledMetric, QueryResult, ToolRefusal
+from agent.tools import ToolsFactory as OpenTools
+from mcp_server.config import ServerSettings
+from mcp_server.policy.auth import SCOPE, Jwks, JwtVerifier
+from mcp_server.policy.roles import Role
+from scripts.dev_token import init_issuer, mint
+
+ISSUER = "http://dev-issuer.localhost"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
 SCHEMA: dict[str, Any] = {
     "role": "supervisor",
@@ -123,7 +146,7 @@ class FakeTools:
         return [str(argument) for name, argument in self.calls if name == "run_sql"]
 
 
-class ToolsFactory:
+class FakeToolsFactory:
     """Stands in for connecting to the MCP server: records what each request sent."""
 
     def __init__(self, tools: FakeTools | None = None, *, error: Exception | None = None) -> None:
@@ -143,3 +166,89 @@ class ToolsFactory:
         if self.error is not None:
             raise self.error
         yield self.tools
+
+
+@dataclass(frozen=True)
+class DevIssuer:
+    """A throwaway development issuer, and the server settings that trust it."""
+
+    directory: Path
+    settings: ServerSettings
+
+    @classmethod
+    def create(cls, directory: Path, *, resource: str = RESOURCE) -> DevIssuer:
+        _, jwks = init_issuer(directory)
+        settings = ServerSettings(
+            cl_mcp_resource_url=resource, cl_issuer_url=ISSUER, cl_jwks_path=jwks
+        )
+        return cls(directory, settings)
+
+    def token(
+        self, role: Role = Role.SUPERVISOR, *, scope: str = SCOPE, subject: str | None = None
+    ) -> str:
+        """A ten-minute token for `role`, for a fresh test subject unless one is given."""
+        return mint(
+            role,
+            directory=self.directory,
+            settings=self.settings,
+            minutes=10,
+            subject=subject or f"test:{uuid.uuid4()}",
+            scope=scope,
+        )
+
+    def verifier(self) -> JwtVerifier:
+        """The verifier the MCP server and the agent API build from these settings."""
+        return JwtVerifier(
+            issuer=self.settings.cl_issuer_url,
+            audience=self.settings.cl_mcp_resource_url,
+            jwks=Jwks.from_file(self.settings.cl_jwks_path),
+            role_claim=self.settings.cl_role_claim,
+        )
+
+
+def decline_script(times: int = 3) -> ScriptedLlm:
+    """A model that declines every question (the data holds no weather)."""
+    route = Route(
+        route="decline",
+        difficulty="easy",
+        reason="The data has no weather.",
+        clarifying_question=None,
+        decline_message="I can't answer that from this data: it holds no weather.",
+    )
+    return ScriptedLlm({"classify": [route] * times})
+
+
+def agent_services(
+    verifier: JwtVerifier,
+    ledger_path: Path,
+    *,
+    llm: LlmClient | None = None,
+    tools: OpenTools | None = None,
+    total: str = "1.00",
+    per_minute: int = 30,
+    exporter: InMemorySpanExporter | None = None,
+) -> AgentServices:
+    """The API's services with a scripted model, scripted or given tools, a ledger at
+    `ledger_path` capped at `total` dollars, and spans kept in memory."""
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter or InMemorySpanExporter()))
+    return AgentServices(
+        verifier=verifier,
+        llm=llm or decline_script(),
+        ledger=SpendLedger(ledger_path, Caps(total_usd=Decimal(total)), run_id="test"),
+        tools=tools or FakeToolsFactory(),
+        quotas=SubjectQuotas(per_minute=per_minute, per_day=500),
+        tracer=provider.get_tracer("test"),
+        models=ModelChoice(),
+        limits=ApiLimits(),
+    )
+
+
+async def post_ask(
+    agent: AgentServices, body: dict[str, Any], bearer: str | None = None
+) -> httpx2.Response:
+    """POST /v1/ask to a fresh app over the services, in process."""
+    headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
+    transport = httpx2.ASGITransport(app=create_app(agent))
+    async with httpx2.AsyncClient(transport=transport, base_url="http://agent.test") as client:
+        return await client.post("/v1/ask", json=body, headers=headers)

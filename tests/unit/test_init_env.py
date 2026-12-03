@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from agent.config import AgentSettings
 from datagen.load import BuildSecrets
 from mcp_server.config import (
     ROOT,
@@ -95,15 +96,17 @@ def test_the_example_file_lists_every_other_setting_with_its_default() -> None:
             ServerSettings,
             AdminSettings,
             BuildSecrets,
+            AgentSettings,
         )
         for name, field in settings.model_fields.items()
         if name.upper() not in set(STATIC) | set(SECRETS)
     }
     assert set(documented) == set(defaults)
     for key, default in defaults.items():
-        # A path is written relative to the repository, which is where the default points.
+        # A path is written relative to the repository, which is where the default points;
+        # a setting with no default (the OpenAI key) is shown empty.
         shown = default.relative_to(ROOT).as_posix() if isinstance(default, Path) else default
-        assert documented[key] == str(shown), key
+        assert documented[key] == ("" if shown is None else str(shown)), key
 
 
 def test_the_env_file_is_written_for_its_owner_alone(tmp_path: Path) -> None:

@@ -1,0 +1,125 @@
+"""Runs the agent API: `uv run python -m agent` (docs/plans/phase-3.md).
+
+It needs the MCP server running (`uv run python -m mcp_server`) and, unless the cache is
+in replay mode, OPENAI_API_KEY in .env. It refuses to start with a model the price table
+does not price, so nothing can be spent at an unknown rate.
+"""
+
+from __future__ import annotations
+
+import logging
+import sys
+import uuid
+from urllib.parse import urlsplit
+
+import httpx2
+import uvicorn
+
+from agent.api import AgentServices, create_app
+from agent.config import AgentSettings
+from agent.graph import ModelChoice
+from agent.llm.cache import ReplayCache
+from agent.llm.client import LlmClient
+from agent.llm.ledger import Caps, SpendLedger
+from agent.llm.openai_client import OpenAiClient
+from agent.llm.pricing import UnknownModelError, load_prices
+from agent.quotas import SubjectQuotas
+from agent.tools import McpToolsFactory
+from agent.tracing import tracer_provider
+from mcp_server.config import ServerSettings
+from mcp_server.policy.auth import Jwks, JwtVerifier
+
+PROBE_TIMEOUT_S = 3.0
+
+
+class StartupError(RuntimeError):
+    """The agent cannot start as configured."""
+
+
+def build_llm(settings: AgentSettings, ledger: SpendLedger) -> LlmClient:
+    """The model client: OpenAI behind the ledger, behind the replay cache unless the
+    cache is off. In replay mode no key is needed and nothing is ever sent."""
+    if settings.cl_llm_cache == "replay":
+        return ReplayCache(None, settings.cl_llm_cache_dir, mode="replay")
+    if settings.openai_api_key is None:
+        raise StartupError("OPENAI_API_KEY is not set in .env (or use CL_LLM_CACHE=replay)")
+    prices = load_prices()
+    try:
+        prices.price(settings.cl_agent_model, settings.cl_llm_tier)
+    except UnknownModelError:
+        raise StartupError(
+            f"{settings.cl_agent_model} has no {settings.cl_llm_tier} price in agent/pricing.yaml"
+        ) from None
+    client = OpenAiClient(
+        api_key=settings.openai_api_key, prices=prices, ledger=ledger, tier=settings.cl_llm_tier
+    )
+    if settings.cl_llm_cache == "off":
+        return client
+    return ReplayCache(client, settings.cl_llm_cache_dir, mode="readwrite")
+
+
+def mcp_probe(mcp_url: str) -> httpx2.URL:
+    """The MCP server's protected-resource metadata (RFC 9728), which answers without a
+    token: the readiness probe asks for it."""
+    parts = urlsplit(mcp_url)
+    return httpx2.URL(
+        f"{parts.scheme}://{parts.netloc}/.well-known/oauth-protected-resource{parts.path}"
+    )
+
+
+def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServices:
+    verifier = JwtVerifier(
+        issuer=server.cl_issuer_url,
+        audience=server.cl_mcp_resource_url,
+        jwks=Jwks.from_file(server.cl_jwks_path),
+        role_claim=server.cl_role_claim,
+    )
+    ledger = SpendLedger(
+        settings.cl_llm_ledger_path,
+        Caps(total_usd=settings.cl_llm_budget_usd, daily_usd=settings.cl_llm_daily_budget_usd),
+        run_id=f"api-{uuid.uuid4().hex[:12]}",
+    )
+    probe_url = mcp_probe(settings.cl_agent_mcp_url)
+
+    async def probe() -> bool:
+        try:
+            async with httpx2.AsyncClient(timeout=PROBE_TIMEOUT_S) as client:
+                return (await client.get(probe_url)).status_code == httpx2.codes.OK
+        except httpx2.HTTPError:
+            return False
+
+    model = settings.cl_agent_model
+    return AgentServices(
+        verifier=verifier,
+        llm=build_llm(settings, ledger),
+        ledger=ledger,
+        tools=McpToolsFactory(settings.cl_agent_mcp_url),
+        quotas=SubjectQuotas(
+            per_minute=settings.cl_quota_per_minute, per_day=settings.cl_quota_per_day
+        ),
+        tracer=tracer_provider(settings.cl_trace_path).get_tracer("claimlens.agent"),
+        models=ModelChoice(classify=model, plan=model, answer=model),
+        probe=probe,
+    )
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    settings = AgentSettings()
+    try:
+        services = build_services(settings, ServerSettings())
+    except StartupError as error:
+        print(f"agent: {error}", file=sys.stderr)
+        return 2
+    uvicorn.run(
+        create_app(services),
+        host=settings.cl_agent_host,
+        port=settings.cl_agent_port,
+        log_level="info",
+        server_header=False,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

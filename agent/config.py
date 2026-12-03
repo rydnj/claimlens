@@ -1,0 +1,47 @@
+"""The agent's settings, read from the environment and, in development, from .env.
+
+The token checks reuse the MCP server's own settings (mcp_server.config.ServerSettings):
+the agent accepts exactly the tokens the server accepts, and forwards them. The OpenAI
+key is the only secret here; scripts/init_env.py does not write it, and the owner adds
+it to .env by hand.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from pathlib import Path
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from mcp_server.config import ENV_FILE, ROOT
+
+DEV_DIR = ROOT / ".dev"
+
+
+class AgentSettings(BaseSettings):
+    """The agent API's address, its model, its spend caps and where it keeps files."""
+
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore", frozen=True
+    )
+
+    openai_api_key: SecretStr | None = None
+    cl_agent_model: str = "gpt-6-luna"
+    cl_agent_mcp_url: str = "http://127.0.0.1:8000/mcp"
+    cl_agent_host: str = "127.0.0.1"
+    cl_agent_port: int = 8100
+    # The OpenAI service tier to ask for: standard, or flex at half price where offered.
+    cl_llm_tier: Literal["standard", "flex"] = "standard"
+    # Spend caps in US dollars, held by the ledger that every spending process shares.
+    cl_llm_budget_usd: Decimal = Decimal("9.00")
+    cl_llm_daily_budget_usd: Decimal = Decimal("0.25")
+    cl_llm_ledger_path: Path = DEV_DIR / "llm_spend.jsonl"
+    # readwrite: replay a stored response, else call and store; replay: never call;
+    # off: always call.
+    cl_llm_cache: Literal["readwrite", "replay", "off"] = "readwrite"
+    cl_llm_cache_dir: Path = DEV_DIR / "llm_cache"
+    cl_trace_path: Path = DEV_DIR / "traces" / "agent.jsonl"
+    cl_quota_per_minute: int = 6
+    cl_quota_per_day: int = 200
