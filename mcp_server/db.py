@@ -614,6 +614,15 @@ class QuestionLog:
             detail = f"no connection within {timeout_s:g} seconds"
             raise LoginFailedError(DbRole.QUESTION_WRITER, detail) from None
 
+    def ready(self) -> bool:
+        """Whether a connection answers within the timeout."""
+        try:
+            with self._pool.connection(timeout=self._timeout_s) as conn:
+                conn.execute("SELECT 1")
+        except (PoolTimeout, psycopg.Error):
+            return False
+        return True
+
     def append(self, record: QuestionRecord) -> None:
         """Insert one question, or raise AuditUnavailableError."""
         values = {

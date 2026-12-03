@@ -6,9 +6,11 @@
    and audience: control 1) and requires the `claimlens.query` scope, so a caller
    without a valid token cannot spend anything;
 2. reads at most `body_bytes` of the body and checks its shape and the question's length;
-3. counts the question against the user's per-minute and per-day quotas;
-4. checks that the spend ledger has room for a question under every cap;
-5. waits briefly for one of a fixed number of slots, so a burst cannot pile up work.
+3. records the question, who asked it and the request id in the audit schema's question
+   log (control 7), refusing the question if the log does not take it in time;
+4. counts the question against the user's per-minute and per-day quotas;
+5. checks that the spend ledger has room for a question under every cap;
+6. waits briefly for one of a fixed number of slots, so a burst cannot pile up work.
 
 Then it runs the graph under a time limit, with the user's own token on every MCP call,
 and returns the answer, the SQL, the table and the question's usage.
@@ -55,6 +57,7 @@ from agent.prompts import PROMPT_VERSION, Clarification, planner_prefix
 from agent.quotas import QuotaExceededError, SubjectQuotas
 from agent.tools import Cell, Tools, ToolsFactory, ToolUnavailable
 from agent.tracing import TracedLlm, TracedTools, question_for_trace, span, trace_id_of
+from mcp_server.db import AuditUnavailableError
 from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.auth import SCOPE, JwtVerifier, Principal, principal_from
 from mcp_server.policy.roles import Role
@@ -64,6 +67,7 @@ LOG = logging.getLogger("claimlens.agent")
 REQUEST_ID_HEADER = "X-Request-Id"
 MAX_QUESTION_CHARS = 1_000
 BUDGET_MESSAGE = "The service has used its model budget for now. Try again later."
+AUDIT_MESSAGE = "The audit log is unavailable, so the question was not run. Try again later."
 
 
 @dataclass(frozen=True)
@@ -89,6 +93,10 @@ class QuestionLog(Protocol):
 
     def append(self, record: QuestionRecord) -> None:
         """Record one question, or raise AuditUnavailableError."""
+        ...
+
+    def ready(self) -> bool:
+        """Whether the log answers now."""
         ...
 
 
@@ -294,6 +302,7 @@ class _Answerer:
         try:
             principal, token = self._authenticate(request)
             asked = _parse(await _read_body(request, self.limits.body_bytes))
+            await self._record(request, request_id, principal, asked)
             try:
                 self.services.quotas.acquire(principal.subject)
             except QuotaExceededError as error:
@@ -352,6 +361,30 @@ class _Answerer:
                 {"WWW-Authenticate": f'Bearer error="insufficient_scope", scope="{SCOPE}"'},
             )
         return principal, token
+
+    async def _record(
+        self, request: Request, request_id: str, principal: Principal, asked: AskRequest
+    ) -> None:
+        """Record the question before anything runs (control 7; POLICY.md section 9). A
+        question the log does not take within `audit_timeout_s` is refused: the write
+        may still land later, but nothing has run."""
+        clarification = asked.clarification
+        record = QuestionRecord(
+            request_id=request_id,
+            subject=principal.subject,
+            role=principal.role,
+            question=asked.question,
+            clarification_asked=None if clarification is None else clarification.asked,
+            clarification_reply=None if clarification is None else clarification.reply,
+            client_address=None if request.client is None else request.client.host,
+        )
+        try:
+            with anyio.fail_after(self.limits.audit_timeout_s):
+                await anyio.to_thread.run_sync(
+                    self.services.questions.append, record, abandon_on_cancel=True
+                )
+        except (AuditUnavailableError, TimeoutError):
+            raise ApiError(503, "audit_unavailable", AUDIT_MESSAGE) from None
 
     async def _check_budget(self) -> None:
         try:
@@ -477,9 +510,17 @@ class _Answerer:
             budget = False
         probe = self.services.probe
         mcp = True if probe is None else await probe()
-        ready = budget and mcp
+        try:
+            with anyio.fail_after(self.limits.audit_timeout_s):
+                audit = await anyio.to_thread.run_sync(
+                    self.services.questions.ready, abandon_on_cancel=True
+                )
+        except TimeoutError:
+            audit = False
+        ready = budget and mcp and audit
         return JSONResponse(
-            {"ready": ready, "budget": budget, "mcp": mcp}, status_code=200 if ready else 503
+            {"ready": ready, "budget": budget, "mcp": mcp, "audit": audit},
+            status_code=200 if ready else 503,
         )
 
 

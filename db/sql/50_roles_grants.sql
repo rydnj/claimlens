@@ -3,8 +3,11 @@
 --
 --   cl_sales, cl_supervisor, cl_analyst   one per user role; each reads its own view
 --                                         schema and nothing else
---   cl_audit_writer, cl_policy_reader     service roles; their table grants come with
---                                         the audit and fingerprint tables (Phase 2)
+--   cl_audit_writer, cl_policy_reader     the MCP server's service roles; their table
+--                                         grants come with the audit and fingerprint
+--                                         tables (Phase 2)
+--   cl_question_writer                    the agent API's service role; it records each
+--                                         question in the audit schema (Phase 3)
 --
 -- Roles belong to the cluster and outlive a rebuild, so each one is created once and its
 -- password, attributes and settings are reset on every build. Passwords come from the
@@ -19,7 +22,7 @@ SET log_min_error_statement = panic;
 
 SELECT format('CREATE ROLE %I', r)
 FROM unnest(ARRAY['cl_sales', 'cl_supervisor', 'cl_analyst',
-                  'cl_audit_writer', 'cl_policy_reader']) AS r
+                  'cl_audit_writer', 'cl_policy_reader', 'cl_question_writer']) AS r
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = r)
 \gexec
 
@@ -28,16 +31,19 @@ WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = r)
 \getenv pw_analyst CL_ANALYST_PASSWORD
 \getenv pw_audit_writer CL_AUDIT_WRITER_PASSWORD
 \getenv pw_policy_reader CL_POLICY_READER_PASSWORD
+\getenv pw_question_writer CL_QUESTION_WRITER_PASSWORD
 SET claimlens.pw_cl_sales = :'pw_sales';
 SET claimlens.pw_cl_supervisor = :'pw_supervisor';
 SET claimlens.pw_cl_analyst = :'pw_analyst';
 SET claimlens.pw_cl_audit_writer = :'pw_audit_writer';
 SET claimlens.pw_cl_policy_reader = :'pw_policy_reader';
+SET claimlens.pw_cl_question_writer = :'pw_question_writer';
 \unset pw_sales
 \unset pw_supervisor
 \unset pw_analyst
 \unset pw_audit_writer
 \unset pw_policy_reader
+\unset pw_question_writer
 
 DO $$
 DECLARE
@@ -45,7 +51,7 @@ DECLARE
   pw text;
 BEGIN
   FOREACH r IN ARRAY ARRAY['cl_sales', 'cl_supervisor', 'cl_analyst',
-                           'cl_audit_writer', 'cl_policy_reader'] LOOP
+                           'cl_audit_writer', 'cl_policy_reader', 'cl_question_writer'] LOOP
     pw := current_setting('claimlens.pw_' || r);
     IF length(pw) < 24 THEN
       RAISE EXCEPTION 'the password for % is shorter than 24 characters', r;
@@ -54,7 +60,8 @@ BEGIN
     -- no row-security bypass, no inherited privileges.
     EXECUTE format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT '
                    'NOREPLICATION NOBYPASSRLS CONNECTION LIMIT %s PASSWORD %L',
-                   r, CASE WHEN r LIKE 'cl_audit%' OR r LIKE 'cl_policy%' THEN 5 ELSE 10 END,
+                   r, CASE WHEN r IN ('cl_sales', 'cl_supervisor', 'cl_analyst') THEN 10
+                          ELSE 5 END,
                    pw);
     EXECUTE format('ALTER ROLE %I RESET ALL', r);
   END LOOP;
@@ -66,6 +73,7 @@ RESET claimlens.pw_cl_supervisor;
 RESET claimlens.pw_cl_analyst;
 RESET claimlens.pw_cl_audit_writer;
 RESET claimlens.pw_cl_policy_reader;
+RESET claimlens.pw_cl_question_writer;
 RESET log_statement;
 RESET log_min_duration_statement;
 RESET log_min_messages;
@@ -79,7 +87,7 @@ FROM pg_db_role_setting s
 JOIN pg_roles r ON r.oid = s.setrole
 JOIN pg_database d ON d.oid = s.setdatabase
 WHERE r.rolname IN ('cl_sales', 'cl_supervisor', 'cl_analyst',
-                    'cl_audit_writer', 'cl_policy_reader')
+                    'cl_audit_writer', 'cl_policy_reader', 'cl_question_writer')
 \gexec
 
 -- No login role may be a member of another role, so none can SET ROLE to anything.
@@ -88,7 +96,7 @@ FROM pg_auth_members am
 JOIN pg_roles g ON g.oid = am.roleid
 JOIN pg_roles m ON m.oid = am.member
 WHERE m.rolname IN ('cl_sales', 'cl_supervisor', 'cl_analyst',
-                    'cl_audit_writer', 'cl_policy_reader')
+                    'cl_audit_writer', 'cl_policy_reader', 'cl_question_writer')
 \gexec
 
 -- Session settings for the user roles. temp_file_limit can be changed only by a
@@ -122,12 +130,16 @@ ALTER ROLE cl_policy_reader SET search_path = policy;
 ALTER ROLE cl_policy_reader SET default_transaction_read_only = on;
 ALTER ROLE cl_policy_reader SET statement_timeout = '5s';
 ALTER ROLE cl_policy_reader SET timezone = 'UTC';
+ALTER ROLE cl_question_writer SET search_path = audit;
+ALTER ROLE cl_question_writer SET statement_timeout = '5s';
+ALTER ROLE cl_question_writer SET timezone = 'UTC';
 
 -- Grants: connect, then usage on the role's own schema and SELECT on its views. Nothing
 -- on raw, seed, mart, ext, public or another role's schema. 42_v_sales.sql runs before
 -- this file, so the sales grant covers its tables once they exist.
 GRANT CONNECT ON DATABASE :"DBNAME"
-  TO cl_sales, cl_supervisor, cl_analyst, cl_audit_writer, cl_policy_reader;
+  TO cl_sales, cl_supervisor, cl_analyst, cl_audit_writer, cl_policy_reader,
+     cl_question_writer;
 
 -- initdb leaves CONNECT and TEMPORARY for PUBLIC on postgres and template1, and in those
 -- databases nothing above applies: a login role would find pg_stat_activity, set_config
@@ -138,7 +150,8 @@ REVOKE CONNECT, TEMPORARY ON DATABASE template1 FROM PUBLIC;
 -- The audit and policy schemas outlive rebuilds, so their grants are cleared before
 -- being given again; 60_audit.sql does the same for the objects in audit.
 REVOKE ALL ON SCHEMA audit, policy
-  FROM PUBLIC, cl_sales, cl_supervisor, cl_analyst, cl_audit_writer, cl_policy_reader;
+  FROM PUBLIC, cl_sales, cl_supervisor, cl_analyst, cl_audit_writer, cl_policy_reader,
+       cl_question_writer;
 
 GRANT USAGE ON SCHEMA v_supervisor TO cl_supervisor;
 GRANT SELECT ON ALL TABLES IN SCHEMA v_supervisor TO cl_supervisor;
@@ -146,7 +159,7 @@ GRANT USAGE ON SCHEMA v_analyst TO cl_analyst;
 GRANT SELECT ON ALL TABLES IN SCHEMA v_analyst TO cl_analyst;
 GRANT USAGE ON SCHEMA v_sales TO cl_sales;
 GRANT SELECT ON ALL TABLES IN SCHEMA v_sales TO cl_sales;
-GRANT USAGE ON SCHEMA audit TO cl_audit_writer;
+GRANT USAGE ON SCHEMA audit TO cl_audit_writer, cl_question_writer;
 GRANT USAGE ON SCHEMA policy TO cl_policy_reader;
 
 -- Functions a session could use to undo its limits or reach other sessions, even if the

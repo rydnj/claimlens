@@ -201,6 +201,9 @@ class FakeQuestionLog:
             raise self.error
         self.records.append(record)
 
+    def ready(self) -> bool:
+        return self.error is None
+
 
 @dataclass(frozen=True)
 class DevIssuer:

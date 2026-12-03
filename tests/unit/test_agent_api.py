@@ -8,13 +8,14 @@ spend ledger refuse what the wallet cannot afford. Errors never carry a stack tr
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
 import httpx2
 import pytest
 
-from agent.api import AgentServices
+from agent.api import AgentServices, create_app
 from agent.llm.fake import ScriptedLlm
 from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, Plan, Route
@@ -241,13 +242,13 @@ async def test_every_question_is_logged_with_who_asked_it(
         "question": "How did the weather change claims?",
         "clarification": {"asked": "Which year do you mean?", "reply": "2025"},
     }
-    bearer = issuer.token(Role.ANALYST, subject="test:question-log")
+    bearer = issuer.token(Role.SUPERVISOR, subject="test:question-log")
     response = await ask(agent, asked, bearer)
     assert response.status_code == 200
     (record,) = log.records
     assert record.request_id == response.json()["request_id"]
     assert record.request_id == response.headers["x-request-id"]
-    assert (record.subject, record.role) == ("test:question-log", Role.ANALYST)
+    assert (record.subject, record.role) == ("test:question-log", Role.SUPERVISOR)
     assert record.question == asked["question"]
     assert (record.clarification_asked, record.clarification_reply) == (
         "Which year do you mean?",
@@ -280,12 +281,15 @@ async def test_a_question_log_that_does_not_answer_in_time_runs_nothing(
     llm = decline_script()
     log = FakeQuestionLog(hold=release)
     agent = services(issuer, tmp_path, llm=llm, questions=log, audit_timeout_s=0.2)
+    started = time.monotonic()
     try:
         response = await ask(agent, QUESTION, token(issuer))
     finally:
+        waited = time.monotonic() - started
         release.set()
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "audit_unavailable"
+    assert waited < 5  # refused at the deadline, not when the write finally returns
     assert llm.requests == []
 
 
@@ -316,3 +320,21 @@ async def test_a_request_refused_before_its_question_is_read_logs_nothing(
     ]
     assert [response.status_code for response in refused] == [401, 403, 422]
     assert log.records == []
+
+
+async def test_the_service_is_not_ready_while_the_question_log_is_down(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    unavailable = AuditUnavailableError("the audit log could not be written (PoolTimeout)")
+    down = services(issuer, tmp_path, questions=FakeQuestionLog(error=unavailable))
+    up = services(issuer, tmp_path)
+    transport_down = httpx2.ASGITransport(app=create_app(down))
+    transport_up = httpx2.ASGITransport(app=create_app(up))
+    async with (
+        httpx2.AsyncClient(transport=transport_down, base_url="http://agent.test") as client_down,
+        httpx2.AsyncClient(transport=transport_up, base_url="http://agent.test") as client_up,
+    ):
+        not_ready = await client_down.get("/readyz")
+        ready = await client_up.get("/readyz")
+    assert (not_ready.status_code, not_ready.json()["audit"]) == (503, False)
+    assert (ready.status_code, ready.json()["audit"]) == (200, True)

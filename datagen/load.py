@@ -35,6 +35,7 @@ FILE_SECRETS: dict[str, tuple[str, ...]] = {
         "CL_ANALYST_PASSWORD",
         "CL_AUDIT_WRITER_PASSWORD",
         "CL_POLICY_READER_PASSWORD",
+        "CL_QUESTION_WRITER_PASSWORD",
     ),
 }
 
@@ -52,6 +53,7 @@ class BuildSecrets(BaseSettings):
     cl_analyst_password: SecretStr | None = None
     cl_audit_writer_password: SecretStr | None = None
     cl_policy_reader_password: SecretStr | None = None
+    cl_question_writer_password: SecretStr | None = None
 
 
 SQL_DIR = ROOT / "db" / "sql"

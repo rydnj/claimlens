@@ -1,0 +1,24 @@
+The question log, control 7: the writer's side, broken on purpose one property at a
+time. The red run (question-log-red.txt) failed before the table and the login
+existed; these runs show the writer's own tests fail on the property each guards.
+Each mutation replaces one piece of mcp_server/db.py, the listed tests must all
+fail, and the file is restored byte for byte.
+
+== mutation: text the log cannot hold is sent as it is
+   test: tests/db/test_question_log.py::test_text_the_log_cannot_hold_is_replaced
+   FAILED tests/db/test_question_log.py::test_text_the_log_cannot_hold_is_replaced
+   1 failed in 0.24s
+   exit 1 (must be 1)
+
+== mutation: a refused insert is not reported
+   test: tests/db/test_question_log.py::test_a_request_is_recorded_once
+   test: tests/db/test_question_log.py::test_a_writer_that_cannot_reach_the_log_raises
+   WARNING  psycopg.pool:pool.py:680 error connecting in 'claimlens-questions': connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_question_writer"
+   WARNING  psycopg.pool:pool.py:680 error connecting in 'claimlens-questions': connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_question_writer"
+   WARNING  psycopg.pool:pool.py:680 error connecting in 'claimlens-questions': connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_question_writer"
+   FAILED tests/db/test_question_log.py::test_a_request_is_recorded_once - Faile...
+   FAILED tests/db/test_question_log.py::test_a_writer_that_cannot_reach_the_log_raises
+   2 failed in 1.25s
+   exit 1 (must be 1)
+
+mcp_server/db.py restored byte for byte: True
