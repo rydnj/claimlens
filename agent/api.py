@@ -1,0 +1,526 @@
+"""The agent's HTTP API (docs/plans/phase-3.md, sections 1, 3 and 4).
+
+`POST /v1/ask` answers one question. Before any model call it:
+
+1. verifies the bearer token exactly as the MCP server does (the same verifier, issuer
+   and audience: control 1) and requires the `claimlens.query` scope, so a caller
+   without a valid token cannot spend anything;
+2. reads at most `body_bytes` of the body and checks its shape and the question's length;
+3. counts the question against the user's per-minute and per-day quotas;
+4. checks that the spend ledger has room for a question under every cap;
+5. waits briefly for one of a fixed number of slots, so a burst cannot pile up work.
+
+Then it runs the graph under a time limit, with the user's own token on every MCP call,
+and returns the answer, the SQL, the table and the question's usage.
+
+The API keeps no state between requests: a clarification comes back as
+`{"asked", "reply"}` with the next request. Errors carry a fixed code and message and
+the request id, never a stack trace or a provider's text. Every response carries
+X-Request-Id and Cache-Control: no-store.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import datetime as dt
+import logging
+import time
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from dataclasses import asdict, dataclass, field
+from decimal import Decimal
+from typing import Any, Literal
+
+import anyio
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from opentelemetry.trace import SpanKind, Tracer
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from agent.graph import (
+    AgentContext,
+    AgentState,
+    AnswerChecks,
+    ModelChoice,
+    build_graph,
+    run_agent,
+    usage_of,
+)
+from agent.llm.client import LlmClient, LlmError, ProviderQuotaError
+from agent.llm.ledger import BudgetExceededError, LedgerCorruptError, SpendLedger
+from agent.prompts import PROMPT_VERSION, Clarification, planner_prefix
+from agent.quotas import QuotaExceededError, SubjectQuotas
+from agent.tools import Cell, Tools, ToolsFactory, ToolUnavailable
+from agent.tracing import TracedLlm, TracedTools, question_for_trace, span, trace_id_of
+from mcp_server.policy.auth import SCOPE, JwtVerifier, Principal, principal_from
+from mcp_server.policy.roles import Role
+
+LOG = logging.getLogger("claimlens.agent")
+
+REQUEST_ID_HEADER = "X-Request-Id"
+MAX_QUESTION_CHARS = 1_000
+BUDGET_MESSAGE = "The service has used its model budget for now. Try again later."
+
+
+@dataclass(frozen=True)
+class ApiLimits:
+    """Bounds on one request's size, time and share of the server."""
+
+    body_bytes: int = 16_384
+    timeout_s: float = 120.0
+    max_concurrent: int = 4
+    queue_wait_s: float = 5.0
+    table_rows: int = 200
+    # Below this much room under any spend cap, no question starts: the most one
+    # question on the cheapest model can reserve is well under it.
+    min_headroom_usd: Decimal = Decimal("0.02")
+    schema_ttl_s: float = 600.0
+
+
+@dataclass(frozen=True)
+class AgentServices:
+    """Everything the API uses, built once per process (agent/__main__.py)."""
+
+    verifier: JwtVerifier
+    llm: LlmClient
+    ledger: SpendLedger
+    tools: ToolsFactory
+    quotas: SubjectQuotas
+    tracer: Tracer
+    models: ModelChoice = field(default_factory=ModelChoice)
+    limits: ApiLimits = field(default_factory=ApiLimits)
+    probe: Callable[[], Awaitable[bool]] | None = None  # does the MCP server answer?
+
+
+# -- the request and the response ------------------------------------------------------
+
+
+class _Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+
+
+class ClarificationIn(_Input):
+    asked: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+    reply: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+
+
+class AskRequest(_Input):
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+    clarification: ClarificationIn | None = Field(
+        default=None, description="The question the agent asked, and the user's reply."
+    )
+
+
+class QueryOut(BaseModel):
+    tool: str
+    submitted: str
+    executed_sql: str | None
+    row_count: int | None
+    truncated: bool | None
+    suppressed_cells: int | None
+    refused: str | None
+
+
+class ColumnOut(BaseModel):
+    name: str
+    type: str
+
+
+class TableOut(BaseModel):
+    columns: list[ColumnOut]
+    rows: list[list[Cell]]
+    row_count: int
+    truncated: bool
+
+
+class MetricOut(BaseModel):
+    name: str
+    label: str
+    definition: str
+    unit: str
+
+
+class ChecksOut(BaseModel):
+    filtered: list[str]
+    unsupported_numbers: list[str]
+
+
+class UsageOut(BaseModel):
+    calls: int
+    input_tokens: int
+    cached_tokens: int
+    output_tokens: int
+    reasoning_tokens: int
+    cost_usd: str
+
+
+class AskResponse(BaseModel):
+    status: Literal["answered", "clarify", "declined", "blocked", "failed"]
+    answer: str
+    queries: list[QueryOut]
+    table: TableOut | None
+    metric: MetricOut | None
+    checks: ChecksOut
+    trace_id: str
+    request_id: str
+    usage: UsageOut
+
+
+# -- errors ---------------------------------------------------------------------------
+
+
+class ApiError(Exception):
+    """A refusal with a fixed code and message."""
+
+    def __init__(
+        self, status: int, code: str, message: str, headers: dict[str, str] | None = None
+    ) -> None:
+        super().__init__(code)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.headers = headers or {}
+
+    def response(self, request_id: str) -> JSONResponse:
+        body = {"error": {"code": self.code, "message": self.message}, "request_id": request_id}
+        return JSONResponse(body, status_code=self.status, headers=self.headers)
+
+
+def _seconds_to_utc_midnight() -> int:
+    now = dt.datetime.now(dt.UTC)
+    tomorrow = dt.datetime.combine(now.date() + dt.timedelta(days=1), dt.time(), dt.UTC)
+    return max(1, int((tomorrow - now).total_seconds()))
+
+
+def _api_error(error: Exception) -> ApiError | None:
+    """The refusal for a known failure while answering; None for anything else."""
+    if isinstance(error, BudgetExceededError):
+        headers = {"Retry-After": str(_seconds_to_utc_midnight())} if error.cap == "daily" else {}
+        return ApiError(503, "budget_spent", BUDGET_MESSAGE, headers)
+    if isinstance(error, ProviderQuotaError | LedgerCorruptError):
+        return ApiError(503, "budget_spent", BUDGET_MESSAGE)
+    if isinstance(error, LlmError):
+        return ApiError(502, "model_failed", "The language model gave no usable answer.")
+    if isinstance(error, ToolUnavailable):
+        return ApiError(502, "data_unavailable", "The data service did not answer.")
+    if isinstance(error, TimeoutError):
+        return ApiError(504, "timeout", "The question took too long to answer.")
+    return None
+
+
+# -- the request id on every response -------------------------------------------------
+
+
+class RequestIdMiddleware:
+    """Gives each request a fresh id (never the client's), and sets it, with
+    Cache-Control: no-store, on every response."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request_id = uuid.uuid4().hex
+        scope.setdefault("state", {})["request_id"] = request_id
+
+        async def send_with_id(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers[REQUEST_ID_HEADER] = request_id
+                headers["Cache-Control"] = "no-store"
+                headers["X-Content-Type-Options"] = "nosniff"
+            await send(message)
+
+        await self.app(scope, receive, send_with_id)
+
+
+# -- answering ------------------------------------------------------------------------
+
+
+class PrefixCache:
+    """The planner instructions per role, kept for `ttl_s`: repeated questions share one
+    byte-identical prefix (so the provider can cache it) and skip two MCP calls. Keyed
+    by the role from the verified token; a role's schema is the same for every user."""
+
+    def __init__(self, ttl_s: float, clock: Callable[[], float] = time.monotonic) -> None:
+        self._ttl_s = ttl_s
+        self._clock = clock
+        self._entries: dict[Role, tuple[float, str]] = {}
+
+    async def get(self, role: Role, tools: Tools) -> str:
+        now = self._clock()
+        found = self._entries.get(role)
+        if found is not None and now - found[0] < self._ttl_s:
+            return found[1]
+        schema = await tools.describe_schema()
+        if schema.get("role") != role.value:
+            raise ToolUnavailable("the MCP server described another role's tables")
+        prefix = planner_prefix(role, schema, await tools.metric_catalog())
+        self._entries[role] = (now, prefix)
+        return prefix
+
+
+class _Answerer:
+    def __init__(self, services: AgentServices) -> None:
+        self.services = services
+        self.limits = services.limits
+        self.graph = build_graph()
+        self.llm = TracedLlm(services.llm, services.tracer)
+        self.prefixes = PrefixCache(services.limits.schema_ttl_s)
+        self.slots = asyncio.Semaphore(services.limits.max_concurrent)
+
+    async def ask(self, request: Request) -> JSONResponse:
+        request_id: str = request.state.request_id
+        started = time.monotonic()
+        try:
+            principal, token = self._authenticate(request)
+            asked = _parse(await _read_body(request, self.limits.body_bytes))
+            try:
+                self.services.quotas.acquire(principal.subject)
+            except QuotaExceededError as error:
+                raise ApiError(
+                    429,
+                    "quota_exceeded",
+                    f"You have asked the most questions allowed per {error.window}.",
+                    {"Retry-After": str(error.retry_after_s)},
+                ) from None
+            await self._check_budget()
+            async with self._slot():
+                body, state = await self._answer(request_id, principal, token, asked)
+        except ApiError as error:
+            LOG.info("ask %s refused: %s", request_id, error.code)
+            return error.response(request_id)
+        except Exception as error:
+            mapped = _api_error(error)
+            if mapped is None:
+                LOG.exception("ask %s failed", request_id)
+                mapped = ApiError(500, "internal_error", "The question could not be answered.")
+            else:
+                LOG.warning("ask %s failed: %s", request_id, type(error).__name__)
+            return mapped.response(request_id)
+        usage = body.usage
+        LOG.info(
+            "ask %s %s role=%s calls=%d cost_usd=%s ms=%d",
+            request_id,
+            state["status"],
+            principal.role.value,
+            usage.calls,
+            usage.cost_usd,
+            (time.monotonic() - started) * 1000,
+        )
+        return JSONResponse(body.model_dump(mode="json"))
+
+    def _authenticate(self, request: Request) -> tuple[Principal, str]:
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        token = token.strip()
+        if scheme.lower() != "bearer" or not token:
+            raise ApiError(
+                401, "unauthorized", "A bearer token is required.", {"WWW-Authenticate": "Bearer"}
+            )
+        principal = principal_from(self.services.verifier.verify(token))
+        if principal is None:
+            raise ApiError(
+                401,
+                "invalid_token",
+                "The bearer token is not valid.",
+                {"WWW-Authenticate": 'Bearer error="invalid_token"'},
+            )
+        if SCOPE not in principal.scopes:
+            raise ApiError(
+                403,
+                "insufficient_scope",
+                f"The token lacks the {SCOPE} scope.",
+                {"WWW-Authenticate": f'Bearer error="insufficient_scope", scope="{SCOPE}"'},
+            )
+        return principal, token
+
+    async def _check_budget(self) -> None:
+        try:
+            remaining = await anyio.to_thread.run_sync(self.services.ledger.remaining)
+        except LedgerCorruptError:
+            raise ApiError(503, "budget_spent", BUDGET_MESSAGE) from None
+        if remaining < self.limits.min_headroom_usd:
+            raise ApiError(503, "budget_spent", BUDGET_MESSAGE)
+
+    @asynccontextmanager
+    async def _slot(self) -> AsyncIterator[None]:
+        try:
+            async with asyncio.timeout(self.limits.queue_wait_s):
+                await self.slots.acquire()
+        except TimeoutError:
+            raise ApiError(
+                503, "busy", "The service is busy. Try again shortly.", {"Retry-After": "5"}
+            ) from None
+        try:
+            yield
+        finally:
+            self.slots.release()
+
+    async def _answer(
+        self, request_id: str, principal: Principal, token: str, asked: AskRequest
+    ) -> tuple[AskResponse, AgentState]:
+        services = self.services
+        clarification = (
+            Clarification(asked.clarification.asked, asked.clarification.reply)
+            if asked.clarification is not None
+            else None
+        )
+        with span(services.tracer, "agent.ask", SpanKind.SERVER) as root:
+            root.set_attributes(
+                {
+                    "claimlens.request_id": request_id,
+                    "claimlens.subject": principal.subject,
+                    "claimlens.role": principal.role.value,
+                    "claimlens.question": question_for_trace(asked.question),
+                    "claimlens.clarified": clarification is not None,
+                    "claimlens.prompt.version": PROMPT_VERSION,
+                }
+            )
+            async with (
+                asyncio.timeout(self.limits.timeout_s),
+                services.tools(token, asked.question, request_id) as opened,
+            ):
+                tools = TracedTools(opened, services.tracer)
+                context = AgentContext(
+                    llm=self.llm,
+                    tools=tools,
+                    role=principal.role,
+                    prefix=await self.prefixes.get(principal.role, tools),
+                    models=services.models,
+                    tracer=services.tracer,
+                )
+                state = await run_agent(
+                    self.graph,
+                    question=asked.question,
+                    clarification=clarification,
+                    context=context,
+                )
+            usage = usage_of(state)
+            root.set_attributes(
+                {
+                    "claimlens.status": state["status"],
+                    "claimlens.steps": state.get("steps", []),
+                    "claimlens.difficulty": state["route"].difficulty if "route" in state else "",
+                    "claimlens.llm.calls": usage["calls"],
+                    "claimlens.llm.cost_usd": float(usage["cost_usd"]),
+                    "claimlens.unsupported_numbers": len(
+                        state.get("checks", AnswerChecks()).unsupported_numbers
+                    ),
+                }
+            )
+            return self._response(state, request_id, trace_id_of(root), usage), state
+
+    def _response(
+        self, state: AgentState, request_id: str, trace_id: str, usage: dict[str, Any]
+    ) -> AskResponse:
+        result = state.get("result")
+        status = state["status"]
+        table = None
+        if result is not None and status == "answered":
+            shown = result.rows[: self.limits.table_rows]
+            table = TableOut(
+                columns=[ColumnOut(name=name, type=kind) for name, kind in result.columns],
+                rows=[list(row) for row in shown],
+                row_count=result.row_count,
+                truncated=result.truncated or len(shown) < result.row_count,
+            )
+        metric = state.get("metric")
+        checks = state.get("checks", AnswerChecks())
+        return AskResponse(
+            status=status,
+            answer=state["answer"],
+            queries=[QueryOut(**asdict(record)) for record in state.get("queries", [])],
+            table=table,
+            metric=(
+                MetricOut(
+                    name=metric.name,
+                    label=metric.label,
+                    definition=metric.definition,
+                    unit=metric.unit,
+                )
+                if metric is not None and status == "answered"
+                else None
+            ),
+            checks=ChecksOut(
+                filtered=list(checks.filtered),
+                unsupported_numbers=list(checks.unsupported_numbers),
+            ),
+            trace_id=trace_id,
+            request_id=request_id,
+            usage=UsageOut(**usage),
+        )
+
+    async def ready(self) -> JSONResponse:
+        try:
+            remaining = await anyio.to_thread.run_sync(self.services.ledger.remaining)
+            budget = remaining >= self.limits.min_headroom_usd
+        except LedgerCorruptError:
+            budget = False
+        probe = self.services.probe
+        mcp = True if probe is None else await probe()
+        ready = budget and mcp
+        return JSONResponse(
+            {"ready": ready, "budget": budget, "mcp": mcp}, status_code=200 if ready else 503
+        )
+
+
+async def _read_body(request: Request, limit: int) -> bytes:
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise ApiError(413, "too_large", f"The request body is over {limit} bytes.")
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise ApiError(413, "too_large", f"The request body is over {limit} bytes.")
+    return bytes(body)
+
+
+def _parse(body: bytes) -> AskRequest:
+    try:
+        return AskRequest.model_validate_json(body)
+    except ValidationError as error:
+        problems = "; ".join(
+            f"{'.'.join(str(part) for part in item['loc']) or 'body'}: {item['msg']}"
+            for item in error.errors(include_input=False, include_url=False)
+        )
+        raise ApiError(422, "invalid_request", f"The request is not valid. {problems}") from None
+
+
+def create_app(services: AgentServices) -> FastAPI:
+    """The API over one set of services."""
+    answerer = _Answerer(services)
+    app = FastAPI(
+        title="ClaimLens agent",
+        version=PROMPT_VERSION,
+        description="Questions about synthetic claims data, answered with SQL.",
+    )
+    app.add_middleware(RequestIdMiddleware)
+
+    @app.post(
+        "/v1/ask",
+        response_model=AskResponse,
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {"application/json": {"schema": AskRequest.model_json_schema()}},
+            }
+        },
+    )
+    async def ask(request: Request) -> JSONResponse:
+        return await answerer.ask(request)
+
+    @app.get("/healthz")
+    async def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/readyz")
+    async def readyz() -> JSONResponse:
+        return await answerer.ready()
+
+    return app

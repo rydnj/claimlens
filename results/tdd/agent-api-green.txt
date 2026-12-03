@@ -1,0 +1,6 @@
+The agent API's checks before any model call: with agent/api.py and the graph behind it, every test passes.
+
+$ pytest tests/unit/test_agent_api.py
+
+
+12 passed in 2.08s

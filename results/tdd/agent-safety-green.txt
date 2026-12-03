@@ -1,0 +1,6 @@
+The agent's final answer filter, control 6 (agent half): with agent/safety.py, every test passes.
+
+$ pytest tests/unit/test_agent_safety.py
+
+
+15 passed in 0.68s

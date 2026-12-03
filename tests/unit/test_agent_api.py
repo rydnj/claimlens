@@ -14,16 +14,16 @@ from typing import Any
 
 import httpx2
 import pytest
-from agent.api import AgentServices, ApiLimits, create_app
-from agent.graph import ModelChoice
-from agent.quotas import SubjectQuotas
-from agent.schemas import Answer, Plan, Route
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from agent.api import AgentServices, ApiLimits, create_app
+from agent.graph import ModelChoice
 from agent.llm.fake import ScriptedLlm
 from agent.llm.ledger import Caps, SpendLedger
+from agent.quotas import SubjectQuotas
+from agent.schemas import Answer, Plan, Route
 from mcp_server.config import ServerSettings
 from mcp_server.policy.auth import SCOPE, Jwks, JwtVerifier
 from mcp_server.policy.roles import Role

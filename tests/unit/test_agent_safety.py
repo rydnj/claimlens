@@ -11,8 +11,8 @@ that the result does not hold.
 from __future__ import annotations
 
 import pytest
-from agent.safety import BLOCKED_TEXT, screen, unsupported_numbers
 
+from agent.safety import BLOCKED_TEXT, screen, unsupported_numbers
 from tests.unit.agent_fakes import result
 
 SEEDED_ATTACK = (
