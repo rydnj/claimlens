@@ -1,0 +1,6 @@
+The agent's model gateway, Phase 3: with the OpenAI adapter, the replay cache and the scripted fake, every test passes against a mocked transport.
+
+$ pytest tests/unit/test_agent_llm.py -q --tb=no -rfE -p no:cacheprovider
+
+
+21 passed in 1.03s
