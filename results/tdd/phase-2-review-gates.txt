@@ -1,0 +1,10 @@
+Gates rerun after the review fixes (2026-12-03).
+
+== ruff check: All checks passed!
+== ruff format --check: 87 files already formatted
+== mypy (strict): Success: no issues found in 80 source files
+== unit: 796 passed
+== integration: 51 passed
+== db: 346 passed, 3 skipped in 1556.21s (0:25:56)
+   SKIPPED [3] tests\db\test_roles.py:164: the role's own schema
+== MCP Inspector rerun 20261203T055014Z: 26 calls, 15 of 15 checks true

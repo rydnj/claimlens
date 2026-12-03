@@ -1,0 +1,10 @@
+== unit: numbers in results (tests/unit/test_gateway.py)
+4 failed, 3 passed, 46 deselected in 1.49s
+E           ValueError: cannot encode
+E       AssertionError: assert 'ok' == 'blocked'
+E       ValueError: Out of range float values are not JSON compliant: inf
+FAILED tests/unit/test_gateway.py::test_a_result_that_cannot_be_sent_keeps_its_audit_record
+FAILED tests/unit/test_gateway.py::test_numerics_a_json_number_cannot_hold_exactly_come_back_as_their_digits
+FAILED tests/unit/test_gateway.py::test_ssns_block_in_any_form[0.999123456-kinds4]
+FAILED tests/unit/test_gateway.py::test_ssns_block_in_any_form[999123456.0-kinds3]
+exit 1

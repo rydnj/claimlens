@@ -1,0 +1,7 @@
+Control 6, review 2 (review D, finding 6): a numeric with more significant digits than a float keeps comes back rounded, against POLICY.md section 8 and D92. The new test fails before the fix.
+
+$ pytest tests/unit/test_gateway.py::test_a_numeric_whose_digits_a_float_would_change_comes_back_as_its_digits -q --tb=line -rf -p no:cacheprovider
+
+FAILED tests/unit/test_gateway.py::test_a_numeric_whose_digits_a_float_would_change_comes_back_as_its_digits
+
+1 failed in 1.96s

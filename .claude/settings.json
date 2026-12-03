@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/hooks/post_edit.sh\"",
+            "timeout": 150,
+            "statusMessage": "ruff and unit tests"
+          }
+        ]
+      }
+    ]
+  }
+}

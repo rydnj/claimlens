@@ -1,0 +1,5 @@
+== integration: a token inside the clock-skew leeway (tests/integration/test_mcp_auth.py)
+1 failed, 1 passed, 21 deselected in 1.49s
+FAILED tests/integration/test_mcp_auth.py::test_a_token_inside_the_clock_skew_leeway_is_accepted
+exit 1
+   the client's error: mcp.shared.exceptions.MCPError: Server returned an error response (the SDK's own expiry check, which has no leeway)

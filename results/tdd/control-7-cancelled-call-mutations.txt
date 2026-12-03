@@ -1,0 +1,70 @@
+Mutation runs for the audit middleware under cancellation (POLICY.md section 9).
+Each property of the fix in mcp_server/server.py is broken on purpose, one at a
+time: every test listed must fail, then the file is restored. The test of a failed
+write was split in two after control-7-cancelled-call-red.txt (a cancellation
+before the handler lands at the gate, one while it runs lands in the dispatch), so
+both halves are shown failing here.
+
+== mutation: the event write is not shielded from cancellation
+   test: tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/call]
+   test: tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/list]
+   test: tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-inside the handler]
+   test: tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-after the handler returned]
+   test: tests/unit/test_audit_middleware.py::test_a_call_cancelled_while_waiting_at_the_gate_still_leaves_an_event[asyncio]
+   test: tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-before the handler]
+   test: tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-while the handler runs]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/call]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/list]
+   FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-inside the handler]
+   FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-after the handler returned]
+   FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_while_waiting_at_the_gate_still_leaves_an_event[asyncio]
+   FAILED tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-before the handler]
+   FAILED tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-while the handler runs]
+   7 failed in 1.32s
+   exit 1 (must be 1)
+
+== mutation: a call cancelled while it runs is not recorded
+   test: tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/call]
+   test: tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/list]
+   test: tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-inside the handler]
+   test: tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-while the handler runs]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/call]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/list]
+   FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-inside the handler]
+   FAILED tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-while the handler runs]
+   4 failed in 1.29s
+   exit 1 (must be 1)
+
+== mutation: a call cancelled at the gate is not recorded
+   test: tests/unit/test_audit_middleware.py::test_a_call_cancelled_while_waiting_at_the_gate_still_leaves_an_event[asyncio]
+   test: tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-before the handler]
+   FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_while_waiting_at_the_gate_still_leaves_an_event[asyncio]
+   FAILED tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-before the handler]
+   2 failed in 1.33s
+   exit 1 (must be 1)
+
+== mutation: a cancellation overwrites the gateway's outcome
+   test: tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-inside the handler]
+   FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-inside the handler]
+   1 failed in 1.47s
+   exit 1 (must be 1)
+
+== mutation: a failed write turns the cancellation into an MCP error
+   test: tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-before the handler]
+   test: tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-while the handler runs]
+   ERROR    mcp_server.server:server.py:309 audit event 34af971e-7972-465c-b51d-1561f7f7fb66 not written; result withheld
+   ERROR    mcp_server.server:server.py:309 audit event 6ceea1af-9171-46b7-b462-f0855dd82bdc not written; result withheld
+   FAILED tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-before the handler]
+   FAILED tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio-while the handler runs]
+   2 failed in 1.21s
+   exit 1 (must be 1)
+
+== mutation: the gate passed in is dropped when it is empty
+   test: tests/unit/test_audit_middleware.py::test_the_middleware_uses_the_gate_it_is_given
+   test: tests/unit/test_audit_middleware.py::test_a_call_cancelled_while_waiting_at_the_gate_still_leaves_an_event[asyncio]
+   FAILED tests/unit/test_audit_middleware.py::test_the_middleware_uses_the_gate_it_is_given
+   FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_while_waiting_at_the_gate_still_leaves_an_event[asyncio]
+   2 failed in 1.31s
+   exit 1 (must be 1)
+
+mcp_server/server.py restored byte for byte: True

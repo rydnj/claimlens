@@ -1,0 +1,75 @@
+Control 7, review 2: each audit rule of the MCP server undone in turn; the tests that
+guard it must then fail. The dispatcher's refusal branches and HttpAudit were working
+but untested before review 2, so these runs stand in for their red.
+Run from the repository root; the file is restored afterwards.
+
+== mutation: every RPC error recorded as the server's own
+   test: tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-unknown method]
+   test: tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-bad params]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-unknown method]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-bad params]
+   2 failed in 1.27s
+   exit 1 (must be 1)
+
+== mutation: every RPC error recorded without its own reason
+   test: tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-unknown method]
+   test: tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-bad params]
+   test: tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-rpc internal]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-unknown method]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-bad params]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-rpc internal]
+   3 failed in 1.29s
+   exit 1 (must be 1)
+
+== mutation: params that fail validation recorded as a crash
+   test: tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-params model]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-params model]
+   1 failed in 1.28s
+   exit 1 (must be 1)
+
+== mutation: a crash in the dispatcher left unrecorded
+   test: tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-crash]
+   FAILED tests/unit/test_audit_middleware.py::test_a_request_the_dispatcher_refuses_leaves_one_event_with_its_reason[asyncio-crash]
+   1 failed in 1.27s
+   exit 1 (must be 1)
+
+== mutation: arguments that are not an object dropped
+   test: tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent
+   FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-arguments0]
+   FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-SELECT 1]
+   FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-5]
+   FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-False]
+   4 failed in 1.29s
+   exit 1 (must be 1)
+
+== mutation: audit writes on the tools' worker threads
+   test: tests/unit/test_audit_middleware.py::test_audit_writes_have_worker_threads_of_their_own
+   FAILED tests/unit/test_audit_middleware.py::test_audit_writes_have_worker_threads_of_their_own[asyncio]
+   1 failed in 3.41s
+   exit 1 (must be 1)
+
+== mutation: a refused token recorded as a missing one
+   test: tests/unit/test_audit_middleware.py::test_a_refused_request_is_recorded_with_why[asyncio-401-True-Bearer error="invalid_token"-unauthenticated-invalid_token]
+   FAILED tests/unit/test_audit_middleware.py::test_a_refused_request_is_recorded_with_why[asyncio-401-True-Bearer error="invalid_token"-unauthenticated-invalid_token]
+   1 failed in 1.28s
+   exit 1 (must be 1)
+
+== mutation: a missing scope recorded as a plain HTTP refusal
+   test: tests/unit/test_audit_middleware.py::test_a_refused_request_is_recorded_with_why[asyncio-403-True-Bearer error="insufficient_scope"-unauthenticated-insufficient_scope]
+   FAILED tests/unit/test_audit_middleware.py::test_a_refused_request_is_recorded_with_why[asyncio-403-True-Bearer error="insufficient_scope"-unauthenticated-insufficient_scope]
+   1 failed in 1.27s
+   exit 1 (must be 1)
+
+== mutation: a dispatched request recorded again by the HTTP layer
+   test: tests/unit/test_audit_middleware.py::test_a_dispatched_request_refused_over_http_is_not_recorded_again
+   FAILED tests/unit/test_audit_middleware.py::test_a_dispatched_request_refused_over_http_is_not_recorded_again[asyncio]
+   1 failed in 1.29s
+   exit 1 (must be 1)
+
+== mutation: the count of events left out not recorded
+   test: tests/unit/test_audit_middleware.py::test_refused_requests_past_the_cap_are_counted_in_the_next_event
+   FAILED tests/unit/test_audit_middleware.py::test_refused_requests_past_the_cap_are_counted_in_the_next_event[asyncio]
+   1 failed in 1.27s
+   exit 1 (must be 1)
+
+mcp_server/server.py restored byte for byte: True

@@ -1,0 +1,11 @@
+Mutation run for the hand-check pin (DECISIONS.md D98): the definition of a signed-off
+metric moves in semantic/metrics.yaml. Every test listed must fail, then the file is
+restored.
+
+== mutation: claim_count counts distinct encounters instead of claims
+   test: tests/db/test_hand_check.py::test_a_signed_off_metric_still_returns_its_signed_off_rows[1-claim_count-supervisor]
+   FAILED tests/db/test_hand_check.py::test_a_signed_off_metric_still_returns_its_signed_off_rows[1-claim_count-supervisor]
+   1 failed in 0.12s
+   exit 1 (must be 1)
+
+semantic/metrics.yaml restored byte for byte: True

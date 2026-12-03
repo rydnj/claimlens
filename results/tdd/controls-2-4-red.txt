@@ -1,0 +1,255 @@
+# Controls 2 and 4, red run before 40_v_supervisor.sql, 41_v_analyst.sql and 50_roles_grants.sql existed
+# 2026-12-02T23:48:33Z, database: pilot-a
+.FF.FFFFFFFFFFFFFFF...FFFFF..FFFFFFFFFFFFFFFFFFFsFsFFFFFFFFFFFFFFFFFFFFF [ 60%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                         [100%]
+================================== FAILURES ===================================
+E   AssertionError: assert {} == {'patients': ...t', ...}, ...}
+      
+      Right contains 12 more items:
+      {'claim_lines': {'claim_key': 'bigint', 'line_no': 'integer', 'procedure_code': 'text', 'description': 'text', ...}}
+      {'claims': {'claim_key': 'bigint', 'encounter_key': 'bigint', 'patient_key': 'bigint', 'claim_kind': 'text', ...}}
+      {'codes': {'code': 'text', 'description': 'text'}}
+      {'conditions': {'patient_key': 'bigint', 'encounter_key': 'bigint', 'onset_date': 'date', 'resolved_date': 'date', ...}}
+      {'encounters': {'encounter_key': 'bigint', 'patient_key': 'bigint', 'start_at': 'timestamp with time zone', 'stop_at': 'timestamp with time zone', ...}}...
+      
+      ...Full output truncated, use '-vv' to show
+tests\db\test_masking.py:95: AssertionError: assert {} == {'patients': ...t', ...}, ...}
+E   AssertionError: assert {} == {'patients': ...t', ...}, ...}
+      
+      Right contains 12 more items:
+      {'claim_lines': {'claim_key': 'bigint', 'line_no': 'integer', 'procedure_code': 'text', 'description': 'text', ...}}
+      {'claims': {'claim_key': 'bigint', 'encounter_key': 'bigint', 'patient_key': 'bigint', 'claim_kind': 'text', ...}}
+      {'codes': {'code': 'text', 'description': 'text'}}
+      {'conditions': {'patient_key': 'bigint', 'encounter_key': 'bigint', 'onset_month': 'date', 'resolved_month': 'date', ...}}
+      {'encounters': {'encounter_key': 'bigint', 'patient_key': 'bigint', 'service_month': 'date', 'duration_minutes': 'integer', ...}}...
+      
+      ...Full output truncated, use '-vv' to show
+tests\db\test_masking.py:95: AssertionError: assert {} == {'patients': ...t', ...}, ...}
+E   AssertionError: assert 0 == 12
+     +  where 0 = len([])
+     +  and   12 = len({'patients': Relation(description='One row per patient. Names are reduced to initials; no SSN, licence, passport or st...stments and write-offs.'), 'outstanding': Column(type='numeric', description='Balance still owed on the line.')}), ...})
+     +    where {'patients': Relation(description='One row per patient. Names are reduced to initials; no SSN, licence, passport or st...stments and write-offs.'), 'outstanding': Column(type='numeric', description='Balance still owed on the line.')}), ...} = RoleManifest(schema_name='v_supervisor', relations={'patients': Relation(description='One row per patient. Names are r...': Column(type='text', description='The code.'), 'description': Column(type='text', description='Its description.')})}).relations
+tests\db\test_masking.py:108: AssertionError: assert 0 == 12
+E   AssertionError: assert 0 == 12
+     +  where 0 = len([])
+     +  and   12 = len({'patients': Relation(description='One row per patient, de-identified. No names, exact dates, city or full ZIP code.',...stments and write-offs.'), 'outstanding': Column(type='numeric', description='Balance still owed on the line.')}), ...})
+     +    where {'patients': Relation(description='One row per patient, de-identified. No names, exact dates, city or full ZIP code.',...stments and write-offs.'), 'outstanding': Column(type='numeric', description='Balance still owed on the line.')}), ...} = RoleManifest(schema_name='v_analyst', relations={'patients': Relation(description='One row per patient, de-identified....': Column(type='text', description='The code.'), 'description': Column(type='text', description='Its description.')})}).relations
+tests\db\test_masking.py:108: AssertionError: assert 0 == 12
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   AssertionError: v_supervisor has no text columns to check
+    assert []
+tests\db\test_masking.py:47: AssertionError: v_supervisor has no text columns to check
+E   AssertionError: v_analyst has no text columns to check
+    assert []
+tests\db\test_masking.py:47: AssertionError: v_analyst has no text columns to check
+E   assert None == (True, False, False, False, False, False, ...)
+tests\db\test_roles.py:83: assert None == (True, False, False, False, False, False, ...)
+E   assert None == (True, False, False, False, False, False, ...)
+tests\db\test_roles.py:83: assert None == (True, False, False, False, False, False, ...)
+E   assert None == (True, False, False, False, False, False, ...)
+tests\db\test_roles.py:83: assert None == (True, False, False, False, False, False, ...)
+E   assert None == (True, False, False, False, False, False, ...)
+tests\db\test_roles.py:83: assert None == (True, False, False, False, False, False, ...)
+E   assert None == (True, False, False, False, False, False, ...)
+tests\db\test_roles.py:83: assert None == (True, False, False, False, False, False, ...)
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_audit_writer"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_audit_writer"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_policy_reader"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_policy_reader"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_audit_writer"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_audit_writer"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_policy_reader"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_policy_reader"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_sales"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_supervisor"
+E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+.venv\Lib\site-packages\psycopg\connection.py:126: psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "cl_analyst"
+=================================== PASSES ====================================
+111 failed, 7 passed, 2 skipped in 3.02s

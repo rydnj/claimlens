@@ -1,0 +1,6 @@
+Control 3 and the key tracer, review 2 (2026-12-03): the same cases after the fix (sql_validator.py, patient_keys.py, db.py's issued() check).
+
+$ pytest tests/unit/test_sql_validator.py tests/unit/test_patient_keys.py -m unit -q --tb=no -rf -p no:cacheprovider
+
+
+690 passed in 16.15s

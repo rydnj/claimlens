@@ -1,0 +1,13 @@
+Control 6, review 2: the gateway tests fail before the gateway changes (recorded again after fixing a test that built its Principal without a client_id, which made it fail for the wrong reason)
+
+$ pytest tests/unit/test_gateway.py -m unit -q --tb=no -rf -p no:cacheprovider
+
+FAILED tests/unit/test_gateway.py::test_whole_numbers_a_float_would_round_come_back_as_digits_whatever_their_type
+FAILED tests/unit/test_gateway.py::test_a_result_with_too_much_text_to_check_is_refused_without_an_alert
+FAILED tests/unit/test_gateway.py::test_the_alert_carries_no_text_the_caller_sent
+FAILED tests/unit/test_gateway.py::test_an_alert_shows_an_odd_subject_escaped
+FAILED tests/unit/test_gateway.py::test_a_result_that_fails_before_it_is_sent_records_no_patient_keys
+FAILED tests/unit/test_gateway.py::test_a_result_that_cannot_be_turned_into_json_is_an_internal_error
+FAILED tests/unit/test_gateway.py::test_ssns_block_in_any_form[9.99123456e-05-kinds5]
+
+7 failed, 55 passed in 1.80s

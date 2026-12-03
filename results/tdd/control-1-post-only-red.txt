@@ -1,0 +1,26 @@
+FFF                                                                      [100%]
+================================== FAILURES ===================================
+E   asyncio.exceptions.CancelledError: Cancelled via cancel scope 261d6c69770; reason: deadline exceeded
+
+During handling of the above exception, another exception occurred:
+E   TimeoutError
+
+The above exception was the direct cause of the following exception:
+E   httpcore2.ReadTimeout
+
+The above exception was the direct cause of the following exception:
+E   httpx2.ReadTimeout
+.venv\Lib\site-packages\httpx2\_transports\default.py:112: httpx2.ReadTimeout
+E   KeyError: 'allow'
+.venv\Lib\site-packages\httpx2\_models.py:338: KeyError: 'allow'
+E   AssertionError: assert 'GET, POST, DELETE' == 'POST'
+      
+      - POST
+      + GET, POST, DELETE
+tests\integration\test_mcp_auth.py:180: AssertionError: assert 'GET, POST, DELETE' == 'POST'
+=========================== short test summary info ===========================
+FAILED tests/integration/test_mcp_auth.py::test_only_post_is_served_and_a_refusal_is_recorded[GET]
+FAILED tests/integration/test_mcp_auth.py::test_only_post_is_served_and_a_refusal_is_recorded[DELETE]
+FAILED tests/integration/test_mcp_auth.py::test_only_post_is_served_and_a_refusal_is_recorded[PUT]
+3 failed, 18 deselected in 11.52s
+exit 1

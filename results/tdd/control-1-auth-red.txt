@@ -1,0 +1,131 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                               [100%]
+================================== FAILURES ===================================
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:56: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\auth.py:33: NotImplementedError
+E   Failed: DID NOT RAISE ValueError
+tests\unit\test_auth.py:241: Failed: DID NOT RAISE ValueError
+E   NotImplementedError
+mcp_server\policy\auth.py:60: NotImplementedError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_auth.py::test_a_valid_token_resolves_its_role[sales]
+FAILED tests/unit/test_auth.py::test_a_valid_token_resolves_its_role[supervisor]
+FAILED tests/unit/test_auth.py::test_a_valid_token_resolves_its_role[analyst]
+FAILED tests/unit/test_auth.py::test_the_sdk_calls_the_verifier_asynchronously
+FAILED tests/unit/test_auth.py::test_an_es256_token_signed_by_a_p256_key_is_accepted
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[expired beyond the skew-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[not yet valid beyond the skew-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[no expiry-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[no subject-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[another issuer-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[another audience-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[no audience-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[signed by a key not in the set-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[unknown key id-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[no key id-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[RS256 header naming an EC key-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[ES256 header naming an RSA key-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[RS384 instead of RS256-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[ES384 on a P-384 key-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[an ID token-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[no type and no token use-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[token use id-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[no role-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[an unknown role-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[two roles-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[a role of the wrong type-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[not a token-<lambda>]
+FAILED tests/unit/test_auth.py::test_bad_tokens_are_rejected[empty-<lambda>]
+FAILED tests/unit/test_auth.py::test_alg_none_is_rejected - NotImplementedError
+FAILED tests/unit/test_auth.py::test_hmac_with_the_public_key_as_secret_is_rejected
+FAILED tests/unit/test_auth.py::test_thirty_seconds_of_clock_skew_are_allowed[expired within the skew]
+FAILED tests/unit/test_auth.py::test_thirty_seconds_of_clock_skew_are_allowed[not yet valid within the skew]
+FAILED tests/unit/test_auth.py::test_a_list_audience_containing_this_server_is_accepted
+FAILED tests/unit/test_auth.py::test_other_forms_of_access_token_are_accepted[media type]
+FAILED tests/unit/test_auth.py::test_other_forms_of_access_token_are_accepted[token use access]
+FAILED tests/unit/test_auth.py::test_a_single_role_in_a_list_is_accepted - No...
+FAILED tests/unit/test_auth.py::test_scopes_may_come_as_a_list - NotImplement...
+FAILED tests/unit/test_auth.py::test_a_token_without_the_scope_verifies_without_it
+FAILED tests/unit/test_auth.py::test_the_role_claim_name_is_configurable - No...
+FAILED tests/unit/test_auth.py::test_the_key_set_loads_from_a_file - NotImple...
+FAILED tests/unit/test_auth.py::test_a_key_set_with_a_private_key_is_refused
+FAILED tests/unit/test_auth.py::test_no_principal_comes_from_a_missing_token
+42 failed in 1.14s
+exit 1

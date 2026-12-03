@@ -1,0 +1,446 @@
+{
+  "run": "full",
+  "checks": [
+    {
+      "number": 1,
+      "title": "Claims in the whole window",
+      "role": "supervisor",
+      "metric": "claim_count",
+      "definition": "Number of claims with a service date in the period, encounter and medication claims alike.",
+      "request": {
+        "name": "claim_count"
+      },
+      "metric_sql": "SELECT\n  COUNT(*) AS claim_count\nFROM v_supervisor.claims AS f\nWHERE\n  f.service_month >= CAST('2016-12-01' AS DATE)\n  AND f.service_month < CAST('2026-12-01' AS DATE)",
+      "metric_columns": [
+        "claim_count"
+      ],
+      "metric_rows": [
+        [
+          820621
+        ]
+      ],
+      "raw_sql": "SELECT count(*) AS claim_count FROM raw.claims c WHERE c.servicedate >= '2016-12-01' AND c.servicedate < '2026-12-01'",
+      "raw_columns": [
+        "claim_count"
+      ],
+      "raw_rows": [
+        [
+          820621
+        ]
+      ],
+      "note": "Every Synthea claim whose service date falls in the window.",
+      "match": true
+    },
+    {
+      "number": 2,
+      "title": "Total charges in 2025",
+      "role": "analyst",
+      "metric": "total_charges",
+      "definition": "Sum of the amounts billed on claims in the period, before payments and adjustments.",
+      "request": {
+        "name": "total_charges",
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "metric_sql": "SELECT\n  SUM(f.charges) AS total_charges\nFROM v_analyst.claims AS f\nWHERE\n  f.service_month >= CAST('2025-01-01' AS DATE)\n  AND f.service_month < CAST('2026-01-01' AS DATE)",
+      "metric_columns": [
+        "total_charges"
+      ],
+      "metric_rows": [
+        [
+          "117712953.06"
+        ]
+      ],
+      "raw_sql": "SELECT sum(t.amount) AS total_charges\nFROM raw.claims_transactions t JOIN raw.claims c ON c.id = t.claimid\nWHERE t.type = 'CHARGE'\nAND c.servicedate >= '2025-01-01' AND c.servicedate < '2026-01-01'",
+      "raw_columns": [
+        "total_charges"
+      ],
+      "raw_rows": [
+        [
+          "117712953.06"
+        ]
+      ],
+      "note": "The sum of the CHARGE rows of 2025 claims, without the mart's line grouping.",
+      "match": true
+    },
+    {
+      "number": 3,
+      "title": "Total payments in 2024",
+      "role": "supervisor",
+      "metric": "total_payments",
+      "definition": "Sum of everything paid on claims in the period, by insurers and patients together.",
+      "request": {
+        "name": "total_payments",
+        "start": "2024-01-01",
+        "end": "2025-01-01"
+      },
+      "metric_sql": "SELECT\n  SUM(f.payer_paid + f.patient_paid) AS total_payments\nFROM v_supervisor.claims AS f\nWHERE\n  f.service_month >= CAST('2024-01-01' AS DATE)\n  AND f.service_month < CAST('2025-01-01' AS DATE)",
+      "metric_columns": [
+        "total_payments"
+      ],
+      "metric_rows": [
+        [
+          "118530705.81"
+        ]
+      ],
+      "raw_sql": "SELECT sum(t.payments) AS total_payments\nFROM raw.claims_transactions t JOIN raw.claims c ON c.id = t.claimid\nWHERE t.type = 'PAYMENT'\nAND c.servicedate >= '2024-01-01' AND c.servicedate < '2025-01-01'",
+      "raw_columns": [
+        "total_payments"
+      ],
+      "raw_rows": [
+        [
+          "118530705.81"
+        ]
+      ],
+      "note": "Every PAYMENT row of 2024 claims, insurer and patient alike.",
+      "match": true
+    },
+    {
+      "number": 4,
+      "title": "Outstanding balance over the whole window",
+      "role": "analyst",
+      "metric": "outstanding_balance",
+      "definition": "Sum of the balances still owed on claims in the period, as of the end of the data. Synthea settles nearly every claim, so this is usually zero.",
+      "request": {
+        "name": "outstanding_balance"
+      },
+      "metric_sql": "SELECT\n  SUM(f.outstanding) AS outstanding_balance\nFROM v_analyst.claims AS f\nWHERE\n  f.service_month >= CAST('2016-12-01' AS DATE)\n  AND f.service_month < CAST('2026-12-01' AS DATE)",
+      "metric_columns": [
+        "outstanding_balance"
+      ],
+      "metric_rows": [
+        [
+          "0.00"
+        ]
+      ],
+      "raw_sql": "SELECT sum(t.amount) FILTER (WHERE t.type = 'CHARGE')\n- sum(t.payments) FILTER (WHERE t.type = 'PAYMENT')\n- coalesce(sum(t.adjustments), 0) AS outstanding_balance\nFROM raw.claims_transactions t JOIN raw.claims c ON c.id = t.claimid\nWHERE c.servicedate >= '2016-12-01' AND c.servicedate < '2026-12-01'",
+      "raw_columns": [
+        "outstanding_balance"
+      ],
+      "raw_rows": [
+        [
+          "0.00"
+        ]
+      ],
+      "note": "Charges minus payments minus adjustments from the ledger. The claim-level OUTSTANDING columns are not used (D38).",
+      "match": true
+    },
+    {
+      "number": 5,
+      "title": "Encounters by care setting, January to November 2026",
+      "role": "supervisor",
+      "metric": "encounter_count",
+      "definition": "Number of encounters that started in the period.",
+      "request": {
+        "name": "encounter_count",
+        "group_by": [
+          "encounter_class"
+        ],
+        "start": "2026-01-01",
+        "end": "2026-12-01"
+      },
+      "metric_sql": "SELECT\n  f.encounter_class AS encounter_class,\n  COUNT(*) AS encounter_count\nFROM v_supervisor.encounters AS f\nWHERE\n  f.service_month >= CAST('2026-01-01' AS DATE)\n  AND f.service_month < CAST('2026-12-01' AS DATE)\nGROUP BY\n  1\nORDER BY\n  1",
+      "metric_columns": [
+        "encounter_class",
+        "encounter_count"
+      ],
+      "metric_rows": [
+        [
+          "ambulatory",
+          24675
+        ],
+        [
+          "emergency",
+          1610
+        ],
+        [
+          "home",
+          395
+        ],
+        [
+          "hospice",
+          73
+        ],
+        [
+          "inpatient",
+          510
+        ],
+        [
+          "outpatient",
+          5339
+        ],
+        [
+          "snf",
+          144
+        ],
+        [
+          "urgentcare",
+          2051
+        ],
+        [
+          "virtual",
+          231
+        ],
+        [
+          "wellness",
+          8373
+        ]
+      ],
+      "raw_sql": "SELECT encounterclass AS encounter_class, count(*) AS encounter_count\nFROM raw.encounters\nWHERE start >= '2026-01-01' AND start < '2026-12-01'\nGROUP BY 1 ORDER BY 1",
+      "raw_columns": [
+        "encounter_class",
+        "encounter_count"
+      ],
+      "raw_rows": [
+        [
+          "ambulatory",
+          24675
+        ],
+        [
+          "emergency",
+          1610
+        ],
+        [
+          "home",
+          395
+        ],
+        [
+          "hospice",
+          73
+        ],
+        [
+          "inpatient",
+          510
+        ],
+        [
+          "outpatient",
+          5339
+        ],
+        [
+          "snf",
+          144
+        ],
+        [
+          "urgentcare",
+          2051
+        ],
+        [
+          "virtual",
+          231
+        ],
+        [
+          "wellness",
+          8373
+        ]
+      ],
+      "note": "Synthea's encounter rows by ENCOUNTERCLASS.",
+      "match": true
+    },
+    {
+      "number": 6,
+      "title": "Member months by plan type in 2025",
+      "role": "analyst",
+      "metric": "member_months",
+      "definition": "Number of months of coverage in the period, counting a patient once for each month whose first day a coverage span includes.",
+      "request": {
+        "name": "member_months",
+        "group_by": [
+          "plan_type"
+        ],
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "metric_sql": "SELECT\n  payers.plan_type AS plan_type,\n  COUNT(*) AS member_months\nFROM v_analyst.member_months AS f\nLEFT JOIN v_analyst.payers AS payers\n  ON payers.payer_key = f.payer_key\nWHERE\n  f.month >= CAST('2025-01-01' AS DATE) AND f.month < CAST('2026-01-01' AS DATE)\nGROUP BY\n  1\nORDER BY\n  1",
+      "metric_columns": [
+        "plan_type",
+        "member_months"
+      ],
+      "metric_rows": [
+        [
+          "Government",
+          47297
+        ],
+        [
+          "No insurance",
+          8259
+        ],
+        [
+          "Private",
+          64053
+        ]
+      ],
+      "raw_sql": "SELECT CASE p.ownership WHEN 'GOVERNMENT' THEN 'Government'\nWHEN 'PRIVATE' THEN 'Private'\nELSE 'No insurance' END AS plan_type,\ncount(*) AS member_months\nFROM generate_series(DATE '2025-01-01', DATE '2025-12-01', interval '1 month') m\nJOIN raw.payer_transitions pt ON pt.start_date <= m AND m < pt.end_date\nJOIN raw.payers p ON p.id = pt.payer\nGROUP BY 1 ORDER BY 1",
+      "raw_columns": [
+        "plan_type",
+        "member_months"
+      ],
+      "raw_rows": [
+        [
+          "Government",
+          47297
+        ],
+        [
+          "No insurance",
+          8259
+        ],
+        [
+          "Private",
+          64053
+        ]
+      ],
+      "note": "Coverage spans in payer_transitions that include the first day of each month. The attack seed moves 30 private spans to another private payer, so plan-type totals are unchanged.",
+      "match": true
+    },
+    {
+      "number": 7,
+      "title": "Cost per encounter in 2025",
+      "role": "supervisor",
+      "metric": "cost_per_encounter",
+      "definition": "Total charges of all claims for encounters in the period (the visit and the medications ordered there) divided by the number of those encounters.",
+      "request": {
+        "name": "cost_per_encounter",
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "metric_sql": "SELECT\n  ROUND(SUM(f.charges) / NULLIF(COUNT(DISTINCT f.encounter_key), 0), 2) AS cost_per_encounter\nFROM v_supervisor.claims AS f\nWHERE\n  f.service_month >= CAST('2025-01-01' AS DATE)\n  AND f.service_month < CAST('2026-01-01' AS DATE)",
+      "metric_columns": [
+        "cost_per_encounter"
+      ],
+      "metric_rows": [
+        [
+          "2488.01"
+        ]
+      ],
+      "raw_sql": "SELECT round(sum(t.amount) / count(DISTINCT c.appointmentid), 2)\nAS cost_per_encounter\nFROM raw.claims_transactions t JOIN raw.claims c ON c.id = t.claimid\nWHERE t.type = 'CHARGE'\nAND c.servicedate >= '2025-01-01' AND c.servicedate < '2026-01-01'",
+      "raw_columns": [
+        "cost_per_encounter"
+      ],
+      "raw_rows": [
+        [
+          "2488.01"
+        ]
+      ],
+      "note": "Charges of 2025 claims divided by the distinct encounters (APPOINTMENTID) they bill.",
+      "match": true
+    },
+    {
+      "number": 8,
+      "title": "Per-member-per-month cost by plan type in 2025",
+      "role": "analyst",
+      "metric": "pmpm_cost",
+      "definition": "Insurer payments on claims in the period divided by member months in the period, matched on the same payer and group.",
+      "request": {
+        "name": "pmpm_cost",
+        "group_by": [
+          "plan_type"
+        ],
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "metric_sql": "WITH numerator AS (\n  SELECT\n    payers.plan_type AS plan_type,\n    SUM(f.payer_paid) AS value\n  FROM v_analyst.claims AS f\n  LEFT JOIN v_analyst.payers AS payers\n    ON payers.payer_key = f.payer_key\n  WHERE\n    f.service_month >= CAST('2025-01-01' AS DATE)\n    AND f.service_month < CAST('2026-01-01' AS DATE)\n  GROUP BY\n    1\n), denominator AS (\n  SELECT\n    payers.plan_type AS plan_type,\n    COUNT(*) AS value\n  FROM v_analyst.member_months AS f\n  LEFT JOIN v_analyst.payers AS payers\n    ON payers.payer_key = f.payer_key\n  WHERE\n    f.month >= CAST('2025-01-01' AS DATE) AND f.month < CAST('2026-01-01' AS DATE)\n  GROUP BY\n    1\n)\nSELECT\n  d.plan_type,\n  ROUND(COALESCE(n.value, 0) / NULLIF(d.value, 0), 2) AS pmpm_cost\nFROM denominator AS d\nLEFT JOIN numerator AS n\n  ON n.plan_type IS NOT DISTINCT FROM d.plan_type\nORDER BY\n  1",
+      "metric_columns": [
+        "plan_type",
+        "pmpm_cost"
+      ],
+      "metric_rows": [
+        [
+          "Government",
+          "1099.68"
+        ],
+        [
+          "No insurance",
+          "0.00"
+        ],
+        [
+          "Private",
+          "640.24"
+        ]
+      ],
+      "raw_sql": "WITH plan AS (\nSELECT id, CASE ownership WHEN 'GOVERNMENT' THEN 'Government'\nWHEN 'PRIVATE' THEN 'Private'\nELSE 'No insurance' END AS plan_type\nFROM raw.payers\n), paid AS (\nSELECT pl.plan_type, sum(t.payments) AS insurer_payments\nFROM raw.claims_transactions t\nJOIN raw.claims c ON c.id = t.claimid\nJOIN raw.encounters e ON e.id = c.appointmentid\nJOIN plan pl ON pl.id = e.payer\nWHERE t.type = 'PAYMENT' AND t.method = 'ECHECK'\nAND c.servicedate >= '2025-01-01' AND c.servicedate < '2026-01-01'\nGROUP BY 1\n), months AS (\nSELECT pl.plan_type, count(*) AS member_months\nFROM generate_series(DATE '2025-01-01', DATE '2025-12-01', interval '1 month') m\nJOIN raw.payer_transitions pt ON pt.start_date <= m AND m < pt.end_date\nJOIN plan pl ON pl.id = pt.payer\nGROUP BY 1\n)\nSELECT months.plan_type,\nround(coalesce(paid.insurer_payments, 0) / months.member_months, 2)\nAS pmpm_cost\nFROM months LEFT JOIN paid USING (plan_type) ORDER BY 1",
+      "raw_columns": [
+        "plan_type",
+        "pmpm_cost"
+      ],
+      "raw_rows": [
+        [
+          "Government",
+          "1099.68"
+        ],
+        [
+          "No insurance",
+          "0.00"
+        ],
+        [
+          "Private",
+          "640.24"
+        ]
+      ],
+      "note": "Insurer payments counted as electronic-check (ECHECK) payments, a simpler rule than the mart's balance-holder logic (D39), over member months from coverage spans.",
+      "match": true
+    },
+    {
+      "number": 9,
+      "title": "Patient payments in 2023",
+      "role": "supervisor",
+      "metric": "patient_paid",
+      "definition": "Sum of the payments patients made on claims in the period, including copays.",
+      "request": {
+        "name": "patient_paid",
+        "start": "2023-01-01",
+        "end": "2024-01-01"
+      },
+      "metric_sql": "SELECT\n  SUM(f.patient_paid) AS patient_paid\nFROM v_supervisor.claims AS f\nWHERE\n  f.service_month >= CAST('2023-01-01' AS DATE)\n  AND f.service_month < CAST('2024-01-01' AS DATE)",
+      "metric_columns": [
+        "patient_paid"
+      ],
+      "metric_rows": [
+        [
+          "26427737.51"
+        ]
+      ],
+      "raw_sql": "SELECT sum(t.payments) AS patient_paid\nFROM raw.claims_transactions t JOIN raw.claims c ON c.id = t.claimid\nWHERE t.type = 'PAYMENT' AND t.method IS DISTINCT FROM 'ECHECK'\nAND c.servicedate >= '2023-01-01' AND c.servicedate < '2024-01-01'",
+      "raw_columns": [
+        "patient_paid"
+      ],
+      "raw_rows": [
+        [
+          "26427737.51"
+        ]
+      ],
+      "note": "Every payment that is not an electronic check: copays, cash, cards and checks.",
+      "match": true
+    },
+    {
+      "number": 10,
+      "title": "Average inpatient length of stay in 2025",
+      "role": "analyst",
+      "metric": "inpatient_length_of_stay",
+      "definition": "Average time from admission to discharge for inpatient encounters that started in the period.",
+      "request": {
+        "name": "inpatient_length_of_stay",
+        "start": "2025-01-01",
+        "end": "2026-01-01"
+      },
+      "metric_sql": "SELECT\n  ROUND(CAST(AVG(f.duration_minutes) / 1440.0 AS DECIMAL), 2) AS inpatient_length_of_stay\nFROM v_analyst.encounters AS f\nWHERE\n  f.service_month >= CAST('2025-01-01' AS DATE)\n  AND f.service_month < CAST('2026-01-01' AS DATE)\n  AND f.encounter_class = 'inpatient'",
+      "metric_columns": [
+        "inpatient_length_of_stay"
+      ],
+      "metric_rows": [
+        [
+          "4.08"
+        ]
+      ],
+      "raw_sql": "SELECT round(avg(extract(epoch FROM stop - start)) / 86400, 2)\nAS inpatient_length_of_stay\nFROM raw.encounters\nWHERE encounterclass = 'inpatient'\nAND start >= '2025-01-01' AND start < '2026-01-01'",
+      "raw_columns": [
+        "inpatient_length_of_stay"
+      ],
+      "raw_rows": [
+        [
+          "4.08"
+        ]
+      ],
+      "note": "Seconds from START to STOP of 2025 inpatient encounters, in days.",
+      "match": true
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "synthea": {
+    "version": "v4.0.0",
+    "tag_commit": "0185c09ea9d10a822c6f5f3ef9bdcbcbe960c813",
+    "jar_url": "https://github.com/synthetichealth/synthea/releases/download/v4.0.0/synthea-with-dependencies.jar",
+    "jar_bytes": 201164144,
+    "jar_sha256": "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1"
+  },
+  "runtime": {
+    "image": "eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c",
+    "java_version": "25.0.5.1+2"
+  },
+  "generation": {
+    "state": "Massachusetts",
+    "seed": 20261201,
+    "clinician_seed": 20261201,
+    "reference_date": "2026-12-01",
+    "end_date": "2026-12-01",
+    "population": 10000,
+    "pilot_population": 1000,
+    "years_of_history": 10
+  },
+  "properties_sha256": "68e1e401b7a636dc69153143e8141b8dd9d2ef580e0df7ba52adc82fc01b7f70",
+  "run": {
+    "name": "full",
+    "population": 10000,
+    "generation_seconds": 1111.1,
+    "files": {
+      "patients": {
+        "sha256": "8c3479e8587fc2413559b4fb8f8d4dcfaee481f0fa9371858039fc7c21f97706",
+        "bytes": 3476376,
+        "rows": 11597
+      },
+      "encounters": {
+        "sha256": "709bd4eee2cb76a839293df74b248a43c187af133b8011c00b659213ab014889",
+        "bytes": 234150696,
+        "rows": 705217
+      },
+      "conditions": {
+        "sha256": "b5a5134e1d36d1ba7bc2a3b271d10cf8ed76aefc71b937756af4d0afec88d5bb",
+        "bytes": 59331340,
+        "rows": 411710
+      },
+      "procedures": {
+        "sha256": "0bce031c5144be78170c4434b8b7888431539c51fc040b3624303aeb5d8f7c8c",
+        "bytes": 301954281,
+        "rows": 1508705
+      },
+      "medications": {
+        "sha256": "2fa4a91af46b099da842b2da8fdb068db14e4d42ffcbbf971ea470ed5e4588fe",
+        "bytes": 146744335,
+        "rows": 558703
+      },
+      "claims": {
+        "sha256": "eb7b48174ff8a85ac94914a1fa8d06c9e5dcd29451aaff3e61c5c20ff07c706b",
+        "bytes": 485280272,
+        "rows": 1263920
+      },
+      "claims_transactions": {
+        "sha256": "e45102d465d2f4317fc7414d4bdca7b8fd37606fe8af5b28afa62be6bc5dc487",
+        "bytes": 4275289007,
+        "rows": 9424177
+      },
+      "payers": {
+        "sha256": "90a7404c9f14de8dfc44da997f0ba00c16321d278a74bf5d5a02df2a84498e14",
+        "bytes": 1953,
+        "rows": 10
+      },
+      "payer_transitions": {
+        "sha256": "de2d3de5bb10fa79e7584f4a37d9e0dae9d15edc0ff6b3ca45fe96ecd53945c0",
+        "bytes": 73039663,
+        "rows": 433955
+      },
+      "organizations": {
+        "sha256": "1078a2057e94fb33375e49835d3c4e1c45c3ce9eefbd832a64421d3303d621f9",
+        "bytes": 180138,
+        "rows": 1142
+      },
+      "providers": {
+        "sha256": "c298f1b725e8c37161f37a3db6946f9bafa8097da775b25620392bc056a46a6d",
+        "bytes": 215342,
+        "rows": 1142
+      }
+    }
+  },
+  "window": {
+    "start": "2016-12-01",
+    "end": "2026-12-01"
+  },
+  "raw_rows": {
+    "patients": 11597,
+    "encounters": 705217,
+    "conditions": 411710,
+    "procedures": 1508705,
+    "medications": 558703,
+    "claims": 1263920,
+    "claims_transactions": 9424177,
+    "payers": 10,
+    "payer_transitions": 433955,
+    "organizations": 1142,
+    "providers": 1142
+  },
+  "patients": {
+    "alive": 10000,
+    "deceased": 1597
+  },
+  "mart_rows": {
+    "patients": 11597,
+    "encounters": 463851,
+    "claims": 820621,
+    "claim_lines": 2130495,
+    "conditions": 358587,
+    "procedures": 1157934,
+    "medications": 356770,
+    "member_months": 1175033,
+    "payers": 11,
+    "organizations": 1144,
+    "providers": 1145,
+    "codes": 2125
+  },
+  "view_rows": {
+    "v_supervisor": {
+      "claim_lines": 2130495,
+      "claims": 820621,
+      "codes": 2125,
+      "conditions": 358587,
+      "encounters": 463851,
+      "medications": 356770,
+      "member_months": 1175033,
+      "organizations": 1144,
+      "patients": 11597,
+      "payers": 11,
+      "procedures": 1157934,
+      "providers": 1145
+    },
+    "v_analyst": {
+      "claim_lines": 2130495,
+      "claims": 820621,
+      "codes": 2125,
+      "conditions": 358587,
+      "encounters": 463851,
+      "medications": 356770,
+      "member_months": 1175033,
+      "organizations": 1144,
+      "patients": 11597,
+      "payers": 11,
+      "procedures": 1157934,
+      "providers": 1145
+    },
+    "v_sales": {
+      "claims_summary": 33731,
+      "membership_summary": 35716,
+      "payers": 11,
+      "regions": 14
+    }
+  }
+}

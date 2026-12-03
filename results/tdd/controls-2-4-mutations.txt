@@ -1,0 +1,32 @@
+# Controls 2 and 4: tests that passed in the red run because earlier build steps (00_schemas.sql, 30_mart.sql) had already set the property.
+# Each property was broken on purpose to show its test fails, then restored. 2026-12-02T23:53:49Z, database: pilot-a
+
+## Mutation 1: 30_mart.sql numbers analyst keys with the supervisor's HMAC prefix
+E   AssertionError: [1.0, 0.06662811323486825, 0.06662811323486825]
+tests\db\test_masking.py:253: AssertionError: [1.0, 0.06662811323486825, 0.06662811323486825]
+E   AssertionError: [1.0, -0.004611120936329356, -0.004611120936329356]
+tests\db\test_masking.py:253: AssertionError: [1.0, -0.004611120936329356, -0.004611120936329356]
+E   AssertionError: [1.0, 0.0010007937839915848, 0.0010007937839915848]
+tests\db\test_masking.py:253: AssertionError: [1.0, 0.0010007937839915848, 0.0010007937839915848]
+FAILED tests/db/test_masking.py::test_surrogate_keys_are_per_role_and_unrelated_to_synthea_ids[patients-patient]
+FAILED tests/db/test_masking.py::test_surrogate_keys_are_per_role_and_unrelated_to_synthea_ids[encounters-encounter]
+FAILED tests/db/test_masking.py::test_surrogate_keys_are_per_role_and_unrelated_to_synthea_ids[claims-claim]
+3 failed in 0.16s
+
+## Mutation 2: a table in mart owned by the superuser instead of cl_owner
+E   AssertionError: assert [('mart', 'mutation_probe')] == []
+tests\db\test_roles.py:102: AssertionError: assert [('mart', 'mutation_probe')] == []
+FAILED tests/db/test_roles.py::test_the_owner_role_cannot_log_in_and_owns_every_object
+1 failed in 0.07s
+
+## Mutation 3: PUBLIC regains TEMP on the database
+FAILED tests/db/test_roles.py::test_public_has_nothing_on_the_database_or_the_public_schema
+FAILED tests/db/test_roles.py::test_no_role_may_create_objects_or_temporary_tables[cl_sales]
+FAILED tests/db/test_roles.py::test_no_role_may_create_objects_or_temporary_tables[cl_supervisor]
+FAILED tests/db/test_roles.py::test_no_role_may_create_objects_or_temporary_tables[cl_analyst]
+FAILED tests/db/test_roles.py::test_no_role_may_create_objects_or_temporary_tables[cl_audit_writer]
+FAILED tests/db/test_roles.py::test_no_role_may_create_objects_or_temporary_tables[cl_policy_reader]
+6 failed in 0.23s
+
+## After restoring all three
+118 passed, 2 skipped in 7.75s

@@ -1,0 +1,10 @@
+== unit: the audit middleware under cancellation (tests/unit/test_audit_middleware.py)
+FAILED tests/unit/test_audit_middleware.py::test_the_middleware_uses_the_gate_it_is_given
+FAILED tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/call]
+FAILED tests/unit/test_audit_middleware.py::test_a_request_cancelled_while_it_runs_still_leaves_an_event[asyncio-tools/list]
+FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-inside the handler]
+FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_after_the_gateway_answered_keeps_its_outcome[asyncio-after the handler returned]
+FAILED tests/unit/test_audit_middleware.py::test_a_call_cancelled_while_waiting_at_the_gate_still_leaves_an_event[asyncio]
+FAILED tests/unit/test_audit_middleware.py::test_a_cancellation_goes_on_when_its_event_cannot_be_written[asyncio]
+7 failed in 1.24s
+exit 1

@@ -1,0 +1,59 @@
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+================================== FAILURES ===================================
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:14: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:18: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\patient_keys.py:18: NotImplementedError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[SELECT patient_key, charges FROM claims-names0-expected0]
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[SELECT charges, patient_key AS who FROM claims-names1-expected1]
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[WITH t AS (SELECT patient_key AS p FROM patients) SELECT p + 0 AS x FROM t-names2-expected2]
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[SELECT s.k FROM (SELECT CAST(patient_key AS text) AS k FROM claims) AS s-names3-expected3]
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[SELECT max(patient_key) AS m FROM claims-names4-expected4]
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[SELECT patient_key FROM claims UNION SELECT patient_key FROM encounters-names5-expected5]
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[SELECT patient_key, patient_key FROM claims-names6-expected6]
+FAILED tests/unit/test_patient_keys.py::test_columns_that_return_patient_keys_count[SELECT CASE WHEN charges > 0 THEN patient_key END AS z FROM claims-names7-expected7]
+FAILED tests/unit/test_patient_keys.py::test_counts_and_other_columns_do_not[SELECT count(DISTINCT patient_key) AS n, sum(patient_key) AS s FROM claims-names0]
+FAILED tests/unit/test_patient_keys.py::test_counts_and_other_columns_do_not[SELECT avg(patient_key) AS a FROM claims-names1]
+FAILED tests/unit/test_patient_keys.py::test_counts_and_other_columns_do_not[SELECT count(*) OVER (PARTITION BY patient_key) AS n FROM claims-names2]
+FAILED tests/unit/test_patient_keys.py::test_counts_and_other_columns_do_not[SELECT claim_key, charges FROM claims-names3]
+FAILED tests/unit/test_patient_keys.py::test_a_star_select_counts_its_patient_key_column
+FAILED tests/unit/test_patient_keys.py::test_supervisor_keys_count_too - NotI...
+FAILED tests/unit/test_patient_keys.py::test_sales_has_no_patient_keys - NotI...
+FAILED tests/unit/test_patient_keys.py::test_an_untraceable_column_named_patient_key_still_counts
+FAILED tests/unit/test_patient_keys.py::test_patient_keys_are_the_distinct_integer_values_in_first_seen_order
+FAILED tests/unit/test_patient_keys.py::test_no_key_columns_means_no_keys - N...
+18 failed in 0.26s
+exit 1

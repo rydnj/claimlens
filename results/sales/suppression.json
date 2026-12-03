@@ -1,0 +1,117 @@
+{
+  "source": "datagen/sales_cube.py, run by python -m datagen load",
+  "policy": "docs/POLICY.md section 5",
+  "primary_when_people_at_most": 10,
+  "primary_range_margin": 0.2,
+  "protected_from_exact_values": "every suppressed cell",
+  "solver": {
+    "scipy": "1.18.1",
+    "numpy": "2.5.5"
+  },
+  "cubes": {
+    "claims": {
+      "cells": 33731,
+      "published": 16350,
+      "suppressed": {
+        "primary": 10042,
+        "complementary": 6385,
+        "audit": 954
+      },
+      "suppressed_share": 0.5153,
+      "before_repair": {
+        "published": 17620,
+        "suppressed": {
+          "primary": 10042,
+          "complementary": 6069,
+          "audit": 0
+        },
+        "suppressed_share": 0.4776
+      },
+      "repair_rounds": [
+        {
+          "number": 1,
+          "findings": {
+            "charges pinned": 1,
+            "charges too_narrow": 26,
+            "claims pinned": 10,
+            "claims too_narrow": 22,
+            "patient_paid pinned": 1,
+            "patient_paid too_narrow": 305,
+            "payer_paid pinned": 1029,
+            "payer_paid too_narrow": 89
+          },
+          "audit": 793,
+          "complementary": 264
+        },
+        {
+          "number": 2,
+          "findings": {
+            "charges too_narrow": 1,
+            "claims too_narrow": 1,
+            "patient_paid too_narrow": 21,
+            "payer_paid pinned": 153,
+            "payer_paid too_narrow": 4
+          },
+          "audit": 145,
+          "complementary": 42
+        },
+        {
+          "number": 3,
+          "findings": {
+            "payer_paid pinned": 15,
+            "payer_paid too_narrow": 1
+          },
+          "audit": 12,
+          "complementary": 8
+        },
+        {
+          "number": 4,
+          "findings": {
+            "payer_paid pinned": 5,
+            "payer_paid too_narrow": 1
+          },
+          "audit": 4,
+          "complementary": 2
+        }
+      ]
+    },
+    "membership": {
+      "cells": 35716,
+      "published": 26754,
+      "suppressed": {
+        "primary": 5743,
+        "complementary": 3213,
+        "audit": 6
+      },
+      "suppressed_share": 0.2509,
+      "before_repair": {
+        "published": 26760,
+        "suppressed": {
+          "primary": 5743,
+          "complementary": 3213,
+          "audit": 0
+        },
+        "suppressed_share": 0.2508
+      },
+      "repair_rounds": [
+        {
+          "number": 1,
+          "findings": {
+            "member_months pinned": 4,
+            "member_months too_narrow": 7
+          },
+          "audit": 5,
+          "complementary": 0
+        },
+        {
+          "number": 2,
+          "findings": {
+            "member_months too_narrow": 1
+          },
+          "audit": 1,
+          "complementary": 0
+        }
+      ]
+    }
+  }
+}

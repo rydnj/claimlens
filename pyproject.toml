@@ -1,0 +1,78 @@
+[project]
+name = "claimlens"
+version = "0.1.0"
+description = "A governed AI analyst for synthetic insurance claims data: an agent answers through an MCP server of read-only SQL tools, and patient data is masked by role."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Exact pins for the two libraries the policy rests on: the SQL validator's guarantees
+# hold for the sqlglot parser it was tested with, and the server for the MCP SDK it was
+# built on (mcp-types ships with it). Upgrade them on purpose, then rerun every suite.
+dependencies = [
+    "anyio>=4.16.0",
+    "mcp==2.3.0",
+    "mcp-types==2.3.0",
+    "psycopg[binary,pool]>=3.3.9",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "pyjwt[crypto]>=2.15.1",
+    "pyyaml>=6.0.4",
+    "sqlglot==30.37.0",
+    "starlette>=1.10.0",
+    "uvicorn>=0.55.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mcp_server", "datagen"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["data", "web", "infra"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "N", "S", "SIM", "C4", "RUF", "PT", "PTH", "PL", "TRY", "ERA",
+]
+ignore = [
+    "PLR0913", # tool and policy signatures legitimately take many keyword arguments
+    "TRY003",  # explicit messages on policy exceptions are the point
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311", "PLR2004", "S608"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["mcp_server", "datagen", "scripts", "tests"]
+plugins = ["pydantic.mypy"]
+
+# scipy ships no type information; the build's sales audit (datagen/sales_audit.py) imports it.
+[[tool.mypy.overrides]]
+module = ["scipy", "scipy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: fast tests with no database (run by the post-edit hook)",
+    "db: tests that need the loaded Postgres database",
+    "integration: the MCP server over Streamable HTTP",
+]
+
+[dependency-groups]
+dev = [
+    "cryptography>=51.0.0",
+    "httpx2>=2.17.0",
+    "mypy>=2.4.1",
+    "numpy>=2.5.5",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "scipy>=1.18.1",
+    "types-pyyaml>=6.0.12.20261122",
+]

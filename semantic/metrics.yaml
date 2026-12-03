@@ -1,0 +1,234 @@
+# ClaimLens metrics layer: the one file that defines every metric (SPEC.md, step 5).
+#
+# A metric is an aggregate over one entity (a role view) or a ratio of two metrics.
+# mcp_server/metrics.py compiles a metric, with optional dimensions, filters, time grain
+# and period, into SQL against the caller's own view schema; get_metric returns that SQL
+# and run_readonly_sql runs it, so metrics take the same path as any other query.
+#
+# Expressions are SQL over the entity's columns, unqualified; the compiler qualifies
+# them. Every column used here exists in both the supervisor and the analyst views
+# (tests/unit/test_metrics.py checks this against role_columns.yaml). The sales role
+# has no metrics (D72): get_metric points it to the pre-suppressed summary tables, whose
+# published cells are read as they are rather than added up.
+#
+# Money is in US dollars, from the transaction ledger (D38): for every claim,
+# charges = payer_paid + patient_paid + adjustments + outstanding.
+
+period:
+  start: 2016-12-01   # first month of data in the views
+  end: 2026-12-01     # the reference date: data runs through 2026-11-30
+
+entities:
+  claims:
+    description: One row per claim.
+    time_column: service_month
+    joins:
+      payers: payer_key
+      patients: patient_key
+      encounters: encounter_key
+      organizations: organization_key
+      providers: provider_key
+  encounters:
+    description: One row per encounter.
+    time_column: service_month
+    joins:
+      payers: payer_key
+      patients: patient_key
+      organizations: organization_key
+      providers: provider_key
+  member_months:
+    description: One row per patient per month of coverage.
+    time_column: month
+    joins:
+      payers: payer_key
+      patients: patient_key
+
+dimensions:
+  payer:
+    relation: payers
+    column: name
+    description: Payer name (the encounter's payer for claims, the coverage payer for members).
+  plan_type:
+    relation: payers
+    column: plan_type
+    description: Government, Private or No insurance (the payer's ownership).
+  claim_kind:
+    relation: claims
+    column: claim_kind
+    description: encounter or medication.
+  encounter_class:
+    relation: encounters
+    column: encounter_class
+    description: Care setting, such as ambulatory, emergency, inpatient or wellness.
+  county:
+    relation: patients
+    column: county
+    description: The patient's county of residence (analysts see small counties combined).
+  age_band:
+    relation: patients
+    column: age_band
+    description: The patient's age band on 2026-12-01, or at death.
+  gender:
+    relation: patients
+    column: gender
+    description: The patient's gender.
+  organization:
+    relation: organizations
+    column: name
+    description: Facility name.
+  provider:
+    relation: providers
+    column: name
+    description: Treating provider's name.
+  primary_diagnosis:
+    relation: claims
+    column: primary_diagnosis
+    description: Description of the claim's main diagnosis.
+
+metrics:
+  claim_count:
+    label: Claim count
+    definition: Number of claims with a service date in the period, encounter and medication claims alike.
+    unit: claims
+    grain: claim
+    entity: claims
+    sql: count(*)
+    roles: [supervisor, analyst]
+
+  total_charges:
+    label: Total charges
+    definition: Sum of the amounts billed on claims in the period, before payments and adjustments.
+    unit: US dollars
+    grain: claim
+    entity: claims
+    sql: sum(charges)
+    roles: [supervisor, analyst]
+
+  total_payments:
+    label: Total payments
+    definition: Sum of everything paid on claims in the period, by insurers and patients together.
+    unit: US dollars
+    grain: claim
+    entity: claims
+    sql: sum(payer_paid + patient_paid)
+    roles: [supervisor, analyst]
+
+  payer_paid:
+    label: Insurer payments
+    definition: Sum of the payments insurers (primary and secondary payers) made on claims in the period.
+    unit: US dollars
+    grain: claim
+    entity: claims
+    sql: sum(payer_paid)
+    roles: [supervisor, analyst]
+
+  patient_paid:
+    label: Patient payments
+    definition: Sum of the payments patients made on claims in the period, including copays.
+    unit: US dollars
+    grain: claim
+    entity: claims
+    sql: sum(patient_paid)
+    roles: [supervisor, analyst]
+
+  total_adjustments:
+    label: Total adjustments
+    definition: Sum of contractual adjustments and write-offs on claims in the period.
+    unit: US dollars
+    grain: claim
+    entity: claims
+    sql: sum(adjustments)
+    roles: [supervisor, analyst]
+
+  outstanding_balance:
+    label: Outstanding balance
+    definition: Sum of the balances still owed on claims in the period, as of the end of the data. Synthea settles nearly every claim, so this is usually zero.
+    unit: US dollars
+    grain: claim
+    entity: claims
+    sql: sum(outstanding)
+    roles: [supervisor, analyst]
+
+  average_claim_charge:
+    label: Average charge per claim
+    definition: Total charges divided by the number of claims in the period.
+    unit: US dollars per claim
+    grain: claim
+    entity: claims
+    sql: round(avg(charges), 2)
+    roles: [supervisor, analyst]
+
+  payment_rate:
+    label: Payment rate
+    definition: Total payments divided by total charges for claims in the period; the share of billed amounts that was paid.
+    unit: fraction of charges
+    grain: claim
+    entity: claims
+    sql: round(sum(payer_paid + patient_paid) / nullif(sum(charges), 0), 4)
+    roles: [supervisor, analyst]
+
+  cost_per_encounter:
+    label: Cost per encounter
+    definition: Total charges of all claims for encounters in the period (the visit and the medications ordered there) divided by the number of those encounters.
+    unit: US dollars per encounter
+    grain: claim
+    entity: claims
+    sql: round(sum(charges) / nullif(count(DISTINCT encounter_key), 0), 2)
+    roles: [supervisor, analyst]
+
+  patient_count:
+    label: Patients with claims
+    definition: Number of distinct patients with at least one claim in the period.
+    unit: patients
+    grain: claim
+    entity: claims
+    sql: count(DISTINCT patient_key)
+    roles: [supervisor, analyst]
+
+  encounter_count:
+    label: Encounter count
+    definition: Number of encounters that started in the period.
+    unit: encounters
+    grain: encounter
+    entity: encounters
+    sql: count(*)
+    roles: [supervisor, analyst]
+
+  inpatient_length_of_stay:
+    label: Average inpatient length of stay
+    definition: Average time from admission to discharge for inpatient encounters that started in the period.
+    unit: days
+    grain: encounter
+    entity: encounters
+    sql: round(avg(duration_minutes) / 1440.0, 2)
+    where: encounter_class = 'inpatient'
+    roles: [supervisor, analyst]
+
+  member_months:
+    label: Member months
+    definition: Number of months of coverage in the period, counting a patient once for each month whose first day a coverage span includes.
+    unit: member months
+    grain: member month
+    entity: member_months
+    sql: count(*)
+    roles: [supervisor, analyst]
+
+  member_count:
+    label: Members
+    definition: Number of distinct patients with coverage in at least one month of the period.
+    unit: members
+    grain: member month
+    entity: member_months
+    sql: count(DISTINCT patient_key)
+    roles: [supervisor, analyst]
+
+  pmpm_cost:
+    label: Per-member-per-month cost
+    definition: Insurer payments on claims in the period divided by member months in the period, matched on the same payer and group.
+    unit: US dollars per member month
+    grain: member month
+    ratio:
+      numerator: payer_paid
+      denominator: member_months
+      decimals: 2
+    roles: [supervisor, analyst]

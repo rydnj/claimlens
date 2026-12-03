@@ -1,0 +1,93 @@
+........................................................................ [ 90%]
+........                                                                 [100%]
+=================================== PASSES ====================================
+_ test_every_query_the_validator_accepts_runs_on_postgres[analyst:"SELECT date_trunc('quarter', service_month)::date "] _
+----------------------------- Captured log setup ------------------------------
+WARNING  psycopg.pool:pool.py:826 error resetting connection: prepared statement "_pg3_0" does not exist
+WARNING  psycopg.pool:pool.py:730 discarding closed connection: <psycopg.Connection [BAD] at 0x1aba26b9400>
+_ test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT 1'] _
+------------------------------ Captured log call ------------------------------
+WARNING  psycopg.pool:pool.py:826 error resetting connection: prepared statement "_pg3_0" does not exist
+WARNING  psycopg.pool:pool.py:730 discarding closed connection: <psycopg.Connection [BAD] at 0x1aba26f6150>
+=========================== short test summary info ===========================
+PASSED tests/unit/test_limits.py::test_a_subject_runs_one_query_at_a_time
+PASSED tests/unit/test_limits.py::test_other_subjects_are_not_held_up
+PASSED tests/unit/test_limits.py::test_the_slot_is_released_when_the_query_fails
+PASSED tests/unit/test_limits.py::test_a_subject_gets_30_queries_a_minute
+PASSED tests/unit/test_limits.py::test_the_minute_slides
+PASSED tests/unit/test_limits.py::test_rejected_attempts_do_not_count
+PASSED tests/unit/test_limits.py::test_limit_codes_are_checked
+PASSED tests/db/test_executor.py::test_execute_takes_only_a_validated_query
+PASSED tests/db/test_executor.py::test_a_second_statement_cannot_escape_the_wrapper
+PASSED tests/db/test_executor.py::test_queries_run_read_only_even_when_the_session_default_is_off
+PASSED tests/db/test_executor.py::test_session_settings_do_not_reach_the_query
+PASSED tests/db/test_executor.py::test_a_long_query_stops_at_the_statement_timeout
+PASSED tests/db/test_executor.py::test_a_connection_is_reset_when_it_returns_to_its_pool
+PASSED tests/db/test_executor.py::test_more_than_1000_rows_sets_truncated
+PASSED tests/db/test_executor.py::test_a_limit_of_at_most_1000_is_not_truncation[5]
+PASSED tests/db/test_executor.py::test_a_limit_of_at_most_1000_is_not_truncation[1000]
+PASSED tests/db/test_executor.py::test_an_empty_result_still_names_its_columns
+PASSED tests/db/test_executor.py::test_results_are_capped_in_bytes
+PASSED tests/db/test_executor.py::test_non_scalar_result_columns_are_refused[SELECT p FROM patients p LIMIT 1]
+PASSED tests/db/test_executor.py::test_non_scalar_result_columns_are_refused[SELECT p FROM patients p WHERE false]
+PASSED tests/db/test_executor.py::test_non_scalar_result_columns_are_refused[SELECT ROW(1, 'a')]
+PASSED tests/db/test_executor.py::test_non_scalar_result_columns_are_refused[SELECT ARRAY[1, 2]]
+PASSED tests/db/test_executor.py::test_the_validators_whole_row_rejections_are_records_in_postgres[SELECT c FROM claims c]
+PASSED tests/db/test_executor.py::test_the_validators_whole_row_rejections_are_records_in_postgres[SELECT * FROM claims c1, LATERAL (SELECT c1) x]
+PASSED tests/db/test_executor.py::test_the_validators_whole_row_rejections_are_records_in_postgres[WITH t AS (SELECT claim_key FROM claims) SELECT * FROM t, LATERAL (SELECT t) x]
+PASSED tests/db/test_executor.py::test_the_validators_whole_row_rejections_are_records_in_postgres[SELECT * FROM patients p, (VALUES (1)) v, LATERAL (SELECT p) x]
+PASSED tests/db/test_executor.py::test_the_validators_whole_row_rejections_are_records_in_postgres[SELECT * FROM (patients p JOIN claims c USING (patient_key)), LATERAL (SELECT p) x]
+PASSED tests/db/test_executor.py::test_the_validators_whole_row_rejections_are_records_in_postgres[SELECT (SELECT s.claim_key FROM claims c2, (SELECT claim_key) s LIMIT 1) FROM patients claim_key]
+PASSED tests/db/test_executor.py::test_database_errors_carry_their_sqlstate
+PASSED tests/db/test_executor.py::test_the_executor_applies_the_subject_limits
+PASSED tests/db/test_executor.py::test_explain_estimates_without_running_the_query
+PASSED tests/db/test_executor.py::test_sales_cannot_explain
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT count(*) FROM claims']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'select CLAIM_KIND, Sum(Charges) from Claims group ']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT c.claim_kind, sum(c.charges) AS charges FRO']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT count(*) FROM V_ANALYST.CLAIMS']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'WITH paid AS (SELECT payer_key, sum(payer_paid) AS']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT payer_key FROM claims UNION SELECT payer_ke']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'WITH k AS (SELECT payer_key FROM claims) SELECT pa']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'(SELECT payer_key FROM claims)']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT payer_key FROM claims INTERSECT SELECT paye']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT payer_key, service_month, sum(charges) OVER']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT payer_key, rank() OVER (ORDER BY sum(charge']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:"SELECT date_trunc('quarter', service_month)::date "]
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT extract(year FROM service_month) AS year, r']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:"SELECT count(*) FILTER (WHERE claim_kind = 'medica"]
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:"SELECT CASE WHEN charges > 1000 THEN 'high' ELSE '"]
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT * FROM claims WHERE payer_key IN (SELECT pa']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT (SELECT count(*) FROM patients) AS patients']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT o.name, string_agg(DISTINCT pr.speciality, ']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT DISTINCT ON (payer_key) payer_key, service_']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT lower(name), upper(plan_type), length(name)']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:"SELECT lpad(payer_key::text, 4, '0'), repeat('*', "]
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:"SELECT * FROM (VALUES ('Private', 1), ('Government"]
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT 1']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT count(*) FROM claims LIMIT 5']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT payer_key, count(*) FROM claims GROUP BY RO']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'WITH claims AS (SELECT * FROM claims WHERE charges']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'WITH pg_class AS (SELECT 1 AS x) SELECT x FROM pg_']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT c.claim_key, top.charge FROM claims c JOIN ']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT payer_key, charges FROM claims WHERE servic']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT greatest(charges, payer_paid), least(charge']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:"SELECT to_char(service_month, 'YYYY-MM') AS month "]
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT service_month FROM claims WHERE service_mon']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT 1 -- */ ; DROP TABLE claims; /*']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT $$; DROP TABLE claims; $$ AS s']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT count(*) FROM claims;']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT payer_key, count(*) AS n FROM claims GROUP ']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT DISTINCT ON (k) payer_key AS k, charges FRO']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT claim_kind AS kind, count(*) FROM claims GR']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT claim_key FROM claims AS claim_key']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT gender AS g, count(*) FROM patients g GROUP']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT gender AS g FROM patients g ORDER BY g']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT Claim_Key FROM (SELECT claim_key AS Claim_K']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT claim_key FROM (SELECT * FROM claims) claim']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'SELECT * FROM claims c, LATERAL (SELECT claim_key ']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[analyst:'WITH t AS (SELECT claim_key FROM claims) SELECT * ']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[supervisor:'SELECT initials, city, zip FROM patients WHERE age']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[supervisor:'SELECT service_date, start_at, stop_at FROM encoun']
+PASSED tests/db/test_executor.py::test_every_query_the_validator_accepts_runs_on_postgres[supervisor:'SELECT p.initials, sum(c.charges) FROM claims c JO']
+80 passed in 4.49s

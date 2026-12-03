@@ -1,0 +1,13 @@
+== db: the audit store (tests/db/test_audit.py)
+24 passed in 1.56s
+exit 0
+
+== integration: a lone surrogate and NaN sent to the MCP server
+PASSED tests/integration/test_mcp_audit.py::test_text_the_log_cannot_hold_still_leaves_an_event
+PASSED tests/integration/test_mcp_audit.py::test_numbers_json_cannot_hold_still_leave_an_event
+2 passed, 14 deselected in 1.69s
+exit 0
+
+== integration: the whole suite
+47 passed in 4.83s
+exit 0

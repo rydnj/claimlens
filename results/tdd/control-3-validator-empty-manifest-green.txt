@@ -1,0 +1,5 @@
+=========================== short test summary info ===========================
+PASSED tests/unit/test_sql_validator.py::test_a_query_without_tables_is_checked_for_every_role[sales]
+PASSED tests/unit/test_sql_validator.py::test_a_query_without_tables_is_checked_for_every_role[supervisor]
+PASSED tests/unit/test_sql_validator.py::test_a_query_without_tables_is_checked_for_every_role[analyst]
+3 passed, 310 deselected in 0.25s

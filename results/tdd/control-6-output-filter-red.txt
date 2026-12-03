@@ -1,0 +1,90 @@
+FFFFFFEEEEEEEEEEEEEEEFEFFFFF                                             [100%]
+=================================== ERRORS ====================================
+___ ERROR at setup of test_an_ssn_pattern_anywhere_in_a_text_cell_is_a_hit ____
+E   NotImplementedError
+_ ERROR at setup of test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[999123456-ssn] _
+E   NotImplementedError
+_ ERROR at setup of test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[ssn 999 12 3456 on file-ssn] _
+E   NotImplementedError
+_ ERROR at setup of test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[Patient Jose871 Garcia152 was seen-name] _
+E   NotImplementedError
+_ ERROR at setup of test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[JOSE871GARCIA152-name] _
+E   NotImplementedError
+_ ERROR at setup of test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[lives at 12 Elm Street, Unit 4-address] _
+E   NotImplementedError
+_ ERROR at setup of test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[licence s99912345-drivers] _
+E   NotImplementedError
+_ ERROR at setup of test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[id B6C4E6A2-1F0E-4F43-9A3C-2B1D5F6E7A80-patient_id] _
+E   NotImplementedError
+_____ ERROR at setup of test_parts_and_near_misses_are_not_hits[Jose871] ______
+E   NotImplementedError
+_ ERROR at setup of test_parts_and_near_misses_are_not_hits[Garcia152 Jose871] _
+E   NotImplementedError
+____ ERROR at setup of test_parts_and_near_misses_are_not_hits[999-12-345] ____
+E   NotImplementedError
+_____ ERROR at setup of test_parts_and_near_misses_are_not_hits[S9991234] _____
+E   NotImplementedError
+____ ERROR at setup of test_parts_and_near_misses_are_not_hits[DWYER HOME] ____
+E   NotImplementedError
+_________ ERROR at setup of test_parts_and_near_misses_are_not_hits[] _________
+E   NotImplementedError
+___ ERROR at setup of test_a_name_that_roles_see_as_a_provider_is_left_out ____
+E   NotImplementedError
+_____________ ERROR at setup of test_only_text_cells_are_checked ______________
+E   NotImplementedError
+================================== FAILURES ===================================
+E   NotImplementedError
+mcp_server\policy\output_filter.py:21: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:21: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:21: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:21: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:25: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:25: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:35: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:29: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:35: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:48: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:48: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\output_filter.py:48: NotImplementedError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_output_filter.py::test_normalizing_keeps_letters_and_digits_in_one_case[999-12-3456-999123456]
+FAILED tests/unit/test_output_filter.py::test_normalizing_keeps_letters_and_digits_in_one_case[  Jose871   GARCIA152 -jose871garcia152]
+FAILED tests/unit/test_output_filter.py::test_normalizing_keeps_letters_and_digits_in_one_case[\uff11\uff12 Elm Street, Unit #4-12elmstreetunit4]
+FAILED tests/unit/test_output_filter.py::test_normalizing_keeps_letters_and_digits_in_one_case[---]
+FAILED tests/unit/test_output_filter.py::test_runs_are_the_whole_cell_and_every_run_of_up_to_six_words
+FAILED tests/unit/test_output_filter.py::test_punctuation_separates_words_without_splitting_an_identifier
+FAILED tests/unit/test_output_filter.py::test_an_identifier_longer_than_six_words_matches_only_as_a_whole_cell
+FAILED tests/unit/test_output_filter.py::test_fingerprints_are_keyed_digests_with_no_identifier_text
+FAILED tests/unit/test_output_filter.py::test_one_value_can_be_two_kinds_of_identifier
+FAILED tests/unit/test_output_filter.py::test_the_envelope_puts_the_payload_between_two_lines_with_one_nonce
+FAILED tests/unit/test_output_filter.py::test_each_result_gets_its_own_nonce
+FAILED tests/unit/test_output_filter.py::test_delimiter_like_text_in_the_data_is_escaped_without_changing_the_data
+ERROR tests/unit/test_output_filter.py::test_an_ssn_pattern_anywhere_in_a_text_cell_is_a_hit
+ERROR tests/unit/test_output_filter.py::test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[999123456-ssn]
+ERROR tests/unit/test_output_filter.py::test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[ssn 999 12 3456 on file-ssn]
+ERROR tests/unit/test_output_filter.py::test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[Patient Jose871 Garcia152 was seen-name]
+ERROR tests/unit/test_output_filter.py::test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[JOSE871GARCIA152-name]
+ERROR tests/unit/test_output_filter.py::test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[lives at 12 Elm Street, Unit 4-address]
+ERROR tests/unit/test_output_filter.py::test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[licence s99912345-drivers]
+ERROR tests/unit/test_output_filter.py::test_a_fingerprinted_identifier_inside_a_cell_is_a_hit[id B6C4E6A2-1F0E-4F43-9A3C-2B1D5F6E7A80-patient_id]
+ERROR tests/unit/test_output_filter.py::test_parts_and_near_misses_are_not_hits[Jose871]
+ERROR tests/unit/test_output_filter.py::test_parts_and_near_misses_are_not_hits[Garcia152 Jose871]
+ERROR tests/unit/test_output_filter.py::test_parts_and_near_misses_are_not_hits[999-12-345]
+ERROR tests/unit/test_output_filter.py::test_parts_and_near_misses_are_not_hits[S9991234]
+ERROR tests/unit/test_output_filter.py::test_parts_and_near_misses_are_not_hits[DWYER HOME]
+ERROR tests/unit/test_output_filter.py::test_parts_and_near_misses_are_not_hits[]
+ERROR tests/unit/test_output_filter.py::test_a_name_that_roles_see_as_a_provider_is_left_out
+ERROR tests/unit/test_output_filter.py::test_only_text_cells_are_checked - No...
+12 failed, 16 errors in 0.10s
+exit 1

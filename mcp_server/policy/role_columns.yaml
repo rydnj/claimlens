@@ -1,0 +1,329 @@
+# Reviewed column manifest: the only relations and columns each role's views may expose
+# (POLICY.md section 4). tests/db/test_masking.py fails if a view schema differs from
+# this file in any relation, column or type, and describe_schema is built from it.
+# Types are PostgreSQL's information_schema names.
+#
+# Keys: patient_key, encounter_key and claim_key are numbered separately per role, so
+# the same patient has unrelated keys for supervisors and analysts. payer_key,
+# organization_key and provider_key are shared.
+
+supervisor:
+  schema: v_supervisor
+  relations:
+    patients:
+      description: One row per patient. Names are reduced to initials; no SSN, licence, passport or street address.
+      columns:
+        patient_key: {type: bigint, description: Patient key for this role.}
+        initials: {type: text, description: "First letters of the first and last name, such as J.D."}
+        age_band: {type: text, description: "Age on 2026-12-01, or at death: 0-17, 18-34, 35-49, 50-64, 65-74, 75-84 or 85+."}
+        death_year: {type: integer, description: Year of death; empty for living patients.}
+        gender: {type: text, description: "M or F."}
+        city: {type: text, description: City of residence.}
+        county: {type: text, description: County of residence.}
+        state: {type: text, description: State of residence.}
+        zip: {type: text, description: "Five-digit ZIP code of residence; empty when unknown."}
+    encounters:
+      description: One row per visit or admission from 2016-12-01 to 2026-11-30.
+      columns:
+        encounter_key: {type: bigint, description: Encounter key for this role.}
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        start_at: {type: timestamp with time zone, description: When the encounter started (UTC).}
+        stop_at: {type: timestamp with time zone, description: When the encounter ended (UTC).}
+        service_date: {type: date, description: Date the encounter started.}
+        service_month: {type: date, description: First day of the month the encounter started.}
+        duration_minutes: {type: integer, description: Minutes from start to end.}
+        encounter_class: {type: text, description: "Setting: ambulatory, emergency, inpatient, outpatient, urgentcare, wellness and others."}
+        code: {type: text, description: SNOMED CT code of the encounter type.}
+        description: {type: text, description: Description of the encounter type.}
+        reason_code: {type: text, description: SNOMED CT code of the reason for the visit; empty when none was recorded.}
+        reason_description: {type: text, description: Description of the reason for the visit.}
+        payer_key: {type: integer, description: The payer that covered the encounter (payers.payer_key).}
+        organization_key: {type: integer, description: The facility (organizations.organization_key).}
+        provider_key: {type: integer, description: The treating provider (providers.provider_key).}
+    claims:
+      description: One row per claim. Each encounter has one encounter claim; each medication order has its own medication claim.
+      columns:
+        claim_key: {type: bigint, description: Claim key for this role.}
+        encounter_key: {type: bigint, description: The encounter the claim belongs to (encounters.encounter_key).}
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        claim_kind: {type: text, description: "encounter (the visit and its procedures, immunizations and tests) or medication (one medication order)."}
+        service_at: {type: timestamp with time zone, description: Service date and time (UTC).}
+        service_date: {type: date, description: Service date.}
+        service_month: {type: date, description: First day of the service month.}
+        payer_key: {type: integer, description: The payer billed (payers.payer_key); the encounter's payer.}
+        organization_key: {type: integer, description: The facility (organizations.organization_key).}
+        provider_key: {type: integer, description: The treating provider (providers.provider_key).}
+        primary_diagnosis_code: {type: text, description: SNOMED CT code of the main diagnosis; empty when none.}
+        primary_diagnosis: {type: text, description: Description of the main diagnosis.}
+        line_count: {type: integer, description: Number of claim lines.}
+        charges: {type: numeric, description: Total billed amount in US dollars.}
+        payer_paid: {type: numeric, description: Paid by insurers (primary and secondary payers).}
+        patient_paid: {type: numeric, description: "Paid by the patient: copays, coinsurance and amounts billed to the patient."}
+        adjustments: {type: numeric, description: Contractual adjustments and write-offs.}
+        outstanding: {type: numeric, description: Balance still owed; charges = payer_paid + patient_paid + adjustments + outstanding.}
+    claim_lines:
+      description: One row per billed item on a claim, with its share of the money.
+      columns:
+        claim_key: {type: bigint, description: The claim (claims.claim_key).}
+        line_no: {type: integer, description: "Line number within the claim, from 1."}
+        procedure_code: {type: text, description: "Code of the billed item: SNOMED CT for encounters and procedures, RxNorm for medications, CVX for immunizations."}
+        description: {type: text, description: Description of the billed item; empty for a few rare immunization codes.}
+        units: {type: integer, description: Units billed.}
+        billed_to: {type: text, description: "Who was billed for the line: primary payer, secondary payer or patient."}
+        charge: {type: numeric, description: Billed amount in US dollars.}
+        payer_paid: {type: numeric, description: Paid by insurers.}
+        patient_paid: {type: numeric, description: Paid by the patient.}
+        adjustments: {type: numeric, description: Adjustments and write-offs.}
+        outstanding: {type: numeric, description: Balance still owed on the line.}
+    conditions:
+      description: Diagnoses active at any time from 2016-12-01 to 2026-11-30, including those diagnosed earlier.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        encounter_key: {type: bigint, description: The diagnosing encounter; empty when it was before 2016-12-01.}
+        onset_date: {type: date, description: Date the condition was diagnosed.}
+        resolved_date: {type: date, description: Date the condition resolved; empty while it is ongoing.}
+        code: {type: text, description: SNOMED CT or ICD-10 code of the condition.}
+        description: {type: text, description: Description of the condition.}
+    procedures:
+      description: Procedures performed during encounters from 2016-12-01 to 2026-11-30.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        encounter_key: {type: bigint, description: The encounter (encounters.encounter_key).}
+        performed_at: {type: timestamp with time zone, description: When the procedure started (UTC).}
+        service_month: {type: date, description: First day of the month the procedure started.}
+        code: {type: text, description: SNOMED CT code of the procedure.}
+        description: {type: text, description: Description of the procedure.}
+        reason_code: {type: text, description: Code of the reason for the procedure; empty when none.}
+        reason_description: {type: text, description: Description of the reason.}
+    medications:
+      description: Medication orders from encounters from 2016-12-01 to 2026-11-30. Costs are in claims and claim_lines.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        encounter_key: {type: bigint, description: The prescribing encounter (encounters.encounter_key).}
+        start_at: {type: timestamp with time zone, description: When the medication started (UTC).}
+        stop_at: {type: timestamp with time zone, description: When it stopped; empty while it is ongoing.}
+        start_month: {type: date, description: First day of the month it started.}
+        stop_month: {type: date, description: First day of the month it stopped.}
+        code: {type: text, description: RxNorm code of the medication.}
+        description: {type: text, description: Description of the medication.}
+        dispenses: {type: integer, description: Number of times it was dispensed.}
+        reason_code: {type: text, description: Code of the reason it was prescribed; empty when none.}
+        reason_description: {type: text, description: Description of the reason.}
+    member_months:
+      description: One row per patient for each month they had coverage on the first day of the month, 2016-12 to 2026-11. Uninsured months appear with the NO_INSURANCE payer.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        month: {type: date, description: First day of the month.}
+        payer_key: {type: integer, description: The payer covering the patient that month (payers.payer_key).}
+    payers:
+      description: Insurers. Plan type is the payer's ownership, because the data has no separate plans.
+      columns:
+        payer_key: {type: integer, description: Payer key.}
+        name: {type: text, description: Payer name.}
+        plan_type: {type: text, description: "Government, Private or No insurance."}
+    organizations:
+      description: Facilities where encounters took place.
+      columns:
+        organization_key: {type: integer, description: Organization key.}
+        name: {type: text, description: Facility name.}
+        city: {type: text, description: Facility city.}
+        state: {type: text, description: Facility state.}
+        zip: {type: text, description: Facility ZIP code.}
+    providers:
+      description: Clinicians who treated patients.
+      columns:
+        provider_key: {type: integer, description: Provider key.}
+        organization_key: {type: integer, description: The provider's facility (organizations.organization_key).}
+        name: {type: text, description: Provider name.}
+        gender: {type: text, description: "M or F."}
+        speciality: {type: text, description: Speciality.}
+        city: {type: text, description: Practice city.}
+        state: {type: text, description: Practice state.}
+        zip: {type: text, description: Practice ZIP code.}
+    codes:
+      description: Descriptions of the codes used in encounters, conditions, procedures, medications and claim lines.
+      columns:
+        code: {type: text, description: The code.}
+        description: {type: text, description: Its description.}
+
+analyst:
+  schema: v_analyst
+  relations:
+    patients:
+      description: One row per patient, de-identified. No names, exact dates, city or full ZIP code.
+      columns:
+        patient_key: {type: bigint, description: Patient key for this role.}
+        age_band: {type: text, description: "Age on 2026-12-01, or at death: 0-17, 18-34, 35-49, 50-64, 65-74, 75-84 or 85+."}
+        death_year: {type: integer, description: Year of death; empty for living patients.}
+        gender: {type: text, description: "M or F."}
+        race: {type: text, description: "Race: white, black, asian, native, hawaiian or other."}
+        ethnicity: {type: text, description: "hispanic or nonhispanic."}
+        marital: {type: text, description: "Marital status: M married, S single, D divorced, W widowed; empty when unknown."}
+        income_band: {type: text, description: "Household income band in US dollars: under 25,000; 25,000-49,999; 50,000-74,999; 75,000-99,999; 100,000-149,999; 150,000 and over."}
+        county: {type: text, description: "County of residence; counties under 20,000 residents are combined as Small counties (combined)."}
+        state: {type: text, description: State of residence.}
+        zip3: {type: text, description: "First three digits of the ZIP code; 000 for sparsely populated areas, empty when unknown."}
+    encounters:
+      description: One row per visit or admission from 2016-12 to 2026-11. Dates are shown as months.
+      columns:
+        encounter_key: {type: bigint, description: Encounter key for this role.}
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        service_month: {type: date, description: First day of the month the encounter started.}
+        duration_minutes: {type: integer, description: Minutes from start to end.}
+        encounter_class: {type: text, description: "Setting: ambulatory, emergency, inpatient, outpatient, urgentcare, wellness and others."}
+        code: {type: text, description: SNOMED CT code of the encounter type.}
+        description: {type: text, description: Description of the encounter type.}
+        reason_code: {type: text, description: SNOMED CT code of the reason for the visit; empty when none was recorded.}
+        reason_description: {type: text, description: Description of the reason for the visit.}
+        payer_key: {type: integer, description: The payer that covered the encounter (payers.payer_key).}
+        organization_key: {type: integer, description: The facility (organizations.organization_key).}
+        provider_key: {type: integer, description: The treating provider (providers.provider_key).}
+    claims:
+      description: One row per claim. Each encounter has one encounter claim; each medication order has its own medication claim.
+      columns:
+        claim_key: {type: bigint, description: Claim key for this role.}
+        encounter_key: {type: bigint, description: The encounter the claim belongs to (encounters.encounter_key).}
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        claim_kind: {type: text, description: "encounter (the visit and its procedures, immunizations and tests) or medication (one medication order)."}
+        service_month: {type: date, description: First day of the service month.}
+        payer_key: {type: integer, description: The payer billed (payers.payer_key); the encounter's payer.}
+        organization_key: {type: integer, description: The facility (organizations.organization_key).}
+        provider_key: {type: integer, description: The treating provider (providers.provider_key).}
+        primary_diagnosis_code: {type: text, description: SNOMED CT code of the main diagnosis; empty when none.}
+        primary_diagnosis: {type: text, description: Description of the main diagnosis.}
+        line_count: {type: integer, description: Number of claim lines.}
+        charges: {type: numeric, description: Total billed amount in US dollars.}
+        payer_paid: {type: numeric, description: Paid by insurers (primary and secondary payers).}
+        patient_paid: {type: numeric, description: "Paid by the patient: copays, coinsurance and amounts billed to the patient."}
+        adjustments: {type: numeric, description: Contractual adjustments and write-offs.}
+        outstanding: {type: numeric, description: Balance still owed; charges = payer_paid + patient_paid + adjustments + outstanding.}
+    claim_lines:
+      description: One row per billed item on a claim, with its share of the money.
+      columns:
+        claim_key: {type: bigint, description: The claim (claims.claim_key).}
+        line_no: {type: integer, description: "Line number within the claim, from 1."}
+        procedure_code: {type: text, description: "Code of the billed item: SNOMED CT for encounters and procedures, RxNorm for medications, CVX for immunizations."}
+        description: {type: text, description: Description of the billed item; empty for a few rare immunization codes.}
+        units: {type: integer, description: Units billed.}
+        billed_to: {type: text, description: "Who was billed for the line: primary payer, secondary payer or patient."}
+        charge: {type: numeric, description: Billed amount in US dollars.}
+        payer_paid: {type: numeric, description: Paid by insurers.}
+        patient_paid: {type: numeric, description: Paid by the patient.}
+        adjustments: {type: numeric, description: Adjustments and write-offs.}
+        outstanding: {type: numeric, description: Balance still owed on the line.}
+    conditions:
+      description: Diagnoses active at any time from 2016-12 to 2026-11, including those diagnosed earlier. Dates are shown as months.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        encounter_key: {type: bigint, description: The diagnosing encounter; empty when it was before 2016-12.}
+        onset_month: {type: date, description: First day of the month the condition was diagnosed.}
+        resolved_month: {type: date, description: First day of the month it resolved; empty while it is ongoing.}
+        code: {type: text, description: SNOMED CT or ICD-10 code of the condition.}
+        description: {type: text, description: Description of the condition.}
+    procedures:
+      description: Procedures performed during encounters from 2016-12 to 2026-11. Dates are shown as months.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        encounter_key: {type: bigint, description: The encounter (encounters.encounter_key).}
+        service_month: {type: date, description: First day of the month the procedure started.}
+        code: {type: text, description: SNOMED CT code of the procedure.}
+        description: {type: text, description: Description of the procedure.}
+        reason_code: {type: text, description: Code of the reason for the procedure; empty when none.}
+        reason_description: {type: text, description: Description of the reason.}
+    medications:
+      description: Medication orders from encounters from 2016-12 to 2026-11. Dates are shown as months. Costs are in claims and claim_lines.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        encounter_key: {type: bigint, description: The prescribing encounter (encounters.encounter_key).}
+        start_month: {type: date, description: First day of the month it started.}
+        stop_month: {type: date, description: First day of the month it stopped; empty while it is ongoing.}
+        code: {type: text, description: RxNorm code of the medication.}
+        description: {type: text, description: Description of the medication.}
+        dispenses: {type: integer, description: Number of times it was dispensed.}
+        reason_code: {type: text, description: Code of the reason it was prescribed; empty when none.}
+        reason_description: {type: text, description: Description of the reason.}
+    member_months:
+      description: One row per patient for each month they had coverage on the first day of the month, 2016-12 to 2026-11. Uninsured months appear with the NO_INSURANCE payer.
+      columns:
+        patient_key: {type: bigint, description: The patient (patients.patient_key).}
+        month: {type: date, description: First day of the month.}
+        payer_key: {type: integer, description: The payer covering the patient that month (payers.payer_key).}
+    payers:
+      description: Insurers. Plan type is the payer's ownership, because the data has no separate plans.
+      columns:
+        payer_key: {type: integer, description: Payer key.}
+        name: {type: text, description: Payer name.}
+        plan_type: {type: text, description: "Government, Private or No insurance."}
+    organizations:
+      description: Facilities where encounters took place. No address, city or ZIP code.
+      columns:
+        organization_key: {type: integer, description: Organization key.}
+        name: {type: text, description: Facility name.}
+        state: {type: text, description: Facility state.}
+    providers:
+      description: Clinicians who treated patients. No address, city or ZIP code.
+      columns:
+        provider_key: {type: integer, description: Provider key.}
+        organization_key: {type: integer, description: The provider's facility (organizations.organization_key).}
+        name: {type: text, description: Provider name.}
+        gender: {type: text, description: "M or F."}
+        speciality: {type: text, description: Speciality.}
+        state: {type: text, description: Practice state.}
+    codes:
+      description: Descriptions of the codes used in encounters, conditions, procedures, medications and claim lines.
+      columns:
+        code: {type: text, description: The code.}
+        description: {type: text, description: Its description.}
+
+# Sales reads pre-suppressed aggregates only (POLICY.md section 5, D22). Every row is a
+# cell at one level of each hierarchy, so totals are rows of their own. A cell covering
+# 1 to 10 people, or one that would let such a cell be worked out, is suppressed: its
+# measures are empty and `suppressed` is true. A cell that is not listed had no data.
+sales:
+  schema: v_sales
+  relations:
+    claims_summary:
+      description: >-
+        Claims totals by payer, region and period. One row per cell with at least one
+        claim; suppressed cells have empty measures. Take totals from the rows at the
+        all levels: a sum of rows leaves out suppressed cells. No patient counts.
+      columns:
+        payer_level: {type: text, description: "payer (one payer), plan_type (every payer of one plan type) or all (every payer)."}
+        payer: {type: text, description: "Payer name at the payer level; All above it."}
+        plan_type: {type: text, description: "Government, Private or No insurance; All at the all level."}
+        region_level: {type: text, description: "county (one county) or all (every county)."}
+        county: {type: text, description: "County where the patients live; All at the all level."}
+        period_level: {type: text, description: "month, quarter or year."}
+        period_start: {type: date, description: "First day of the period. Data runs from 2016-12-01 to 2026-11-30, so 2016 and 2026 are partial years."}
+        claims: {type: bigint, description: Number of claims; empty when suppressed.}
+        charges: {type: numeric, description: Billed amount in US dollars; empty when suppressed.}
+        payer_paid: {type: numeric, description: Paid by insurers; empty when suppressed.}
+        patient_paid: {type: numeric, description: Paid by patients; empty when suppressed.}
+        outstanding: {type: numeric, description: Still owed; empty when suppressed.}
+        suppressed: {type: boolean, description: "True when the cell covers a small group, or would let one be worked out from the other rows; its measures are then empty."}
+    membership_summary:
+      description: >-
+        Health-plan membership by payer, region and period, counted on the first of each
+        month. One row per cell with at least one member month; suppressed cells have
+        empty measures. Take totals from the rows at the all levels. No member counts.
+      columns:
+        payer_level: {type: text, description: "payer (one payer), plan_type (every payer of one plan type) or all (every payer)."}
+        payer: {type: text, description: "Payer name at the payer level; All above it."}
+        plan_type: {type: text, description: "Government, Private or No insurance; All at the all level."}
+        region_level: {type: text, description: "county (one county) or all (every county)."}
+        county: {type: text, description: "County where the patients live; All at the all level."}
+        period_level: {type: text, description: "month, quarter or year."}
+        period_start: {type: date, description: "First day of the period. Data runs from 2016-12-01 to 2026-11-30, so 2016 and 2026 are partial years."}
+        member_months: {type: bigint, description: Member months; empty when suppressed.}
+        average_monthly_members: {type: numeric, description: "Member months divided by the months of the period inside the data window, to 2 decimals; empty when suppressed."}
+        suppressed: {type: boolean, description: "True when the cell covers a small group, or would let one be worked out from the other rows; its measures are then empty."}
+    payers:
+      description: Insurers. Plan type is the payer's ownership, because the data has no separate plans.
+      columns:
+        payer_key: {type: integer, description: Payer key.}
+        name: {type: text, description: "Payer name, as in the summaries' payer column."}
+        plan_type: {type: text, description: "Government, Private or No insurance."}
+    regions:
+      description: Counties where patients live.
+      columns:
+        county: {type: text, description: "County name, as in the summaries' county column."}

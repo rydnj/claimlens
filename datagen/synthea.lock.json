@@ -1,0 +1,36 @@
+{
+  "synthea": {
+    "version": "v4.0.0",
+    "tag_commit": "0185c09ea9d10a822c6f5f3ef9bdcbcbe960c813",
+    "jar_url": "https://github.com/synthetichealth/synthea/releases/download/v4.0.0/synthea-with-dependencies.jar",
+    "jar_bytes": 201164144,
+    "jar_sha256": "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1"
+  },
+  "runtime": {
+    "image": "eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c",
+    "java_version": "25.0.5.1+2"
+  },
+  "generation": {
+    "state": "Massachusetts",
+    "seed": 20261201,
+    "clinician_seed": 20261201,
+    "reference_date": "2026-12-01",
+    "end_date": "2026-12-01",
+    "population": 10000,
+    "pilot_population": 1000
+  },
+  "properties_sha256": "68e1e401b7a636dc69153143e8141b8dd9d2ef580e0df7ba52adc82fc01b7f70",
+  "csv_tables": [
+    "patients",
+    "encounters",
+    "conditions",
+    "procedures",
+    "medications",
+    "claims",
+    "claims_transactions",
+    "payers",
+    "payer_transitions",
+    "organizations",
+    "providers"
+  ]
+}

@@ -1,0 +1,22 @@
+== unit: the per-subject gate (tests/unit/test_limits.py)
+tests/unit/test_limits.py::test_a_subject_runs_one_query_at_a_time PASSED [  7%]
+tests/unit/test_limits.py::test_other_subjects_are_not_held_up PASSED    [ 14%]
+tests/unit/test_limits.py::test_the_slot_is_released_when_the_query_fails PASSED [ 21%]
+tests/unit/test_limits.py::test_a_subject_gets_30_queries_a_minute PASSED [ 28%]
+tests/unit/test_limits.py::test_the_minute_slides PASSED                 [ 35%]
+tests/unit/test_limits.py::test_rejected_attempts_do_not_count PASSED    [ 42%]
+tests/unit/test_limits.py::test_limit_codes_are_checked PASSED           [ 50%]
+tests/unit/test_limits.py::test_refused_requests_are_recorded_up_to_a_cap_per_address PASSED [ 57%]
+tests/unit/test_limits.py::test_the_next_recorded_event_counts_the_ones_left_out PASSED [ 64%]
+tests/unit/test_limits.py::test_the_address_table_stays_bounded PASSED   [ 71%]
+tests/unit/test_limits.py::test_one_subjects_calls_run_one_at_a_time_in_arrival_order[asyncio] PASSED [ 78%]
+tests/unit/test_limits.py::test_other_subjects_do_not_wait[asyncio] PASSED [ 85%]
+tests/unit/test_limits.py::test_a_call_that_waits_too_long_is_refused[asyncio] PASSED [ 92%]
+tests/unit/test_limits.py::test_the_gate_forgets_a_subject_once_its_calls_are_done[asyncio] PASSED [100%]
+============================= 14 passed in 0.16s ==============================
+exit 0
+
+== integration: ten blocked calls sent at once, then the whole integration suite
+tests/integration/test_mcp_tools.py::test_calls_sent_together_cannot_outrun_the_lockout PASSED [100%]
+============================= 38 passed in 4.49s ==============================
+exit 0

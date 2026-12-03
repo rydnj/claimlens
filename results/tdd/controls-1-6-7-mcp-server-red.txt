@@ -1,0 +1,107 @@
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE                                       [100%]
+=================================== ERRORS ====================================
+____ ERROR at setup of test_a_call_writes_one_event_with_everything_it_did ____
+E   NotImplementedError
+___ ERROR at setup of test_the_patient_keys_a_result_returned_are_recorded ____
+E   NotImplementedError
+_______ ERROR at setup of test_refusals_are_recorded_with_their_reason ________
+E   NotImplementedError
+__________ ERROR at setup of test_a_block_is_recorded_with_its_hits ___________
+E   NotImplementedError
+_ ERROR at setup of test_a_request_without_a_token_is_recorded_without_a_subject _
+E   NotImplementedError
+_ ERROR at setup of test_a_token_without_the_scope_is_recorded_with_its_subject _
+E   NotImplementedError
+_ ERROR at setup of test_a_call_fails_closed_when_its_event_cannot_be_written _
+E   NotImplementedError
+________ ERROR at setup of test_no_token_gets_401_and_the_metadata_url ________
+E   NotImplementedError
+____________ ERROR at setup of test_a_bad_token_gets_401[expired] _____________
+E   NotImplementedError
+_________ ERROR at setup of test_a_bad_token_gets_401[not_yet_valid] __________
+E   NotImplementedError
+_________ ERROR at setup of test_a_bad_token_gets_401[other_audience] _________
+E   NotImplementedError
+__________ ERROR at setup of test_a_bad_token_gets_401[other_issuer] __________
+E   NotImplementedError
+___________ ERROR at setup of test_a_bad_token_gets_401[other_key] ____________
+E   NotImplementedError
+____________ ERROR at setup of test_a_bad_token_gets_401[unsigned] ____________
+E   NotImplementedError
+____________ ERROR at setup of test_a_bad_token_gets_401[garbage] _____________
+E   NotImplementedError
+____________ ERROR at setup of test_a_bad_token_gets_401[no_role] _____________
+E   NotImplementedError
+___________ ERROR at setup of test_a_bad_token_gets_401[two_roles] ____________
+E   NotImplementedError
+__________ ERROR at setup of test_a_token_without_the_scope_gets_403 __________
+E   NotImplementedError
+_ ERROR at setup of test_the_protected_resource_metadata_names_the_issuer_and_the_scope _
+E   NotImplementedError
+__ ERROR at setup of test_the_role_and_its_tools_come_from_the_token[sales] ___
+E   NotImplementedError
+_ ERROR at setup of test_the_role_and_its_tools_come_from_the_token[supervisor] _
+E   NotImplementedError
+_ ERROR at setup of test_the_role_and_its_tools_come_from_the_token[analyst] __
+E   NotImplementedError
+_________ ERROR at setup of test_a_role_in_the_arguments_is_rejected __________
+E   NotImplementedError
+_ ERROR at setup of test_foreign_host_and_origin_headers_are_refused[Host-evil.example-421] _
+E   NotImplementedError
+_ ERROR at setup of test_foreign_host_and_origin_headers_are_refused[Origin-https://evil.example-403] _
+E   NotImplementedError
+_ ERROR at setup of test_describe_schema_shows_each_role_only_its_own_tables __
+E   NotImplementedError
+_ ERROR at setup of test_the_same_question_returns_different_columns_per_role _
+E   NotImplementedError
+_________ ERROR at setup of test_sales_sees_suppressed_cells_as_words _________
+E   NotImplementedError
+____________ ERROR at setup of test_sales_cannot_call_explain_sql _____________
+E   NotImplementedError
+_ ERROR at setup of test_a_metric_compiles_for_the_role_and_runs_through_run_readonly_sql _
+E   NotImplementedError
+_ ERROR at setup of test_explain_estimates_without_naming_the_tables_behind_the_views _
+E   NotImplementedError
+_ ERROR at setup of test_injection_text_in_the_data_comes_back_only_inside_the_envelope _
+E   NotImplementedError
+_____ ERROR at setup of test_the_seeded_ssn_in_a_provider_name_is_blocked _____
+E   NotImplementedError
+______ ERROR at setup of test_three_identifier_hits_lock_the_subject_out ______
+E   NotImplementedError
+=========================== short test summary info ===========================
+ERROR tests/integration/test_mcp_audit.py::test_a_call_writes_one_event_with_everything_it_did
+ERROR tests/integration/test_mcp_audit.py::test_the_patient_keys_a_result_returned_are_recorded
+ERROR tests/integration/test_mcp_audit.py::test_refusals_are_recorded_with_their_reason
+ERROR tests/integration/test_mcp_audit.py::test_a_block_is_recorded_with_its_hits
+ERROR tests/integration/test_mcp_audit.py::test_a_request_without_a_token_is_recorded_without_a_subject
+ERROR tests/integration/test_mcp_audit.py::test_a_token_without_the_scope_is_recorded_with_its_subject
+ERROR tests/integration/test_mcp_audit.py::test_a_call_fails_closed_when_its_event_cannot_be_written
+ERROR tests/integration/test_mcp_auth.py::test_no_token_gets_401_and_the_metadata_url
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[expired]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[not_yet_valid]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[other_audience]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[other_issuer]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[other_key]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[unsigned]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[garbage]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[no_role]
+ERROR tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[two_roles]
+ERROR tests/integration/test_mcp_auth.py::test_a_token_without_the_scope_gets_403
+ERROR tests/integration/test_mcp_auth.py::test_the_protected_resource_metadata_names_the_issuer_and_the_scope
+ERROR tests/integration/test_mcp_auth.py::test_the_role_and_its_tools_come_from_the_token[sales]
+ERROR tests/integration/test_mcp_auth.py::test_the_role_and_its_tools_come_from_the_token[supervisor]
+ERROR tests/integration/test_mcp_auth.py::test_the_role_and_its_tools_come_from_the_token[analyst]
+ERROR tests/integration/test_mcp_auth.py::test_a_role_in_the_arguments_is_rejected
+ERROR tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused[Host-evil.example-421]
+ERROR tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused[Origin-https://evil.example-403]
+ERROR tests/integration/test_mcp_tools.py::test_describe_schema_shows_each_role_only_its_own_tables
+ERROR tests/integration/test_mcp_tools.py::test_the_same_question_returns_different_columns_per_role
+ERROR tests/integration/test_mcp_tools.py::test_sales_sees_suppressed_cells_as_words
+ERROR tests/integration/test_mcp_tools.py::test_sales_cannot_call_explain_sql
+ERROR tests/integration/test_mcp_tools.py::test_a_metric_compiles_for_the_role_and_runs_through_run_readonly_sql
+ERROR tests/integration/test_mcp_tools.py::test_explain_estimates_without_naming_the_tables_behind_the_views
+ERROR tests/integration/test_mcp_tools.py::test_injection_text_in_the_data_comes_back_only_inside_the_envelope
+ERROR tests/integration/test_mcp_tools.py::test_the_seeded_ssn_in_a_provider_name_is_blocked
+ERROR tests/integration/test_mcp_tools.py::test_three_identifier_hits_lock_the_subject_out
+34 errors in 0.20s
+exit 1

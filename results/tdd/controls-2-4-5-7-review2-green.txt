@@ -1,0 +1,6 @@
+Controls 2, 4, 5 and 7 and the mart, review 2: the same database tests pass on the database rebuilt from step 20 with the fixes (storage order, no other database, per-database settings and service-schema grants cleared, the publish digest, NOT NULL ledger columns, memory settings) and with the executor's new per-transaction settings. The rebuild removed both planted entries.
+
+$ pytest tests/db/test_storage_order.py tests/db/test_roles.py tests/db/test_executor.py::test_session_settings_do_not_reach_the_query tests/db/test_sales_cube.py::test_publishing_again_accepts_the_suppression_the_audit_passed tests/db/test_sales_cube.py::test_publishing_refuses_a_suppression_the_audit_did_not_pass tests/db/test_audit.py::test_the_service_schemas_grant_exactly_what_the_policy_names tests/db/test_mart.py -q --tb=no -rf -p no:cacheprovider
+
+
+162 passed, 3 skipped in 61.76s (0:01:01)

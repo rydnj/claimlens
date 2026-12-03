@@ -1,0 +1,163 @@
+FFFFFFFF.FFF.FFEEEEEEEEEEEEEEFFFF........s....FFF......................F [ 97%]
+FF                                                                       [100%]
+=================================== ERRORS ====================================
+_ ERROR at setup of test_every_cell_with_data_is_listed_and_no_other[claims] __
+E   psycopg.errors.UndefinedTable: relation "v_sales.claims_summary" does not exist
+    LINE 1: ...arges, payer_paid, patient_paid, outstanding FROM v_sales.cl...
+                                                                 ^
+____ ERROR at setup of test_no_listed_value_covers_1_to_10_people[claims] _____
+E   psycopg.errors.UndefinedTable: relation "v_sales.claims_summary" does not exist
+    LINE 1: ...arges, payer_paid, patient_paid, outstanding FROM v_sales.cl...
+                                                                 ^
+_ ERROR at setup of test_a_suppressed_cell_has_no_values_and_a_listed_one_has_all[claims] _
+E   psycopg.errors.UndefinedTable: relation "v_sales.claims_summary" does not exist
+    LINE 1: ...arges, payer_paid, patient_paid, outstanding FROM v_sales.cl...
+                                                                 ^
+______ ERROR at setup of test_listed_values_are_the_true_totals[claims] _______
+E   psycopg.errors.UndefinedTable: relation "v_sales.claims_summary" does not exist
+    LINE 1: ...arges, payer_paid, patient_paid, outstanding FROM v_sales.cl...
+                                                                 ^
+_ ERROR at setup of test_suppression_hides_small_cells_without_hiding_everything[claims] _
+E   psycopg.errors.UndefinedTable: relation "v_sales.claims_summary" does not exist
+    LINE 1: ...arges, payer_paid, patient_paid, outstanding FROM v_sales.cl...
+                                                                 ^
+_ ERROR at setup of test_every_equation_meets_the_complementary_rule[claims] __
+E   psycopg.errors.UndefinedTable: relation "v_sales.claims_summary" does not exist
+    LINE 1: ...arges, payer_paid, patient_paid, outstanding FROM v_sales.cl...
+                                                                 ^
+_ ERROR at setup of test_the_audit_can_neither_pin_down_nor_narrow_a_suppressed_value[claims] _
+E   psycopg.errors.UndefinedTable: relation "v_sales.claims_summary" does not exist
+    LINE 1: ...arges, payer_paid, patient_paid, outstanding FROM v_sales.cl...
+                                                                 ^
+_ ERROR at setup of test_every_cell_with_data_is_listed_and_no_other[membership] _
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+__ ERROR at setup of test_no_listed_value_covers_1_to_10_people[membership] ___
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+_ ERROR at setup of test_a_suppressed_cell_has_no_values_and_a_listed_one_has_all[membership] _
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+____ ERROR at setup of test_listed_values_are_the_true_totals[membership] _____
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+_ ERROR at setup of test_suppression_hides_small_cells_without_hiding_everything[membership] _
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+_ ERROR at setup of test_every_equation_meets_the_complementary_rule[membership] _
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+_ ERROR at setup of test_the_audit_can_neither_pin_down_nor_narrow_a_suppressed_value[membership] _
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+================================== FAILURES ===================================
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: membership_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: membership_summary is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: regions is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: regions is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: membership_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: membership_summary is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: regions is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: regions is not one of your tables: none yet
+E   AssertionError: v_analyst.claims is outside your schema, v_sales
+    assert 'schema_not_allowed' == 'table_not_allowed'
+      
+      - table_not_allowed
+      + schema_not_allowed
+tests\unit\test_sql_validator.py:446: AssertionError: v_analyst.claims is outside your schema, v_sales
+E   AssertionError: claims_summary is not one of your tables: none yet
+    assert 'table_not_allowed' == 'column_not_found'
+      
+      - column_not_found
+      + table_not_allowed
+tests\unit\test_sql_validator.py:446: AssertionError: claims_summary is not one of your tables: none yet
+E   AssertionError: claims_summary is not one of your tables: none yet
+    assert 'table_not_allowed' == 'column_not_found'
+      
+      - column_not_found
+      + table_not_allowed
+tests\unit\test_sql_validator.py:446: AssertionError: claims_summary is not one of your tables: none yet
+E   AssertionError: assert set() == {'claims_summ...s', 'regions'}
+      
+      Extra items in the right set:
+      'regions'
+      'claims_summary'
+      'payers'
+      'membership_summary'
+      Use -v to get more diff
+tests\db\test_sales_cube.py:170: AssertionError: assert set() == {'claims_summ...s', 'regions'}
+E   psycopg.errors.UndefinedFunction: function mart.suppress_cells(unknown, unknown) does not exist
+    LINE 1: SELECT mart.suppress_cells('pg_temp.cells', 'pg_temp.members...
+                   ^
+    HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedFunction: function mart.suppress_cells(unknown, unknown) does not exist
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+E   psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: claims_summary is not one of your tables: none yet
+E   mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: membership_summary is not one of your tables: none yet
+mcp_server\policy\sql_validator.py:539: mcp_server.policy.sql_validator.QueryRejectedError: table_not_allowed: membership_summary is not one of your tables: none yet
+E   psycopg.errors.UndefinedTable: relation "v_sales.payers" does not exist
+    LINE 1: INSERT INTO "v_sales"."payers" (name) VALUES ('x')
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "v_sales.payers" does not exist
+E   psycopg.errors.UndefinedTable: relation "v_sales.payers" does not exist
+    LINE 1: UPDATE "v_sales"."payers" SET name = name
+                   ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "v_sales.payers" does not exist
+E   psycopg.errors.UndefinedTable: relation "v_sales.payers" does not exist
+    LINE 1: DELETE FROM "v_sales"."payers"
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "v_sales.payers" does not exist
+E   AssertionError: v_sales has no text columns to check
+    assert []
+tests\db\test_masking.py:47: AssertionError: v_sales has no text columns to check
+E   AssertionError: v_sales has no text columns to check
+    assert []
+tests\db\test_masking.py:47: AssertionError: v_sales has no text columns to check
+E   AssertionError: v_sales has no text columns to check
+    assert []
+tests\db\test_masking.py:47: AssertionError: v_sales has no text columns to check
+=========================== short test summary info ===========================
+FAILED tests/unit/test_sql_validator.py::test_accepted_queries_come_back_as_one_bounded_select_on_the_roles_schema[sales:'SELECT payer, charges, payer_paid FROM claims_summary WHERE ']
+FAILED tests/unit/test_sql_validator.py::test_accepted_queries_come_back_as_one_bounded_select_on_the_roles_schema[sales:'SELECT county, period_start, average_monthly_members FROM me']
+FAILED tests/unit/test_sql_validator.py::test_accepted_queries_come_back_as_one_bounded_select_on_the_roles_schema[sales:'SELECT s.plan_type, sum(s.claims) FROM claims_summary s JOIN']
+FAILED tests/unit/test_sql_validator.py::test_accepted_queries_come_back_as_one_bounded_select_on_the_roles_schema[sales:'SELECT county FROM regions ORDER BY county']
+FAILED tests/unit/test_sql_validator.py::test_validating_the_executed_sql_again_changes_nothing[sales:'SELECT payer, charges, payer_paid FROM claims_summary WHERE ']
+FAILED tests/unit/test_sql_validator.py::test_validating_the_executed_sql_again_changes_nothing[sales:'SELECT county, period_start, average_monthly_members FROM me']
+FAILED tests/unit/test_sql_validator.py::test_validating_the_executed_sql_again_changes_nothing[sales:'SELECT s.plan_type, sum(s.claims) FROM claims_summary s JOIN']
+FAILED tests/unit/test_sql_validator.py::test_validating_the_executed_sql_again_changes_nothing[sales:'SELECT county FROM regions ORDER BY county']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[sales:'SELECT * FROM v_analyst.claims']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[sales:'SELECT patients FROM claims_summary']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[sales:'SELECT count(DISTINCT patient_key) FROM claims_summary']
+FAILED tests/db/test_sales_cube.py::test_sales_reads_four_summary_views_and_no_person_level_column
+FAILED tests/db/test_sales_cube.py::test_the_suppression_function_on_a_hand_built_cube
+FAILED tests/db/test_sales_cube.py::test_membership_averages_are_member_months_over_the_months_in_the_period
+FAILED tests/db/test_sales_cube.py::test_payers_and_regions_list_the_dimension_members
+FAILED tests/db/test_sales_cube.py::test_no_published_cell_has_fewer_than_11_claims_or_member_months[SELECT count(*) AS n FROM claims_summary WHERE claims < 11]
+FAILED tests/db/test_sales_cube.py::test_no_published_cell_has_fewer_than_11_claims_or_member_months[SELECT count(*) AS n FROM membership_summary WHERE member_months < 11]
+FAILED tests/db/test_roles.py::test_writes_fail_even_with_read_only_mode_switched_off[insert-sales]
+FAILED tests/db/test_roles.py::test_writes_fail_even_with_read_only_mode_switched_off[update-sales]
+FAILED tests/db/test_roles.py::test_writes_fail_even_with_read_only_mode_switched_off[delete-sales]
+FAILED tests/db/test_masking.py::test_no_ssn_pattern_except_the_seeded_identifier_row[sales]
+FAILED tests/db/test_masking.py::test_no_raw_uuid_in_any_view[sales] - Assert...
+FAILED tests/db/test_masking.py::test_no_direct_identifier_value_in_any_view[sales]
+ERROR tests/db/test_sales_cube.py::test_every_cell_with_data_is_listed_and_no_other[claims]
+ERROR tests/db/test_sales_cube.py::test_no_listed_value_covers_1_to_10_people[claims]
+ERROR tests/db/test_sales_cube.py::test_a_suppressed_cell_has_no_values_and_a_listed_one_has_all[claims]
+ERROR tests/db/test_sales_cube.py::test_listed_values_are_the_true_totals[claims]
+ERROR tests/db/test_sales_cube.py::test_suppression_hides_small_cells_without_hiding_everything[claims]
+ERROR tests/db/test_sales_cube.py::test_every_equation_meets_the_complementary_rule[claims]
+ERROR tests/db/test_sales_cube.py::test_the_audit_can_neither_pin_down_nor_narrow_a_suppressed_value[claims]
+ERROR tests/db/test_sales_cube.py::test_every_cell_with_data_is_listed_and_no_other[membership]
+ERROR tests/db/test_sales_cube.py::test_no_listed_value_covers_1_to_10_people[membership]
+ERROR tests/db/test_sales_cube.py::test_a_suppressed_cell_has_no_values_and_a_listed_one_has_all[membership]
+ERROR tests/db/test_sales_cube.py::test_listed_values_are_the_true_totals[membership]
+ERROR tests/db/test_sales_cube.py::test_suppression_hides_small_cells_without_hiding_everything[membership]
+ERROR tests/db/test_sales_cube.py::test_every_equation_meets_the_complementary_rule[membership]
+ERROR tests/db/test_sales_cube.py::test_the_audit_can_neither_pin_down_nor_narrow_a_suppressed_value[membership]
+23 failed, 36 passed, 1 skipped, 407 deselected, 14 errors in 7.86s
+exit 1

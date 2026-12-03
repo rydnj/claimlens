@@ -1,0 +1,65 @@
+# ClaimLens local stack: Postgres and the one-off Synthea generator. The MCP server runs
+# on the host for now (python -m mcp_server); its container, the agent API, the web app
+# and Langfuse come with later phases.
+#
+#   uv run python -m scripts.init_env      # creates .env (gitignored)
+#   docker compose up -d postgres
+#   uv run python -m datagen generate ...  # runs the synthea service below
+name: claimlens
+
+services:
+  postgres:
+    # PostgreSQL 17.12, pinned by digest (pulled 2026-12-02).
+    image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    environment:
+      POSTGRES_DB: ${DB_NAME:-claimlens}
+      POSTGRES_USER: ${POSTGRES_USER:-claimlens_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      # Nothing else: the role passwords and the surrogate key go only to the build step
+      # that reads each one (datagen/load.py), and the fingerprint key never comes here.
+    # Parallel queries use dynamic shared memory in /dev/shm; Docker's 64 MB default is too small.
+    shm_size: 1gb
+    # A cap for the whole server, so a burst of heavy queries stops here rather than
+    # exhausting Docker's VM (7.6 GB on the development machine).
+    mem_limit: 6g
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=1GB
+      - -c
+      - max_wal_size=4GB
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/sql:/sql:ro
+      - ./data/synthea/runs:/import/runs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  synthea:
+    # Temurin OpenJDK 25.0.5.1 JRE, pinned by digest. Synthea v4.0.0 needs JDK 17+.
+    image: eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
+    profiles: ["datagen"]
+    working_dir: /work
+    volumes:
+      - ./data/synthea:/work
+      - ./datagen/synthea.properties:/config/synthea.properties:ro
+    entrypoint:
+      - java
+      - -Duser.timezone=UTC
+      - -Xmx4g
+      - -jar
+      - /work/synthea-with-dependencies.jar
+      - -c
+      - /config/synthea.properties
+
+volumes:
+  pgdata:

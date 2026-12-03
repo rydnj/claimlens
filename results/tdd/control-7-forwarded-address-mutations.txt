@@ -1,0 +1,17 @@
+Mutation run for the forwarded-header fix (POLICY.md section 10). uvicorn_config in
+mcp_server/server.py is made to trust X-Forwarded-For again, as uvicorn does by
+default for loopback clients: every test listed must fail, then the file is restored.
+
+== mutation: forwarded headers are trusted again
+   test: tests/unit/test_server_entry.py::test_the_server_trusts_no_forwarded_headers
+   test: tests/unit/test_server_entry.py::test_the_entry_point_serves_with_that_configuration
+   test: tests/integration/test_mcp_audit.py::test_a_refused_request_cannot_claim_another_address
+   test: tests/integration/test_mcp_audit.py::test_a_call_cannot_claim_another_address
+   FAILED tests/unit/test_server_entry.py::test_the_server_trusts_no_forwarded_headers
+   FAILED tests/unit/test_server_entry.py::test_the_entry_point_serves_with_that_configuration
+   FAILED tests/integration/test_mcp_audit.py::test_a_refused_request_cannot_claim_another_address
+   FAILED tests/integration/test_mcp_audit.py::test_a_call_cannot_claim_another_address
+   4 failed in 1.73s
+   exit 1 (must be 1)
+
+mcp_server/server.py restored byte for byte: True

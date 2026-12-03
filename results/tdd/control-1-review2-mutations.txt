@@ -1,0 +1,120 @@
+Control 1 and the local tooling, review 2: each fix undone in turn; the tests that
+guard it must then fail. Run from the repository root on Windows, so the POSIX-only
+checks (Jwks.from_file and the dev key's mode) are not mutated here; each file is
+restored afterwards.
+
+# scripts/private_files.py
+
+== mutation: inherited entries kept (no /inheritance:r)
+   test: tests/unit/test_private_files.py::test_a_private_file_and_folder_are_their_owners_alone_on_windows
+   FAILED tests/unit/test_private_files.py::test_a_private_file_and_folder_are_their_owners_alone_on_windows
+   1 failed in 0.10s
+   exit 1 (must be 1)
+
+== mutation: the entries Python's mkdir(mode=0o700) writes are kept
+   test: tests/unit/test_private_files.py::test_a_folder_python_made_private_ends_up_the_owners_alone
+   FAILED tests/unit/test_private_files.py::test_a_folder_python_made_private_ends_up_the_owners_alone
+   1 failed in 0.11s
+   exit 1 (must be 1)
+
+== mutation: an entry left on the path is not checked for
+   test: tests/unit/test_private_files.py::test_an_entry_added_by_hand_is_refused_rather_than_left_open
+   FAILED tests/unit/test_private_files.py::test_an_entry_added_by_hand_is_refused_rather_than_left_open
+   1 failed in 0.10s
+   exit 1 (must be 1)
+
+== mutation: the file is written in place, not through a temporary file
+   test: tests/unit/test_private_files.py::test_a_failed_write_leaves_the_old_file_and_no_temp_file
+   FAILED tests/unit/test_private_files.py::test_a_failed_write_leaves_the_old_file_and_no_temp_file
+   1 failed in 0.13s
+   exit 1 (must be 1)
+
+== mutation: the temporary file is left behind when the write fails
+   test: tests/unit/test_private_files.py::test_a_failed_write_leaves_the_old_file_and_no_temp_file
+   FAILED tests/unit/test_private_files.py::test_a_failed_write_leaves_the_old_file_and_no_temp_file
+   1 failed in 0.12s
+   exit 1 (must be 1)
+
+scripts/private_files.py restored byte for byte: True
+
+# scripts/dev_token.py
+
+== mutation: the issuer folder is not restricted
+   test: tests/unit/test_dev_token.py::test_the_issuer_folder_and_key_are_the_owners_alone_on_windows
+   FAILED tests/unit/test_dev_token.py::test_the_issuer_folder_and_key_are_the_owners_alone_on_windows
+   1 failed in 1.12s
+   exit 1 (must be 1)
+
+== mutation: the key is written as a plain file
+   test: tests/unit/test_dev_token.py::test_the_key_stays_private_if_its_folder_is_opened_up_later
+   FAILED tests/unit/test_dev_token.py::test_the_key_stays_private_if_its_folder_is_opened_up_later
+   1 failed in 1.18s
+   exit 1 (must be 1)
+
+== mutation: the key set is written as a plain file
+   test: tests/unit/test_dev_token.py::test_the_key_stays_private_if_its_folder_is_opened_up_later
+   FAILED tests/unit/test_dev_token.py::test_the_key_stays_private_if_its_folder_is_opened_up_later
+   1 failed in 1.08s
+   exit 1 (must be 1)
+
+scripts/dev_token.py restored byte for byte: True
+
+# scripts/init_env.py
+
+== mutation: any existing secret is kept
+   test: tests/unit/test_init_env.py::test_a_secret_the_script_did_not_make_is_refused
+   FAILED tests/unit/test_init_env.py::test_a_secret_the_script_did_not_make_is_refused[change-me]
+   FAILED tests/unit/test_init_env.py::test_a_secret_the_script_did_not_make_is_refused[keep-me]
+   FAILED tests/unit/test_init_env.py::test_a_secret_the_script_did_not_make_is_refused[0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF]
+   3 failed in 0.08s
+   exit 1 (must be 1)
+
+== mutation: obsolete settings are carried over
+   test: tests/unit/test_init_env.py::test_settings_nothing_reads_any_more_are_dropped
+   FAILED tests/unit/test_init_env.py::test_settings_nothing_reads_any_more_are_dropped
+   1 failed in 0.07s
+   exit 1 (must be 1)
+
+== mutation: .env is written as a plain file
+   test: tests/unit/test_init_env.py::test_the_env_file_is_written_for_its_owner_alone
+   FAILED tests/unit/test_init_env.py::test_the_env_file_is_written_for_its_owner_alone
+   1 failed in 0.10s
+   exit 1 (must be 1)
+
+scripts/init_env.py restored byte for byte: True
+
+# scripts/hooks/post_edit.py
+
+== mutation: ruff's time limit back at 30 seconds
+   test: tests/unit/test_post_edit_hook.py::test_the_checks_end_before_claude_code_stops_the_hook
+   FAILED tests/unit/test_post_edit_hook.py::test_the_checks_end_before_claude_code_stops_the_hook
+   1 failed in 0.07s
+   exit 1 (must be 1)
+
+== mutation: no tests collected reported as a failure
+   test: tests/unit/test_post_edit_hook.py::test_no_tests_collected_is_not_a_failure
+   E         Left contains one more item: 'unit tests failed (pytest tests/unit -m unit -x):\noutput of pytest'
+   FAILED tests/unit/test_post_edit_hook.py::test_no_tests_collected_is_not_a_failure
+   1 failed in 0.08s
+   exit 1 (must be 1)
+
+== mutation: the format failure is not reported
+   test: tests/unit/test_post_edit_hook.py::test_each_failure_is_reported_with_its_output[format]
+   codes = {'ruff format': 2}, reported = 'ruff format failed on x.py'
+               ({"ruff format": 2}, "ruff format failed on x.py"),
+               ({"pytest": 1}, "unit tests failed"),
+   FAILED tests/unit/test_post_edit_hook.py::test_each_failure_is_reported_with_its_output[format]
+   1 failed in 0.08s
+   exit 1 (must be 1)
+
+scripts/hooks/post_edit.py restored byte for byte: True
+
+# scripts/render_readme.py
+
+== mutation: supervisor and analyst row counts not compared
+   test: tests/unit/test_render_readme.py::test_one_table_stands_for_both_masked_views_only_if_their_rows_agree
+   FAILED tests/unit/test_render_readme.py::test_one_table_stands_for_both_masked_views_only_if_their_rows_agree
+   1 failed in 0.06s
+   exit 1 (must be 1)
+
+scripts/render_readme.py restored byte for byte: True

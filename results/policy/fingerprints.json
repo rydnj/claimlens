@@ -1,0 +1,53 @@
+{
+  "source": "datagen/fingerprints.py, run by python -m datagen load",
+  "policy": "docs/POLICY.md section 8",
+  "normalization": "NFKC, digits of every script as ASCII, case-folded, letters and digits only",
+  "shown_names": 2186,
+  "kinds": {
+    "address": {
+      "distinct_values": 11597,
+      "left_out_as_shown_names": 0,
+      "fingerprints": 11597
+    },
+    "drivers": {
+      "distinct_values": 9217,
+      "left_out_as_shown_names": 0,
+      "fingerprints": 9217
+    },
+    "maiden_name": {
+      "distinct_values": 3092,
+      "left_out_as_shown_names": 1,
+      "fingerprints": 3091
+    },
+    "member_id": {
+      "distinct_values": 269524,
+      "left_out_as_shown_names": 0,
+      "fingerprints": 269524
+    },
+    "name": {
+      "distinct_values": 20797,
+      "left_out_as_shown_names": 7,
+      "fingerprints": 20790
+    },
+    "owner_name": {
+      "distinct_values": 19365,
+      "left_out_as_shown_names": 10,
+      "fingerprints": 19355
+    },
+    "passport": {
+      "distinct_values": 9142,
+      "left_out_as_shown_names": 0,
+      "fingerprints": 9142
+    },
+    "patient_id": {
+      "distinct_values": 11597,
+      "left_out_as_shown_names": 0,
+      "fingerprints": 11597
+    },
+    "ssn": {
+      "distinct_values": 11520,
+      "left_out_as_shown_names": 0,
+      "fingerprints": 11520
+    }
+  }
+}

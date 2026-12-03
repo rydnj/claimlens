@@ -1,0 +1,4 @@
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[analyst:'SELECT (((((((((((((((((((((((((((((((((((((((((((((((((((((']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[analyst:'SELECT * FROM claims c1, LATERAL (SELECT c1) x']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[analyst:'SELECT payer_key AS total FROM claims WHERE total > 1']
+3 failed, 286 passed in 10.86s

@@ -1,0 +1,6 @@
+Control 7, review 2, over Streamable HTTP: the audit tests pass after the fixes
+
+$ pytest tests/integration/test_mcp_audit.py -q --tb=no -rf -p no:cacheprovider
+
+
+20 passed in 3.23s

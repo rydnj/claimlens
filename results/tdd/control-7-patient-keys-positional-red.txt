@@ -1,0 +1,25 @@
+== unit: positional tracing of patient keys (tests/unit/test_patient_keys.py)
+FAILED tests/unit/test_patient_keys.py::test_every_compiled_metric_traces_without_a_refusal[member_months-supervisor]
+FAILED tests/unit/test_patient_keys.py::test_every_compiled_metric_traces_without_a_refusal[member_months-analyst]
+FAILED tests/unit/test_patient_keys.py::test_every_compiled_metric_traces_without_a_refusal[member_count-supervisor]
+FAILED tests/unit/test_patient_keys.py::test_every_compiled_metric_traces_without_a_refusal[member_count-analyst]
+FAILED tests/unit/test_patient_keys.py::test_every_compiled_metric_traces_without_a_refusal[pmpm_cost-supervisor]
+FAILED tests/unit/test_patient_keys.py::test_every_compiled_metric_traces_without_a_refusal[pmpm_cost-analyst]
+FAILED tests/unit/test_patient_keys.py::test_patient_keys_are_the_distinct_key_values_in_first_seen_order
+FAILED tests/unit/test_patient_keys.py::test_values_outside_the_bigint_key_range_are_not_keys[0]
+FAILED tests/unit/test_patient_keys.py::test_values_outside_the_bigint_key_range_are_not_keys[-4]
+FAILED tests/unit/test_patient_keys.py::test_values_outside_the_bigint_key_range_are_not_keys[9223372036854775808]
+FAILED tests/unit/test_patient_keys.py::test_values_outside_the_bigint_key_range_are_not_keys[value3]
+146 failed, 9 passed in 0.99s
+exit 1
+
+== integration: the reviewer's queries through the MCP server (tests/integration/test_mcp_audit.py)
+FAILED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT max(patient_key) FROM claims-0]
+FAILED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT patient_key AS "Who" FROM claims ORDER BY claim_key LI
+FAILED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT count(*) AS k, patient_key AS k FROM claims GROUP BY p
+FAILED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT CAST(patient_key AS double precision) AS patient_key F
+FAILED tests/integration/test_mcp_audit.py::test_a_query_computing_values_from_keys_is_refused_unrun[SELECT patient_key + 0 FROM claims ORDER BY claim_key LIMIT
+FAILED tests/integration/test_mcp_audit.py::test_a_query_computing_values_from_keys_is_refused_unrun[SELECT string_agg(patient_key::text, ',') FROM patients]
+FAILED tests/integration/test_mcp_audit.py::test_a_query_computing_values_from_keys_is_refused_unrun[SELECT sum(patient_key) FROM claims GROUP BY patient_key OR
+7 failed, 7 deselected in 2.43s
+exit 1

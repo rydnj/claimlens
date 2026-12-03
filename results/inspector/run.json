@@ -1,0 +1,7 @@
+{
+  "run_id": "20261203T203546Z",
+  "inspector": "@modelcontextprotocol/inspector@2.17.0",
+  "protocol_era": "modern",
+  "server_url": "http://127.0.0.1:8000/mcp",
+  "node": "v24.15.0"
+}

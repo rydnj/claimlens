@@ -1,0 +1,11 @@
+FF.                                                                      [100%]
+================================== FAILURES ===================================
+E   NotImplementedError
+mcp_server\policy\suppression.py:15: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\suppression.py:15: NotImplementedError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_suppression.py::test_sales_sees_the_same_words_for_every_suppressed_value
+FAILED tests/unit/test_suppression.py::test_other_roles_see_empty_values_unchanged
+2 failed, 1 passed in 0.02s
+exit 1

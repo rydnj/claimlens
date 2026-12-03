@@ -1,0 +1,50 @@
+{
+  "runs": [
+    "pilot-a",
+    "pilot-b"
+  ],
+  "synthea_args": [
+    [
+      "-s",
+      "20261201",
+      "-cs",
+      "20261201",
+      "-p",
+      "1000",
+      "-r",
+      "20261201",
+      "-e",
+      "20261201",
+      "--exporter.baseDirectory=/work/runs/pilot-a",
+      "Massachusetts"
+    ],
+    [
+      "-s",
+      "20261201",
+      "-cs",
+      "20261201",
+      "-p",
+      "1000",
+      "-r",
+      "20261201",
+      "-e",
+      "20261201",
+      "--exporter.baseDirectory=/work/runs/pilot-b",
+      "Massachusetts"
+    ]
+  ],
+  "identical": true,
+  "tables": {
+    "claims": true,
+    "claims_transactions": true,
+    "conditions": true,
+    "encounters": true,
+    "medications": true,
+    "organizations": true,
+    "patients": true,
+    "payer_transitions": true,
+    "payers": true,
+    "procedures": true,
+    "providers": true
+  }
+}

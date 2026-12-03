@@ -1,0 +1,17 @@
+Mutation runs for the two gateway tests written after the patient-key tracer (D46).
+Each property of mcp_server/policy/gateway.py is broken on purpose, its test must fail,
+then the file is restored.
+
+== mutation: the patient-key trace runs after the query instead of before
+   test: tests/unit/test_gateway.py::test_a_query_computing_values_from_patient_keys_never_runs
+   FAILED tests/unit/test_gateway.py::test_a_query_computing_values_from_patient_keys_never_runs
+   1 failed in 1.34s
+   exit 1 (must be 1)
+
+== mutation: the result's columns are not checked against the traced query
+   test: tests/unit/test_gateway.py::test_a_result_that_does_not_line_up_with_the_query_is_withheld
+   FAILED tests/unit/test_gateway.py::test_a_result_that_does_not_line_up_with_the_query_is_withheld
+   1 failed in 1.37s
+   exit 1 (must be 1)
+
+gateway.py restored byte for byte: True

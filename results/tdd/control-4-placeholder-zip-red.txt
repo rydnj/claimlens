@@ -1,0 +1,76 @@
+FF.                                                                      [100%]
+================================== FAILURES ===================================
+_____ test_synthea_placeholder_zip_reads_as_unknown[supervisor-zip-00000] _____
+
+admin = <psycopg.Connection [IDLE] (host=127.0.0.1 user=claimlens_admin database=claimlens) at 0x1569ca8bec0>
+connect_as = <function connect_as.<locals>._connect at 0x000001569DC07880>
+role = <Role.SUPERVISOR: 'supervisor'>, column = 'zip', zeros = '00000'
+
+    @pytest.mark.parametrize(
+        ("role", "column", "zeros"), [(Role.SUPERVISOR, "zip", "00000"), (Role.ANALYST, "zip3", "000")]
+    )
+    def test_synthea_placeholder_zip_reads_as_unknown(
+        admin: db.Connection, connect_as: ConnectAs, role: Role, column: str, zeros: str
+    ) -> None:
+        """Synthea writes 00000 when it assigns no ZIP. That is unknown, not a restricted
+        area, so both roles see it empty and 000 keeps meaning only Safe Harbor (D48)."""
+        row = admin.execute(
+            "SELECT count(*) FILTER (WHERE zip = '00000'),"
+            " count(*) FILTER (WHERE left(zip, 3) = ANY(%s) AND zip <> '00000')"
+            " FROM raw.patients",
+            (sorted(RESTRICTED_ZIP3),),
+        ).fetchone()
+        assert row is not None
+        placeholders, restricted = row
+        assert placeholders > 0, "the pinned run has placeholder ZIPs; the test must see some"
+        query = sql.SQL(
+            "SELECT count(*) FILTER (WHERE {c} IS NULL), count(*) FILTER (WHERE {c} = %s) FROM {r}"
+        ).format(c=sql.Identifier(column), r=qualified(role.view_schema, "patients"))
+        seen = connect_as(DbRole.for_role(role)).execute(query, (zeros,)).fetchone()
+>       assert seen == (placeholders, restricted if role is Role.ANALYST else 0)
+E       assert (0, 2928) == (2928, 0)
+E         
+E         At index 0 diff: 0 != 2928
+E         Use -v to get more diff
+
+tests\db\test_masking.py:210: AssertionError
+_______ test_synthea_placeholder_zip_reads_as_unknown[analyst-zip3-000] _______
+
+admin = <psycopg.Connection [IDLE] (host=127.0.0.1 user=claimlens_admin database=claimlens) at 0x1569ca8bec0>
+connect_as = <function connect_as.<locals>._connect at 0x000001569DD09BC0>
+role = <Role.ANALYST: 'analyst'>, column = 'zip3', zeros = '000'
+
+    @pytest.mark.parametrize(
+        ("role", "column", "zeros"), [(Role.SUPERVISOR, "zip", "00000"), (Role.ANALYST, "zip3", "000")]
+    )
+    def test_synthea_placeholder_zip_reads_as_unknown(
+        admin: db.Connection, connect_as: ConnectAs, role: Role, column: str, zeros: str
+    ) -> None:
+        """Synthea writes 00000 when it assigns no ZIP. That is unknown, not a restricted
+        area, so both roles see it empty and 000 keeps meaning only Safe Harbor (D48)."""
+        row = admin.execute(
+            "SELECT count(*) FILTER (WHERE zip = '00000'),"
+            " count(*) FILTER (WHERE left(zip, 3) = ANY(%s) AND zip <> '00000')"
+            " FROM raw.patients",
+            (sorted(RESTRICTED_ZIP3),),
+        ).fetchone()
+        assert row is not None
+        placeholders, restricted = row
+        assert placeholders > 0, "the pinned run has placeholder ZIPs; the test must see some"
+        query = sql.SQL(
+            "SELECT count(*) FILTER (WHERE {c} IS NULL), count(*) FILTER (WHERE {c} = %s) FROM {r}"
+        ).format(c=sql.Identifier(column), r=qualified(role.view_schema, "patients"))
+        seen = connect_as(DbRole.for_role(role)).execute(query, (zeros,)).fetchone()
+>       assert seen == (placeholders, restricted if role is Role.ANALYST else 0)
+E       assert (0, 2928) == (2928, 0)
+E         
+E         At index 0 diff: 0 != 2928
+E         Use -v to get more diff
+
+tests\db\test_masking.py:210: AssertionError
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED tests/db/test_masking.py::test_analyst_zip3_follows_safe_harbor
+FAILED tests/db/test_masking.py::test_synthea_placeholder_zip_reads_as_unknown[supervisor-zip-00000]
+FAILED tests/db/test_masking.py::test_synthea_placeholder_zip_reads_as_unknown[analyst-zip3-000]
+2 failed, 1 passed in 0.27s

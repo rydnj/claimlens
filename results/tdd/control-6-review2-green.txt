@@ -1,0 +1,6 @@
+Control 6, review 2: the output filter and gateway tests pass after the fixes
+
+$ pytest tests/unit/test_output_filter.py tests/unit/test_gateway.py tests/unit/test_suppression.py -m unit -q --tb=no -rf -p no:cacheprovider
+
+
+103 passed in 1.83s

@@ -1,0 +1,24 @@
+Mutation runs for the three tests that passed in control-6-gateway-red.txt (D46).
+Each property of mcp_server/tools.py is broken on purpose, its test must fail, then the file is restored.
+
+== mutation: tool inputs accept unknown properties (extra='ignore')
+   test: tests/unit/test_gateway.py::test_no_tool_takes_a_role_or_any_other_unknown_property
+   FAILED tests/unit/test_gateway.py::test_no_tool_takes_a_role_or_any_other_unknown_property
+   1 failed in 1.22s
+   exit 1 (must be 1)
+
+== mutation: sales may call explain_sql
+   test: tests/unit/test_gateway.py::test_sales_has_no_explain_and_the_other_roles_have_every_tool
+   FAILED tests/unit/test_gateway.py::test_sales_has_no_explain_and_the_other_roles_have_every_tool
+   1 failed in 1.21s
+   exit 1 (must be 1)
+
+== mutation: tools are not marked read-only
+   test: tests/unit/test_gateway.py::test_every_tool_declares_its_output_and_only_reads
+   FAILED tests/unit/test_gateway.py::test_every_tool_declares_its_output_and_only_reads
+   1 failed in 1.25s
+   exit 1 (must be 1)
+
+== restored tools.py
+   3 passed in 1.25s
+   exit 0 (must be 0)

@@ -1,0 +1,7 @@
+Control 7, review 2, over Streamable HTTP: before the fixes, a tool call whose arguments are not an object is recorded without them. An unknown method is already recorded once, and the refused-request tests no longer expect to be the only client of the audit table.
+
+$ pytest tests/integration/test_mcp_audit.py -q --tb=line -rf -p no:cacheprovider
+
+FAILED tests/integration/test_mcp_audit.py::test_arguments_that_are_not_an_object_are_recorded_once_as_sent
+
+1 failed, 19 passed in 4.08s

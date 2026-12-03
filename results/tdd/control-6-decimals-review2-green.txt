@@ -1,0 +1,6 @@
+Control 6, review 2: a numeric comes back as its digits whenever a float would not print back the same value; the new test and the gateway's other number tests pass.
+
+$ pytest tests/unit/test_gateway.py tests/unit/test_output_filter.py -q --tb=short -rf -p no:cacheprovider
+
+
+101 passed in 2.33s

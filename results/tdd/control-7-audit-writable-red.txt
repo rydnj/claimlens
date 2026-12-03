@@ -1,0 +1,17 @@
+== db: the audit store (tests/db/test_audit.py)
+4 failed, 20 deselected in 0.25s
+E   UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 11: surrogates not allowed
+E   UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 1: surrogates not allowed
+FAILED tests/db/test_audit.py::test_a_lockout_lookup_takes_the_subject_as_it_is_stored
+FAILED tests/db/test_audit.py::test_a_summary_of_oversized_arguments_keeps_its_keys_short
+FAILED tests/db/test_audit.py::test_an_event_the_log_refuses_leaves_a_stub_and_still_raises
+FAILED tests/db/test_audit.py::test_text_and_numbers_the_log_cannot_hold_are_replaced
+exit 1
+
+== integration: a lone surrogate and NaN sent to the MCP server (tests/integration/test_mcp_audit.py)
+2 failed, 14 deselected in 1.50s
+ERROR    mcp.server.runner:runner.py:547 modern request handler raised
+ERROR    mcp_server.server:server.py:281 audit event bc17379c-f997-4d44-8b33-a1a9fe8528e4 not written; result withheld
+FAILED tests/integration/test_mcp_audit.py::test_numbers_json_cannot_hold_still_leave_an_event
+FAILED tests/integration/test_mcp_audit.py::test_text_the_log_cannot_hold_still_leaves_an_event
+exit 1

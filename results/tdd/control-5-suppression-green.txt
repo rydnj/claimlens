@@ -1,0 +1,20 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: .
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 791 items / 683 deselected / 108 selected
+
+tests\db\test_executor.py .....                                          [  4%]
+tests\db\test_mart.py .                                                  [  5%]
+tests\db\test_masking.py .....                                           [ 10%]
+tests\db\test_roles.py ........s...........................              [ 43%]
+tests\db\test_sales_cube.py .....................                        [ 62%]
+tests\unit\test_build_sql.py ..                                          [ 64%]
+tests\unit\test_role_columns.py ....                                     [ 68%]
+tests\unit\test_sales_audit.py .................                         [ 84%]
+tests\unit\test_sales_repair.py ....                                     [ 87%]
+tests\unit\test_sql_validator.py .............                           [100%]
+
+========= 107 passed, 1 skipped, 683 deselected in 108.81s (0:01:48) ==========
+exit 0

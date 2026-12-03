@@ -1,0 +1,5 @@
+=========================== short test summary info ===========================
+PASSED tests/db/test_masking.py::test_analyst_zip3_follows_safe_harbor
+PASSED tests/db/test_masking.py::test_synthea_placeholder_zip_reads_as_unknown[supervisor-zip-00000]
+PASSED tests/db/test_masking.py::test_synthea_placeholder_zip_reads_as_unknown[analyst-zip3-000]
+3 passed, 21 deselected in 0.14s

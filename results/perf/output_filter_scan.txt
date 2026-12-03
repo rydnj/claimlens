@@ -1,0 +1,10 @@
+Output filter cost at its word budget (scripts/measure_output_filter.py)
+date: 2026-12-03
+python: 3.12.16, AMD64, 20 logical CPUs
+fingerprints: 365,833 (as many as results/policy/fingerprints.json)
+budget: MAX_SCAN_WORDS = 50,000 words
+
+checked, one cell of distinct words: 0.44 s (8.7 us a word)
+checked, one cell of digit words with zeros at both ends: 0.65 s (13.1 us a word)
+checked, 1,000 cells of distinct words: 0.40 s (8.0 us a word)
+refused, one cell of 1,000,000 words: 0.08 s

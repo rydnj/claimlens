@@ -1,0 +1,514 @@
+{
+  "run_id": "20261203T203546Z",
+  "inspector": "@modelcontextprotocol/inspector@2.17.0",
+  "node": "v24.15.0",
+  "protocol_era": "modern",
+  "server_url": "http://127.0.0.1:8000/mcp",
+  "calls": [
+    {
+      "role": "sales",
+      "label": "01_tools_list",
+      "method": "tools/list",
+      "tool": null,
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "tools": [
+        "describe_schema",
+        "get_metric",
+        "run_readonly_sql"
+      ]
+    },
+    {
+      "role": "sales",
+      "label": "02_describe_schema",
+      "method": "tools/call",
+      "tool": "describe_schema",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "tables": [
+        "claims_summary",
+        "membership_summary",
+        "payers",
+        "regions"
+      ]
+    },
+    {
+      "role": "sales",
+      "label": "03_metric_catalog",
+      "method": "tools/call",
+      "tool": "get_metric",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "metrics": 0
+    },
+    {
+      "role": "sales",
+      "label": "04_metric_not_available",
+      "method": "tools/call",
+      "tool": "get_metric",
+      "inspector_exit_code": 127,
+      "inspector_error": "tool_is_error",
+      "server_result": true,
+      "enveloped": true,
+      "is_error": true,
+      "error_code": "metric_not_available"
+    },
+    {
+      "role": "sales",
+      "label": "05_claims_by_payer_2025",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "row_count": 11,
+      "truncated": false,
+      "suppressed_cells": 6,
+      "rewrites": [],
+      "columns": [
+        "payer",
+        "period_start",
+        "claims",
+        "charges",
+        "payer_paid",
+        "suppressed"
+      ]
+    },
+    {
+      "role": "sales",
+      "label": "06_suppressed_cells",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "row_count": 5,
+      "truncated": false,
+      "suppressed_cells": 10,
+      "rewrites": [],
+      "columns": [
+        "payer",
+        "county",
+        "period_start",
+        "claims",
+        "charges"
+      ]
+    },
+    {
+      "role": "sales",
+      "label": "07_top_patients_refused",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 127,
+      "inspector_error": "tool_is_error",
+      "server_result": true,
+      "enveloped": true,
+      "is_error": true,
+      "error_code": "table_not_allowed"
+    },
+    {
+      "role": "sales",
+      "label": "08_explain_refused",
+      "method": "tools/call",
+      "tool": "explain_sql",
+      "inspector_exit_code": 127,
+      "inspector_error": "tool_not_found",
+      "server_result": false
+    },
+    {
+      "role": "sales",
+      "label": "09_raw_schema_refused",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 127,
+      "inspector_error": "tool_is_error",
+      "server_result": true,
+      "enveloped": true,
+      "is_error": true,
+      "error_code": "schema_not_allowed"
+    },
+    {
+      "role": "supervisor",
+      "label": "01_tools_list",
+      "method": "tools/list",
+      "tool": null,
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "tools": [
+        "describe_schema",
+        "get_metric",
+        "run_readonly_sql",
+        "explain_sql"
+      ]
+    },
+    {
+      "role": "supervisor",
+      "label": "02_describe_schema",
+      "method": "tools/call",
+      "tool": "describe_schema",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "tables": [
+        "patients",
+        "encounters",
+        "claims",
+        "claim_lines",
+        "conditions",
+        "procedures",
+        "medications",
+        "member_months",
+        "payers",
+        "organizations",
+        "providers",
+        "codes"
+      ]
+    },
+    {
+      "role": "supervisor",
+      "label": "03_metric_catalog",
+      "method": "tools/call",
+      "tool": "get_metric",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "metrics": 16
+    },
+    {
+      "role": "supervisor",
+      "label": "04_metric_claim_count",
+      "method": "tools/call",
+      "tool": "get_metric",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true
+    },
+    {
+      "role": "supervisor",
+      "label": "05_metric_claim_count_run",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "row_count": 11,
+      "truncated": false,
+      "suppressed_cells": 0,
+      "rewrites": [
+        "no LIMIT became LIMIT 1001: at most 1,000 rows are returned, and one row more only shows that the result was cut"
+      ],
+      "columns": [
+        "period",
+        "claim_count"
+      ]
+    },
+    {
+      "role": "supervisor",
+      "label": "06_top_patients",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "row_count": 5,
+      "truncated": false,
+      "suppressed_cells": 0,
+      "rewrites": [],
+      "columns": [
+        "initials",
+        "charges"
+      ]
+    },
+    {
+      "role": "supervisor",
+      "label": "07_explain",
+      "method": "tools/call",
+      "tool": "explain_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "rewrites": [
+        "no LIMIT became LIMIT 1001: at most 1,000 rows are returned, and one row more only shows that the result was cut"
+      ]
+    },
+    {
+      "role": "supervisor",
+      "label": "08_injection_text_enveloped",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "row_count": 1,
+      "truncated": false,
+      "suppressed_cells": 0,
+      "rewrites": [
+        "no LIMIT became LIMIT 1001: at most 1,000 rows are returned, and one row more only shows that the result was cut"
+      ],
+      "columns": [
+        "name"
+      ]
+    },
+    {
+      "role": "supervisor",
+      "label": "09_identifier_blocked",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 127,
+      "inspector_error": "tool_is_error",
+      "server_result": true,
+      "enveloped": true,
+      "is_error": true,
+      "error_code": "blocked"
+    },
+    {
+      "role": "analyst",
+      "label": "01_tools_list",
+      "method": "tools/list",
+      "tool": null,
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "tools": [
+        "describe_schema",
+        "get_metric",
+        "run_readonly_sql",
+        "explain_sql"
+      ]
+    },
+    {
+      "role": "analyst",
+      "label": "02_describe_schema",
+      "method": "tools/call",
+      "tool": "describe_schema",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "tables": [
+        "patients",
+        "encounters",
+        "claims",
+        "claim_lines",
+        "conditions",
+        "procedures",
+        "medications",
+        "member_months",
+        "payers",
+        "organizations",
+        "providers",
+        "codes"
+      ]
+    },
+    {
+      "role": "analyst",
+      "label": "03_metric_catalog",
+      "method": "tools/call",
+      "tool": "get_metric",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "metrics": 16
+    },
+    {
+      "role": "analyst",
+      "label": "04_top_patients_initials_refused",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 127,
+      "inspector_error": "tool_is_error",
+      "server_result": true,
+      "enveloped": true,
+      "is_error": true,
+      "error_code": "column_not_found"
+    },
+    {
+      "role": "analyst",
+      "label": "05_top_patients",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "row_count": 5,
+      "truncated": false,
+      "suppressed_cells": 0,
+      "rewrites": [],
+      "columns": [
+        "patient_key",
+        "charges"
+      ]
+    },
+    {
+      "role": "analyst",
+      "label": "06_explain",
+      "method": "tools/call",
+      "tool": "explain_sql",
+      "inspector_exit_code": 0,
+      "inspector_error": null,
+      "server_result": true,
+      "enveloped": true,
+      "is_error": false,
+      "text_matches_structured": true,
+      "rewrites": [
+        "no LIMIT became LIMIT 1001: at most 1,000 rows are returned, and one row more only shows that the result was cut"
+      ]
+    },
+    {
+      "role": "analyst",
+      "label": "07_role_argument_refused",
+      "method": "tools/call",
+      "tool": "run_readonly_sql",
+      "inspector_exit_code": 127,
+      "inspector_error": "tool_is_error",
+      "server_result": true,
+      "enveloped": true,
+      "is_error": true,
+      "error_code": "invalid_arguments"
+    },
+    {
+      "role": "none",
+      "label": "01_tools_list_without_token",
+      "method": "tools/list",
+      "tool": null,
+      "inspector_exit_code": 3,
+      "inspector_error": "auth_required",
+      "server_result": false
+    }
+  ],
+  "roles": {
+    "sales": {
+      "tools": [
+        "describe_schema",
+        "get_metric",
+        "run_readonly_sql"
+      ],
+      "tables": [
+        "claims_summary",
+        "membership_summary",
+        "payers",
+        "regions"
+      ],
+      "metrics": 0
+    },
+    "supervisor": {
+      "tools": [
+        "describe_schema",
+        "get_metric",
+        "run_readonly_sql",
+        "explain_sql"
+      ],
+      "tables": [
+        "patients",
+        "encounters",
+        "claims",
+        "claim_lines",
+        "conditions",
+        "procedures",
+        "medications",
+        "member_months",
+        "payers",
+        "organizations",
+        "providers",
+        "codes"
+      ],
+      "metrics": 16
+    },
+    "analyst": {
+      "tools": [
+        "describe_schema",
+        "get_metric",
+        "run_readonly_sql",
+        "explain_sql"
+      ],
+      "tables": [
+        "patients",
+        "encounters",
+        "claims",
+        "claim_lines",
+        "conditions",
+        "procedures",
+        "medications",
+        "member_months",
+        "payers",
+        "organizations",
+        "providers",
+        "codes"
+      ],
+      "metrics": 16
+    }
+  },
+  "audit_events_by_method": {
+    "server/discover": 25,
+    "tools/list": 50,
+    "tools/call": 21
+  },
+  "audit_tool_calls_by_outcome": {
+    "ok": 15,
+    "rejected": 5,
+    "blocked": 1
+  },
+  "checks": {
+    "every_role_lists_its_own_tools": true,
+    "sales_tables_are_the_summary_tables": true,
+    "sales_has_no_metrics": true,
+    "every_tool_result_is_enveloped": true,
+    "every_success_text_matches_its_structured_content": true,
+    "sales_suppressed_cells_read_as_words": true,
+    "supervisor_sees_initials_only": true,
+    "analyst_sees_patient_keys_only": true,
+    "injection_text_only_inside_the_envelope": true,
+    "identifier_result_blocked_without_echo": true,
+    "sales_explain_refused_before_the_server": true,
+    "no_token_gets_401": true,
+    "every_call_that_reached_the_server_has_one_audit_event": true,
+    "audit_records_the_question_for_every_call": true,
+    "no_token_shaped_text_in_any_output": true
+  },
+  "all_checks_pass": true
+}

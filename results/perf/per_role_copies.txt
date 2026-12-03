@@ -1,0 +1,20 @@
+Disk a second copy of the mart tables would take (POLICY.md section 12, DECISIONS.md D110)
+date: 2026-12-03, on the database built from run full
+what: pg_total_relation_size (table, indexes and TOAST) of every mart table the
+      v_supervisor and v_analyst views read; per-role copies, each stored in its own
+      role's key order, would need one more copy of each
+
+mart.claim_lines         408,535,040 bytes
+mart.claims              321,519,616 bytes
+mart.procedures          183,894,016 bytes
+mart.encounters          156,581,888 bytes
+mart.member_months       137,289,728 bytes
+mart.medications          73,678,848 bytes
+mart.conditions           46,874,624 bytes
+mart.patients              3,104,768 bytes
+mart.codes                   376,832 bytes
+mart.providers               327,680 bytes
+mart.organizations           196,608 bytes
+mart.payers                   32,768 bytes
+
+total             1,332,412,416 bytes (1.33 GB, 1.24 GiB)

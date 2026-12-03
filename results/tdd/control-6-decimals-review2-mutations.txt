@@ -1,0 +1,22 @@
+Control 6, review 2: the decimal fix undone; the tests that guard it must then fail.
+Run from the repository root; the file is restored afterwards.
+
+== mutation: a float kept whenever it is finite and not zero (the code before the fix)
+   test: tests/unit/test_gateway.py::test_a_numeric_whose_digits_a_float_would_change_comes_back_as_its_digits
+   FAILED tests/unit/test_gateway.py::test_a_numeric_whose_digits_a_float_would_change_comes_back_as_its_digits
+   1 failed in 1.63s
+   exit 1 (must be 1)
+
+== mutation: digits returned for every value a binary float cannot hold exactly
+   test: tests/unit/test_gateway.py::test_a_numeric_whose_digits_a_float_would_change_comes_back_as_its_digits
+   FAILED tests/unit/test_gateway.py::test_a_numeric_whose_digits_a_float_would_change_comes_back_as_its_digits
+   1 failed in 1.67s
+   exit 1 (must be 1)
+
+== mutation: a value a float makes zero kept as a number
+   test: tests/unit/test_gateway.py::test_numerics_a_json_number_cannot_hold_exactly_come_back_as_their_digits
+   FAILED tests/unit/test_gateway.py::test_numerics_a_json_number_cannot_hold_exactly_come_back_as_their_digits
+   1 failed in 1.70s
+   exit 1 (must be 1)
+
+mcp_server/policy/gateway.py restored byte for byte: True

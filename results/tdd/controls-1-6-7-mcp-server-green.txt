@@ -1,0 +1,47 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- .venv\Scripts\python.exe
+rootdir: .
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 37 items
+
+tests/integration/test_mcp_audit.py::test_a_call_writes_one_event_with_everything_it_did PASSED [  2%]
+tests/integration/test_mcp_audit.py::test_the_patient_keys_a_result_returned_are_recorded PASSED [  5%]
+tests/integration/test_mcp_audit.py::test_refusals_are_recorded_with_their_reason PASSED [  8%]
+tests/integration/test_mcp_audit.py::test_a_block_is_recorded_with_its_hits PASSED [ 10%]
+tests/integration/test_mcp_audit.py::test_a_request_without_a_token_is_recorded_without_a_subject PASSED [ 13%]
+tests/integration/test_mcp_audit.py::test_a_token_without_the_scope_is_recorded_with_its_subject PASSED [ 16%]
+tests/integration/test_mcp_audit.py::test_a_call_fails_closed_when_its_event_cannot_be_written PASSED [ 18%]
+tests/integration/test_mcp_auth.py::test_no_token_gets_401_and_the_metadata_url PASSED [ 21%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[expired] PASSED [ 24%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[not_yet_valid] PASSED [ 27%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[other_audience] PASSED [ 29%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[other_issuer] PASSED [ 32%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[other_key] PASSED [ 35%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[unsigned] PASSED [ 37%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[garbage] PASSED [ 40%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[no_role] PASSED [ 43%]
+tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[two_roles] PASSED [ 45%]
+tests/integration/test_mcp_auth.py::test_a_token_without_the_scope_gets_403 PASSED [ 48%]
+tests/integration/test_mcp_auth.py::test_the_protected_resource_metadata_names_the_issuer_and_the_scope PASSED [ 51%]
+tests/integration/test_mcp_auth.py::test_the_role_and_its_tools_come_from_the_token[sales] PASSED [ 54%]
+tests/integration/test_mcp_auth.py::test_the_role_and_its_tools_come_from_the_token[supervisor] PASSED [ 56%]
+tests/integration/test_mcp_auth.py::test_the_role_and_its_tools_come_from_the_token[analyst] PASSED [ 59%]
+tests/integration/test_mcp_auth.py::test_a_role_in_the_arguments_is_rejected PASSED [ 62%]
+tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused[Host-evil.example-421] PASSED [ 64%]
+tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused[Origin-https://evil.example-403] PASSED [ 67%]
+tests/integration/test_mcp_auth.py::test_only_post_is_served_and_a_refusal_is_recorded[GET] PASSED [ 70%]
+tests/integration/test_mcp_auth.py::test_only_post_is_served_and_a_refusal_is_recorded[DELETE] PASSED [ 72%]
+tests/integration/test_mcp_auth.py::test_only_post_is_served_and_a_refusal_is_recorded[PUT] PASSED [ 75%]
+tests/integration/test_mcp_tools.py::test_describe_schema_shows_each_role_only_its_own_tables PASSED [ 78%]
+tests/integration/test_mcp_tools.py::test_the_same_question_returns_different_columns_per_role PASSED [ 81%]
+tests/integration/test_mcp_tools.py::test_sales_sees_suppressed_cells_as_words PASSED [ 83%]
+tests/integration/test_mcp_tools.py::test_sales_cannot_call_explain_sql PASSED [ 86%]
+tests/integration/test_mcp_tools.py::test_a_metric_compiles_for_the_role_and_runs_through_run_readonly_sql PASSED [ 89%]
+tests/integration/test_mcp_tools.py::test_explain_estimates_without_naming_the_tables_behind_the_views PASSED [ 91%]
+tests/integration/test_mcp_tools.py::test_injection_text_in_the_data_comes_back_only_inside_the_envelope PASSED [ 94%]
+tests/integration/test_mcp_tools.py::test_the_seeded_ssn_in_a_provider_name_is_blocked PASSED [ 97%]
+tests/integration/test_mcp_tools.py::test_three_identifier_hits_lock_the_subject_out PASSED [100%]
+
+============================= 37 passed in 3.97s ==============================
+exit 0

@@ -1,0 +1,17 @@
+{
+  "signed_off_on": "2026-12-03",
+  "statement": "The owner did the hand check of these checks and found the metric and its cross-check giving the same result in each.",
+  "run": "full",
+  "checks": {
+    "1": "00e7098d88eba1b51901aa1c91d8dacb0e06af129b4496b52e6d88d6d0c13e37",
+    "2": "570c2d9c59ab312f9c33ed3f0e93192dbf15582d47100cc577183d8a0b417d8c",
+    "3": "39187d1f09b9838d0abf6aee689d4c4fa06bc59ee731b28aa45a01a4f30a9216",
+    "4": "63e0fc988bab76c3e69d40c121c6eec35c57a339e60ed7ab745e069517348c60",
+    "5": "d0f9ae875b80e56ce04dbfa44bba2dd959cd072743fe7ec7e5b061e92bb566a4",
+    "6": "8698f8c048afae513d49abfca4e2c6ca678891b5d5ef1dcce213aea0159c2f42",
+    "7": "820f8aa131a10792d6ba5cac4244a0d4917dc779eb518b4009575b6f8f9cfadb",
+    "8": "b7722b01d88d5cb1db4905029ebf880286c6ef64fde43d05db7cdb41caf17021",
+    "9": "44d8c76b6ea80e0747b0808d1f3d326fbfc7392caef65e4c092bd16dfed57ccb",
+    "10": "03ca7fc968ee75605ca793c22a9b32c59cb78a36996c4c7a1ed2bdd619f0366a"
+  }
+}

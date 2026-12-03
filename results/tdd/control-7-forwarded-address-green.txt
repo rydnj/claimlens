@@ -1,0 +1,11 @@
+== unit: the server trusts no forwarded headers (tests/unit/test_server_entry.py)
+2 passed in 1.14s
+exit 0
+
+== unit: the whole suite
+796 passed in 18.60s
+exit 0
+
+== integration: the whole suite, served with the shared configuration
+51 passed in 5.00s
+exit 0

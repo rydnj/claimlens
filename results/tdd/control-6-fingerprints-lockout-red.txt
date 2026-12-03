@@ -1,0 +1,86 @@
+FFFFFFFFFF....EEFEEE                                                     [100%]
+=================================== ERRORS ====================================
+______ ERROR at setup of test_every_kind_of_identifier_is_fingerprinted _______
+E   psycopg.errors.UndefinedTable: relation "policy.fingerprints" does not exist
+    LINE 1: SELECT digest, kind FROM policy.fingerprints
+                                     ^
+___ ERROR at setup of test_the_fingerprints_were_made_with_the_servers_key ____
+E   psycopg.errors.UndefinedTable: relation "policy.fingerprints" does not exist
+    LINE 1: SELECT digest, kind FROM policy.fingerprints
+                                     ^
+____ ERROR at setup of test_a_patients_identifiers_are_caught_inside_text _____
+E   psycopg.errors.UndefinedTable: relation "policy.fingerprints" does not exist
+    LINE 1: SELECT digest, kind FROM policy.fingerprints
+                                     ^
+_ ERROR at setup of test_the_seeded_ssn_in_a_provider_name_is_caught_as_the_role_sees_it _
+E   psycopg.errors.UndefinedTable: relation "policy.fingerprints" does not exist
+    LINE 1: SELECT digest, kind FROM policy.fingerprints
+                                     ^
+_______ ERROR at setup of test_no_text_a_role_sees_by_design_is_blocked _______
+E   psycopg.errors.UndefinedTable: relation "policy.fingerprints" does not exist
+    LINE 1: SELECT digest, kind FROM policy.fingerprints
+                                     ^
+================================== FAILURES ===================================
+E   psycopg.errors.UndefinedFunction: function audit.subject_locked(unknown) does not exist
+    LINE 1: SELECT audit.subject_locked($1)
+                   ^
+    HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedFunction: function audit.subject_locked(unknown) does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, ro...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, ro...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, ro...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, ro...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, ro...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, ro...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, ro...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.lock_clears" does not exist
+    LINE 1: INSERT INTO audit.lock_clears (subject, cleared_at, cleared_...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.lock_clears" does not exist
+E   mcp_server.db.AuditUnavailableError: the audit log could not be asked (UndefinedFunction)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be asked (UndefinedFunction)
+E   AssertionError: assert [] == [('fingerprin...ind', 'text')]
+      
+      Right contains 5 more items, first extra item: ('fingerprint_key', 'only_row', 'boolean')
+      Use -v to get more diff
+tests\db\test_fingerprints.py:57: AssertionError: assert [] == [('fingerprin...ind', 'text')]
+=========================== short test summary info ===========================
+FAILED tests/db/test_lockout.py::test_three_hits_within_24_hours_lock_the_subject[hours_ago0-False]
+FAILED tests/db/test_lockout.py::test_three_hits_within_24_hours_lock_the_subject[hours_ago1-False]
+FAILED tests/db/test_lockout.py::test_three_hits_within_24_hours_lock_the_subject[hours_ago2-True]
+FAILED tests/db/test_lockout.py::test_three_hits_within_24_hours_lock_the_subject[hours_ago3-True]
+FAILED tests/db/test_lockout.py::test_three_hits_within_24_hours_lock_the_subject[hours_ago4-False]
+FAILED tests/db/test_lockout.py::test_three_hits_within_24_hours_lock_the_subject[hours_ago5-True]
+FAILED tests/db/test_lockout.py::test_only_identifier_hits_of_that_subject_count
+FAILED tests/db/test_lockout.py::test_a_clear_unlocks_until_three_more_hits
+FAILED tests/db/test_lockout.py::test_the_database_stamps_a_clear - psycopg.e...
+FAILED tests/db/test_lockout.py::test_the_audit_writer_can_ask_whether_a_subject_is_locked
+FAILED tests/db/test_fingerprints.py::test_the_tables_hold_digests_and_no_identifier_text
+ERROR tests/db/test_fingerprints.py::test_every_kind_of_identifier_is_fingerprinted
+ERROR tests/db/test_fingerprints.py::test_the_fingerprints_were_made_with_the_servers_key
+ERROR tests/db/test_fingerprints.py::test_a_patients_identifiers_are_caught_inside_text
+ERROR tests/db/test_fingerprints.py::test_the_seeded_ssn_in_a_provider_name_is_caught_as_the_role_sees_it
+ERROR tests/db/test_fingerprints.py::test_no_text_a_role_sees_by_design_is_blocked
+11 failed, 4 passed, 5 errors in 0.30s
+exit 1

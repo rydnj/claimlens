@@ -1,0 +1,20 @@
+Control 7 and the server runtime, review 2: the new unit and database tests fail before the fixes (audit write deadline and worker threads, non-object arguments, login checks at startup, keepalives, the subject limiter's table). The dispatcher-refusal and HttpAudit tests cover code that already works and pass.
+
+$ pytest tests/unit/test_audit_middleware.py tests/unit/test_limits.py tests/unit/test_db_connect.py tests/db/test_startup.py -q --tb=no -rf -p no:cacheprovider
+
+FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-arguments0]
+FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-SELECT 1]
+FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-5]
+FAILED tests/unit/test_audit_middleware.py::test_arguments_that_are_not_an_object_are_recorded_as_sent[asyncio-False]
+FAILED tests/unit/test_audit_middleware.py::test_an_audit_write_that_hangs_is_given_up_and_the_result_withheld[asyncio]
+FAILED tests/unit/test_audit_middleware.py::test_audit_writes_have_worker_threads_of_their_own[asyncio]
+FAILED tests/unit/test_audit_middleware.py::test_a_refusal_is_sent_even_when_its_event_hangs[asyncio]
+FAILED tests/unit/test_limits.py::test_the_limiter_forgets_subjects_whose_minute_has_passed
+FAILED tests/unit/test_db_connect.py::test_a_connection_gives_up_on_a_database_that_stops_answering
+FAILED tests/db/test_startup.py::test_the_server_will_not_start_when_a_login_fails[cl_sales]
+FAILED tests/db/test_startup.py::test_the_server_will_not_start_when_a_login_fails[cl_supervisor]
+FAILED tests/db/test_startup.py::test_the_server_will_not_start_when_a_login_fails[cl_analyst]
+FAILED tests/db/test_startup.py::test_the_server_will_not_start_when_a_login_fails[cl_audit_writer]
+FAILED tests/db/test_startup.py::test_the_server_will_not_start_when_a_login_fails[cl_policy_reader]
+
+14 failed, 36 passed in 7.69s

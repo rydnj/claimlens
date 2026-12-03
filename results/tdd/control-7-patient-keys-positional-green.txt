@@ -1,0 +1,18 @@
+== unit: positional tracing of patient keys, and the gateway's use of it
+204 passed in 3.63s
+exit 0
+
+== integration: the reviewer's queries through the MCP server
+PASSED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT max(patient_key) FROM claims-0]
+PASSED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT patient_key AS "Who" FROM claims ORDER BY cl
+PASSED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT count(*) AS k, patient_key AS k FROM claims 
+PASSED tests/integration/test_mcp_audit.py::test_keys_are_recorded_whatever_their_column_is_called[SELECT CAST(patient_key AS double precision) AS pat
+PASSED tests/integration/test_mcp_audit.py::test_a_query_computing_values_from_keys_is_refused_unrun[SELECT patient_key + 0 FROM claims ORDER BY claim
+PASSED tests/integration/test_mcp_audit.py::test_a_query_computing_values_from_keys_is_refused_unrun[SELECT string_agg(patient_key::text, ',') FROM pa
+PASSED tests/integration/test_mcp_audit.py::test_a_query_computing_values_from_keys_is_refused_unrun[SELECT sum(patient_key) FROM claims GROUP BY pati
+7 passed, 7 deselected in 2.10s
+exit 0
+
+== integration: the whole suite
+45 passed in 4.63s
+exit 0

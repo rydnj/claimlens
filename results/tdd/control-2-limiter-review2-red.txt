@@ -1,0 +1,8 @@
+Control 2, review 2: the full database run after the review fixes failed 27 tests. The executor tests pass their own SubjectLimiter, but Executor kept it only when it was truthy, and the limiter's new __len__ (D109) makes an empty one falsy, so the executor used a default limiter instead: 30 queries a minute for the corpus test, and no limit of 1 for the limit test. The server passes no limiter, so it was unaffected. The new unit test and the database limit test fail before the fix.
+
+$ pytest tests/unit/test_limits.py::test_the_executor_keeps_the_limiter_it_is_given tests/db/test_executor.py::test_the_executor_applies_the_subject_limits -q --tb=no -rf -p no:cacheprovider
+
+FAILED tests/unit/test_limits.py::test_the_executor_keeps_the_limiter_it_is_given
+FAILED tests/db/test_executor.py::test_the_executor_applies_the_subject_limits
+
+2 failed in 0.17s

@@ -1,0 +1,48 @@
+Control 6, review 2: each gateway fix undone in turn; the tests that guard it must
+then fail. Run from the repository root; the file is restored afterwards.
+
+== mutation: whole numbers of 2**53 or more left as JSON numbers
+   test: tests/unit/test_gateway.py::test_whole_numbers_a_float_would_round_come_back_as_digits_whatever_their_type
+   FAILED tests/unit/test_gateway.py::test_whole_numbers_a_float_would_round_come_back_as_digits_whatever_their_type
+   1 failed in 1.31s
+   exit 1 (must be 1)
+
+== mutation: floats checked in their shortest form, exponent and all
+   test: tests/unit/test_gateway.py::test_ssns_block_in_any_form[9.99123456e-05-kinds5]
+   FAILED tests/unit/test_gateway.py::test_ssns_block_in_any_form[9.99123456e-05-kinds5]
+   1 failed in 1.31s
+   exit 1 (must be 1)
+
+== mutation: too much text left to the internal-error path
+   test: tests/unit/test_gateway.py::test_a_result_with_too_much_text_to_check_is_refused_without_an_alert
+   ERROR    mcp_server.policy.gateway:gateway.py:233 tool run_readonly_sql result not sent: TooMuchTextError
+   FAILED tests/unit/test_gateway.py::test_a_result_with_too_much_text_to_check_is_refused_without_an_alert
+   1 failed in 1.33s
+   exit 1 (must be 1)
+
+== mutation: the caller's tool name in the alert
+   test: tests/unit/test_gateway.py::test_the_alert_carries_no_text_the_caller_sent
+   FAILED tests/unit/test_gateway.py::test_the_alert_carries_no_text_the_caller_sent
+   1 failed in 1.30s
+   exit 1 (must be 1)
+
+== mutation: the subject unescaped in the alert
+   test: tests/unit/test_gateway.py::test_an_alert_shows_an_odd_subject_escaped
+   FAILED tests/unit/test_gateway.py::test_an_alert_shows_an_odd_subject_escaped
+   1 failed in 1.33s
+   exit 1 (must be 1)
+
+== mutation: patient keys kept whatever the outcome
+   test: tests/unit/test_gateway.py::test_a_result_that_fails_before_it_is_sent_records_no_patient_keys
+   test: tests/unit/test_gateway.py::test_a_result_that_cannot_be_turned_into_json_is_an_internal_error
+   test: tests/unit/test_gateway.py::test_a_result_that_cannot_be_sent_keeps_its_audit_record
+   ERROR    mcp_server.policy.gateway:gateway.py:279 tool run_readonly_sql failed with ValueError
+   ERROR    mcp_server.policy.gateway:gateway.py:279 tool run_readonly_sql failed with ValueError
+   ERROR    mcp_server.policy.gateway:gateway.py:233 tool run_readonly_sql result not sent: ValueError
+   FAILED tests/unit/test_gateway.py::test_a_result_that_fails_before_it_is_sent_records_no_patient_keys
+   FAILED tests/unit/test_gateway.py::test_a_result_that_cannot_be_turned_into_json_is_an_internal_error
+   FAILED tests/unit/test_gateway.py::test_a_result_that_cannot_be_sent_keeps_its_audit_record
+   3 failed in 1.34s
+   exit 1 (must be 1)
+
+mcp_server/policy/gateway.py restored byte for byte: True

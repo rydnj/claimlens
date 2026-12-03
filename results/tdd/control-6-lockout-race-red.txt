@@ -1,0 +1,16 @@
+== unit: the per-subject gate (tests/unit/test_limits.py)
+E   ImportError: cannot import name 'SubjectGate' from 'mcp_server.policy.limits' (mcp_server\policy\limits.py)
+=========================== short test summary info ===========================
+ERROR tests/unit/test_limits.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.10s
+exit 2
+
+== integration: ten blocked calls sent at once
+E   AssertionError: assert Counter({'ide...r_match': 10}) == Counter({'loc...er_match': 3})
+E     
+E     Differing items:
+E     {'identifier_match': 10} != {'identifier_match': 3}
+E     Right contains 1 more item:
+E     {'locked_out': 7}
+exit 1

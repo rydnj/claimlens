@@ -1,0 +1,6 @@
+Control 1 and the local tooling, review 2: with scripts/private_files.py, the owner-only dev issuer, the init_env checks and the hook's time limits in place, the same tests pass, with three more that the mutation run showed were needed (a folder Python made private, an entry added by hand, and a key that stays private when its folder is opened up). POSIX-only tests are skipped on this Windows machine.
+
+$ pytest tests/unit/test_private_files.py tests/unit/test_dev_token.py tests/unit/test_init_env.py tests/unit/test_auth.py tests/unit/test_role_columns.py tests/unit/test_post_edit_hook.py -q --tb=short -rfE -p no:cacheprovider
+
+
+123 passed, 5 skipped in 2.62s

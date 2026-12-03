@@ -1,0 +1,6 @@
+Control 2, review 2: with Executor keeping any limiter it is given (a None check, not truth), the new unit test, the database limit test and every executor test pass, the validator's whole corpus on PostgreSQL included.
+
+$ pytest tests/unit/test_limits.py tests/db/test_executor.py -q --tb=no -rf -p no:cacheprovider
+
+
+99 passed in 6.91s

@@ -1,0 +1,42 @@
+Control 6, review 2: each output filter fix undone in turn; the tests that guard it
+must then fail. Run from the repository root; the file is restored afterwards.
+
+== mutation: digits of other scripts left as they are
+   test: tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits
+   FAILED tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\u0669\u0669\u0669-\u0661\u0662-\u0663\u0664\u0665\u0666]
+   FAILED tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\u06f9\u06f9\u06f9-\u06f1\u06f2-\u06f3\u06f4\u06f5\u06f6]
+   FAILED tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\u096f\u096f\u096f-\u0967\u0968-\u0969\u096a\u096b\u096c]
+   FAILED tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\u09ef\u09ef\u09ef-\u09e7\u09e8-\u09e9\u09ea\u09eb\u09ec]
+   4 failed in 0.11s
+   exit 1 (must be 1)
+
+== mutation: no zeros trimmed from a number's digits
+   test: tests/unit/test_output_filter.py::test_digits_shifted_by_powers_of_ten_are_the_same_digits
+   FAILED tests/unit/test_output_filter.py::test_digits_shifted_by_powers_of_ten_are_the_same_digits[0999123456]
+   FAILED tests/unit/test_output_filter.py::test_digits_shifted_by_powers_of_ten_are_the_same_digits[9991234560]
+   FAILED tests/unit/test_output_filter.py::test_digits_shifted_by_powers_of_ten_are_the_same_digits[00.0000999123456]
+   FAILED tests/unit/test_output_filter.py::test_digits_shifted_by_powers_of_ten_are_the_same_digits[9991234560000]
+   4 failed in 0.10s
+   exit 1 (must be 1)
+
+== mutation: no word budget
+   test: tests/unit/test_output_filter.py::test_text_beyond_the_scan_budget_is_refused_rather_than_matched
+   test: tests/unit/test_gateway.py::test_a_result_with_too_much_text_to_check_is_refused_without_an_alert
+   FAILED tests/unit/test_output_filter.py::test_text_beyond_the_scan_budget_is_refused_rather_than_matched
+   FAILED tests/unit/test_gateway.py::test_a_result_with_too_much_text_to_check_is_refused_without_an_alert
+   2 failed in 1.81s
+   exit 1 (must be 1)
+
+== mutation: a repeated text counted against the budget again
+   test: tests/unit/test_output_filter.py::test_text_beyond_the_scan_budget_is_refused_rather_than_matched
+   FAILED tests/unit/test_output_filter.py::test_text_beyond_the_scan_budget_is_refused_rather_than_matched
+   1 failed in 0.09s
+   exit 1 (must be 1)
+
+== mutation: shown names left out only as runs of words
+   test: tests/unit/test_output_filter.py::test_a_shown_name_is_left_out_in_every_form_it_is_checked_as
+   FAILED tests/unit/test_output_filter.py::test_a_shown_name_is_left_out_in_every_form_it_is_checked_as
+   1 failed in 0.09s
+   exit 1 (must be 1)
+
+mcp_server/policy/output_filter.py restored byte for byte: True

@@ -1,0 +1,15 @@
+== unit: the server trusts no forwarded headers (tests/unit/test_server_entry.py)
+FAILED tests/unit/test_server_entry.py::test_the_server_trusts_no_forwarded_headers
+FAILED tests/unit/test_server_entry.py::test_the_entry_point_serves_with_that_configuration
+2 failed in 1.27s
+exit 1
+
+== integration: a request cannot claim another address (tests/integration/test_mcp_audit.py)
+E       AssertionError: assert ['203.0.113.7'] == ['127.0.0.1']
+E         At index 0 diff: '203.0.113.7' != '127.0.0.1'
+E       AssertionError: assert {'203.0.113.7'} == {'127.0.0.1'}
+E         '203.0.113.7'
+FAILED tests/integration/test_mcp_audit.py::test_a_refused_request_cannot_claim_another_address
+FAILED tests/integration/test_mcp_audit.py::test_a_call_cannot_claim_another_address
+2 failed, 16 deselected in 1.71s
+exit 1

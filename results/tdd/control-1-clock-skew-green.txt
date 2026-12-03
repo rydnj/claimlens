@@ -1,0 +1,9 @@
+== integration: tokens around the clock-skew leeway (tests/integration/test_mcp_auth.py)
+PASSED tests/integration/test_mcp_auth.py::test_a_bad_token_gets_401[expired_beyond_the_leeway]
+PASSED tests/integration/test_mcp_auth.py::test_a_token_inside_the_clock_skew_leeway_is_accepted
+2 passed, 21 deselected in 1.44s
+exit 0
+
+== unit: the token verifier (tests/unit/test_auth.py)
+42 passed in 0.91s
+exit 0

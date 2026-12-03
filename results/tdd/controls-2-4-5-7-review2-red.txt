@@ -1,0 +1,31 @@
+Controls 2, 4, 5 and 7 and the mart, review 2: the new and changed database tests fail on the database as built before the fixes, with the executor as it was. To show that the build does not clear per-database role settings or stale grants in the audit schema, one harmless instance of each was planted first (an application_name setting for cl_sales in claimlens, and EXECUTE for cl_sales on the trigger function audit.refuse_change, which it cannot call). The test that publishing accepts the audited suppression covers working code and passes.
+
+$ pytest tests/db/test_storage_order.py tests/db/test_roles.py tests/db/test_executor.py::test_session_settings_do_not_reach_the_query tests/db/test_sales_cube.py::test_publishing_again_accepts_the_suppression_the_audit_passed tests/db/test_sales_cube.py::test_publishing_refuses_a_suppression_the_audit_did_not_pass tests/db/test_audit.py::test_the_service_schemas_grant_exactly_what_the_policy_names tests/db/test_mart.py -q --tb=no -rf -p no:cacheprovider
+
+FAILED tests/db/test_storage_order.py::test_no_table_is_stored_in_the_order_of_a_key_or_an_id[patients-t.patient_key_supervisor]
+FAILED tests/db/test_storage_order.py::test_no_table_is_stored_in_the_order_of_a_key_or_an_id[encounters-t.encounter_key_supervisor]
+FAILED tests/db/test_storage_order.py::test_no_table_is_stored_in_the_order_of_a_key_or_an_id[claims-t.claim_key_supervisor]
+FAILED tests/db/test_storage_order.py::test_no_table_is_stored_in_the_order_of_a_key_or_an_id[claim_lines-t.claim_id]
+FAILED tests/db/test_storage_order.py::test_no_table_is_stored_in_the_order_of_a_key_or_an_id[medications-t.patient_id]
+FAILED tests/db/test_roles.py::test_public_can_open_no_database_at_all - Asse...
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_sales-postgres]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_sales-template1]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_supervisor-postgres]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_supervisor-template1]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_analyst-postgres]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_analyst-template1]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_audit_writer-postgres]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_audit_writer-template1]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_policy_reader-postgres]
+FAILED tests/db/test_roles.py::test_login_roles_cannot_connect_to_any_other_database[cl_policy_reader-template1]
+FAILED tests/db/test_roles.py::test_no_login_role_keeps_settings_for_one_database
+FAILED tests/db/test_roles.py::test_user_role_settings[sales] - AssertionErro...
+FAILED tests/db/test_roles.py::test_user_role_settings[supervisor] - Assertio...
+FAILED tests/db/test_roles.py::test_user_role_settings[analyst] - AssertionEr...
+FAILED tests/db/test_executor.py::test_session_settings_do_not_reach_the_query
+FAILED tests/db/test_sales_cube.py::test_publishing_refuses_a_suppression_the_audit_did_not_pass
+FAILED tests/db/test_audit.py::test_the_service_schemas_grant_exactly_what_the_policy_names
+FAILED tests/db/test_mart.py::test_ledger_columns_cannot_be_null[claim_lines]
+FAILED tests/db/test_mart.py::test_ledger_columns_cannot_be_null[claims] - As...
+
+25 failed, 137 passed, 3 skipped in 63.96s (0:01:03)

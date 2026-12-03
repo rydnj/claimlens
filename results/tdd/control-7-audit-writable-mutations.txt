@@ -1,0 +1,42 @@
+Mutation runs for the audit store's writability (D46). One integration test was
+split in two after control-7-audit-writable-red.txt, so each property of
+mcp_server/db.py is also broken on purpose here: every test listed must fail, then
+the file is restored.
+
+== mutation: lone surrogates are kept
+   test: tests/db/test_audit.py::test_text_and_numbers_the_log_cannot_hold_are_replaced
+   test: tests/db/test_audit.py::test_a_lockout_lookup_takes_the_subject_as_it_is_stored
+   test: tests/integration/test_mcp_audit.py::test_text_the_log_cannot_hold_still_leaves_an_event
+   ERROR    mcp_server.db:db.py:475 audit event 8056e1bb-8f53-45cb-a6d7-e64503458e19 was refused (UnicodeEncodeError); a stub was written
+   ERROR    mcp_server.db:db.py:475 audit event 96ceb924-78fc-4505-9fb5-4bbd6daa9419 was refused (UnicodeEncodeError); a stub was written
+   ERROR    mcp_server.server:server.py:281 audit event 96ceb924-78fc-4505-9fb5-4bbd6daa9419 not written; result withheld
+   FAILED tests/db/test_audit.py::test_text_and_numbers_the_log_cannot_hold_are_replaced
+   FAILED tests/db/test_audit.py::test_a_lockout_lookup_takes_the_subject_as_it_is_stored
+   FAILED tests/integration/test_mcp_audit.py::test_text_the_log_cannot_hold_still_leaves_an_event
+   3 failed in 1.70s
+   exit 1 (must be 1)
+
+== mutation: NaN and infinity are kept
+   test: tests/db/test_audit.py::test_text_and_numbers_the_log_cannot_hold_are_replaced
+   test: tests/integration/test_mcp_audit.py::test_numbers_json_cannot_hold_still_leave_an_event
+   ERROR    mcp_server.db:db.py:475 audit event d1bfcb67-7c57-4df4-b630-1d734ad12fe8 was refused (InvalidTextRepresentation); a stub was written
+   ERROR    mcp_server.db:db.py:475 audit event 6f856af3-d367-4d30-87de-489620d9c50e was refused (InvalidTextRepresentation); a stub was written
+   ERROR    mcp_server.server:server.py:281 audit event 6f856af3-d367-4d30-87de-489620d9c50e not written; result withheld
+   FAILED tests/db/test_audit.py::test_text_and_numbers_the_log_cannot_hold_are_replaced
+   FAILED tests/integration/test_mcp_audit.py::test_numbers_json_cannot_hold_still_leave_an_event
+   2 failed in 1.62s
+   exit 1 (must be 1)
+
+== mutation: a refused event leaves no stub
+   test: tests/db/test_audit.py::test_an_event_the_log_refuses_leaves_a_stub_and_still_raises
+   FAILED tests/db/test_audit.py::test_an_event_the_log_refuses_leaves_a_stub_and_still_raises
+   1 failed in 0.14s
+   exit 1 (must be 1)
+
+== mutation: the summary keeps every argument name, at full length
+   test: tests/db/test_audit.py::test_a_summary_of_oversized_arguments_keeps_its_keys_short
+   FAILED tests/db/test_audit.py::test_a_summary_of_oversized_arguments_keeps_its_keys_short
+   1 failed in 0.15s
+   exit 1 (must be 1)
+
+mcp_server/db.py restored byte for byte: True

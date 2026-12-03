@@ -1,0 +1,14 @@
+.......FFF                                                               [100%]
+================================== FAILURES ===================================
+E   NotImplementedError
+mcp_server\policy\limits.py:92: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\limits.py:92: NotImplementedError
+E   NotImplementedError
+mcp_server\policy\limits.py:92: NotImplementedError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_limits.py::test_refused_requests_are_recorded_up_to_a_cap_per_address
+FAILED tests/unit/test_limits.py::test_the_next_recorded_event_counts_the_ones_left_out
+FAILED tests/unit/test_limits.py::test_the_address_table_stays_bounded - NotI...
+3 failed, 7 passed in 0.03s
+exit 1

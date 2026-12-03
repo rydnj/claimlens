@@ -1,0 +1,78 @@
+{
+  "run": "full",
+  "window": {
+    "start": "2016-12-01",
+    "end": "2026-12-01"
+  },
+  "history_before_window": {
+    "encounters_exported": 705217,
+    "encounters_before_window": 241365,
+    "earliest_encounter": "1916-07-11",
+    "before_window_with_record_active_in_window": 84828,
+    "claims_before_window": 443298
+  },
+  "births_in_window": {
+    "patients_born_in_window": 1060,
+    "first_service_on_birth_date": 1060
+  },
+  "deaths_in_window": {
+    "patients_died_in_window": 542,
+    "encounters_after_death": 500,
+    "min_days_after_death": 1,
+    "max_days_after_death": 14,
+    "encounter_types_after_death": "Death Certification"
+  },
+  "ledger": {
+    "claim_lines": 2130495,
+    "unbalanced_lines": 0,
+    "lines_with_outstanding_balance": 0,
+    "charges": 1174976587.03,
+    "payer_paid": 912875211.05,
+    "patient_paid": 262101375.98,
+    "adjustments": 0,
+    "outstanding": 0
+  },
+  "claims_marked_billed": {
+    "claims_marked_billed": 544,
+    "outstanding_contradicts_ledger": 544,
+    "outstanding_exceeds_whole_charge": 535
+  },
+  "claim_kinds": {
+    "encounter_claims": 463851,
+    "medication_claims": 356770,
+    "medications_with_another_payer": 0,
+    "claims_matching_a_member_id": 0
+  },
+  "small_counties": [
+    {
+      "county": "Dukes County",
+      "population": 19186,
+      "patients": 32
+    },
+    {
+      "county": "Nantucket County",
+      "population": 11297,
+      "patients": 23
+    }
+  ],
+  "counties": {
+    "counties_in_state": 14,
+    "counties_under_20000": 2,
+    "patients_in_small_counties": 55
+  },
+  "zip_codes": {
+    "patients_with_placeholder_zip_00000": 2928,
+    "towns_with_placeholder_zip": 209,
+    "patients_with_unknown_zip3": 2928,
+    "patients_with_restricted_zip3": 0
+  },
+  "provider_patient_name_collisions": {
+    "providers_named_exactly_like_a_patient": 7
+  },
+  "claim_line_descriptions": {
+    "codes_described_from_claim_line_notes": 22,
+    "codes_left_undescribed": 0,
+    "lines_left_undescribed": 0,
+    "claim_lines": 2130495
+  }
+}

@@ -1,0 +1,11 @@
+FAILED tests/unit/test_sql_validator.py::test_accepted_queries_come_back_as_one_bounded_select_on_the_roles_schema[analyst:'SELECT gender AS g, count(*) FROM patients g GROUP BY g']
+FAILED tests/unit/test_sql_validator.py::test_accepted_queries_come_back_as_one_bounded_select_on_the_roles_schema[analyst:'SELECT Claim_Key FROM (SELECT claim_key AS Claim_Key FROM cl']
+FAILED tests/unit/test_sql_validator.py::test_accepted_queries_come_back_as_one_bounded_select_on_the_roles_schema[analyst:'SELECT claim_key FROM (SELECT * FROM claims) claim_key']
+FAILED tests/unit/test_sql_validator.py::test_validating_the_executed_sql_again_changes_nothing[analyst:'SELECT gender AS g, count(*) FROM patients g GROUP BY g']
+FAILED tests/unit/test_sql_validator.py::test_validating_the_executed_sql_again_changes_nothing[analyst:'SELECT Claim_Key FROM (SELECT claim_key AS Claim_Key FROM cl']
+FAILED tests/unit/test_sql_validator.py::test_validating_the_executed_sql_again_changes_nothing[analyst:'SELECT claim_key FROM (SELECT * FROM claims) claim_key']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[analyst:'WITH t AS (SELECT claim_key FROM claims) SELECT * FROM t, LA']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[analyst:'SELECT * FROM (patients p JOIN claims c USING (patient_key))']
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[analyst:"SELECT 1 AS c FROM claims c ORDER BY c || 'x'"]
+FAILED tests/unit/test_sql_validator.py::test_rejected_queries_carry_their_reason_code[analyst:'SELECT * FROM claims c, LATERAL abs(c.charges) a']
+10 failed, 300 passed in 10.07s

@@ -1,0 +1,62 @@
+FFFFFFFFFFFFFFF.....                                                     [100%]
+================================== FAILURES ===================================
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: INSERT INTO audit.events (event_id, occurred_at, subject, me...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: SELECT count(*) FROM audit.events
+                                 ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: UPDATE audit.events SET reason = 'changed'
+                   ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+    LINE 1: DELETE FROM audit.events
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.events" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.lock_clears" does not exist
+    LINE 1: SELECT count(*) FROM audit.lock_clears
+                                 ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.lock_clears" does not exist
+E   psycopg.errors.UndefinedTable: relation "audit.lock_clears" does not exist
+    LINE 1: INSERT INTO audit.lock_clears (subject, cleared_at, cleared_...
+                        ^
+.venv\Lib\site-packages\psycopg\connection.py:304: psycopg.errors.UndefinedTable: relation "audit.lock_clears" does not exist
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+E   mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+mcp_server\db.py:439: mcp_server.db.AuditUnavailableError: the audit log could not be written (UndefinedTable)
+=========================== short test summary info ===========================
+FAILED tests/db/test_audit.py::test_the_writer_records_every_field - mcp_serv...
+FAILED tests/db/test_audit.py::test_oversized_arguments_are_stored_as_a_summary
+FAILED tests/db/test_audit.py::test_the_database_stamps_the_time_whatever_the_writer_sends
+FAILED tests/db/test_audit.py::test_the_writer_can_insert_events_and_nothing_else[SELECT count(*) FROM audit.events]
+FAILED tests/db/test_audit.py::test_the_writer_can_insert_events_and_nothing_else[UPDATE audit.events SET reason = 'changed']
+FAILED tests/db/test_audit.py::test_the_writer_can_insert_events_and_nothing_else[DELETE FROM audit.events]
+FAILED tests/db/test_audit.py::test_the_writer_can_insert_events_and_nothing_else[TRUNCATE audit.events]
+FAILED tests/db/test_audit.py::test_the_writer_can_insert_events_and_nothing_else[SELECT count(*) FROM audit.lock_clears]
+FAILED tests/db/test_audit.py::test_the_writer_can_insert_events_and_nothing_else[INSERT INTO audit.lock_clears (subject, cleared_at, cleared_by) VALUES ('x', now(), 'x')]
+FAILED tests/db/test_audit.py::test_no_one_can_change_or_remove_an_event[UPDATE audit.events SET reason = 'changed' WHERE event_id = %(id)s-owner]
+FAILED tests/db/test_audit.py::test_no_one_can_change_or_remove_an_event[UPDATE audit.events SET reason = 'changed' WHERE event_id = %(id)s-superuser]
+FAILED tests/db/test_audit.py::test_no_one_can_change_or_remove_an_event[DELETE FROM audit.events WHERE event_id = %(id)s-owner]
+FAILED tests/db/test_audit.py::test_no_one_can_change_or_remove_an_event[DELETE FROM audit.events WHERE event_id = %(id)s-superuser]
+FAILED tests/db/test_audit.py::test_no_one_can_change_or_remove_an_event[TRUNCATE audit.events-owner]
+FAILED tests/db/test_audit.py::test_no_one_can_change_or_remove_an_event[TRUNCATE audit.events-superuser]
+15 failed, 5 passed in 1.58s
+exit 1

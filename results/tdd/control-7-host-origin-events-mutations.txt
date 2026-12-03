@@ -1,0 +1,19 @@
+Mutation runs for the audit events of refused Host and Origin headers (POLICY.md
+sections 9 and 10). The test that each refusal leaves an HTTP-layer event was added
+after the behaviour existed, and passed at once; so HttpAudit in mcp_server/server.py
+is broken on purpose here, one way at a time: every test listed must fail, then the
+file is restored.
+
+== mutation: a refused Host header is not recorded
+   test: tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused_and_recorded[Host-evil.example-421]
+   FAILED tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused_and_recorded[Host-evil.example-421]
+   1 failed in 1.67s
+   exit 1 (must be 1)
+
+== mutation: every 403 is recorded as a missing scope
+   test: tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused_and_recorded[Origin-https://evil.example-403]
+   FAILED tests/integration/test_mcp_auth.py::test_foreign_host_and_origin_headers_are_refused_and_recorded[Origin-https://evil.example-403]
+   1 failed in 1.59s
+   exit 1 (must be 1)
+
+mcp_server/server.py restored byte for byte: True

@@ -1,0 +1,11 @@
+Control 1 and the local tooling, review 2: the new tests fail before the fixes. scripts/private_files.py and the init_env changes do not exist yet, so those modules fail to import; the dev issuer's folder and files are not yet the owner's alone; the hook's time limits add up to more than Claude Code gives it. POSIX-only tests are skipped on this Windows machine. The identifier-pattern and hook order tests cover code that already works and pass.
+
+$ pytest tests/unit/test_private_files.py tests/unit/test_dev_token.py tests/unit/test_init_env.py tests/unit/test_auth.py tests/unit/test_role_columns.py tests/unit/test_post_edit_hook.py -q --tb=short -rfE -p no:cacheprovider --continue-on-collection-errors
+
+FAILED tests/unit/test_dev_token.py::test_the_issuer_folder_and_key_are_the_owners_alone_on_windows
+FAILED tests/unit/test_dev_token.py::test_replacing_the_key_keeps_it_private
+FAILED tests/unit/test_post_edit_hook.py::test_the_checks_end_before_claude_code_stops_the_hook
+ERROR tests/unit/test_private_files.py
+ERROR tests/unit/test_init_env.py
+
+3 failed, 101 passed, 4 skipped, 2 errors in 1.88s

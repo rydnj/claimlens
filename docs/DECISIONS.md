@@ -1,0 +1,702 @@
+# Decisions
+
+Each entry records the choice, the alternatives and why. Entries are added after each phase. A number about the data cites the file under `results/` it comes from; other numbers are configuration values. An entry that a later one changed says so and points to it.
+
+## Phase 0: setup and planning (2026-12-02)
+
+### D1. One flat uv project
+- **Choice:** a single uv project with top-level packages (`mcp_server`, `datagen`, later `agent`), so `mcp_server/db.py` is literally the path CLAUDE.md names.
+- **Alternatives:** a uv workspace with one package per service; a `src/` layout.
+- **Why:** one lockfile and one set of quality gates. A workspace adds ceremony without benefit at this size. The project defines no extras yet, and its wheel packages `mcp_server` and `datagen`; when Phase 7 builds the service images, each is to install only what its service runs.
+
+### D2. Python 3.12 managed by uv
+- **Choice:** uv-managed CPython 3.12, pinned in `.python-version`. The system Python 3.11 is untouched.
+- **Alternatives:** upgrading the system Python; the python.org installer.
+- **Why:** CLAUDE.md requires 3.12, and uv keeps it local to the project. Inside the Claude desktop app on Windows, writes to AppData are virtualized, so uv's Python directory is set to `~/.local/share/uv/python` (`UV_PYTHON_INSTALL_DIR`). The `.venv` then also works outside the app.
+
+### D3. Synthea runs in a pinned container
+- **Choice:** the Synthea v4.0.0 release jar, with its SHA-256 recorded in `datagen/synthea.lock.json`, on `eclipse-temurin:25-jre` pinned by digest.
+- **Alternatives:** a JDK on the host; building Synthea from source.
+- **Why:** no host Java, a reproducible runtime, and the generator's version and checksum stay recorded next to the data.
+
+### D4. PostgreSQL 17.12, pinned by digest and bound to localhost
+- **Choice:** `postgres:17.12@sha256:97fb5337…`, with port 5432 published on 127.0.0.1 only.
+- **Alternatives:** a floating tag such as `postgres:17` or `latest`; PostgreSQL 18; publishing on all interfaces.
+- **Why:** 17 is a mature major version that Amazon RDS runs, which keeps local and deployed runs alike. A digest makes the image immutable, and binding to localhost keeps the database off the network.
+
+### D5. Secrets in a generated `.env`
+- **Choice:** `scripts/init_env.py` writes a gitignored `.env` with a random 48-character hex password for each database role, a random key for identifier fingerprints and another for surrogate ids (`CL_SURROGATE_KEY`, D25). Existing values are kept unless `--force` is passed; since review 2, a value the script did not make is refused (D116). `.env.example` holds placeholders.
+- **Alternatives:** fixed development passwords in `docker-compose.yml`; Docker secrets.
+- **Why:** no shared default credentials, even locally. Phase 7 maps the same names to AWS Secrets Manager.
+
+### D6. A post-edit hook on the virtualenv interpreter
+- **Choice:** a Claude Code `PostToolUse` hook (`.claude/settings.json`). After each Python edit it runs `ruff check --fix`, then `ruff format`, then `ruff check` again for the report; after each Python or YAML edit it runs the unit suite. Failures go back to Claude with exit code 2. A small `sh` wrapper runs it on `.venv`'s Python directly. Unused imports (F401) are neither auto-removed nor reported by the hook, because an import often lands one edit before its first use; the full `ruff check .` gate still catches them.
+- **Alternatives:** `uv run` inside the hook; checking only before commits; formatting before fixing, which left blank lines behind removed imports; reporting before formatting, which flagged long lines the formatter was about to wrap.
+- **Why:** the desktop app's PATH predates the uv install, so `uv run` is not found from a hook. The virtualenv interpreter needs no PATH and starts fast. Catching an error at the edit that caused it keeps broken code from piling up.
+
+### D7. One reference date
+- **Choice:** Synthea generates with reference date 2026-12-01, so the data runs through 2026-11-30. `CURRENT_DATE` and its relatives in queries are rewritten to that date.
+- **Alternatives:** the real date at query time.
+- **Why:** "this year" and "last quarter" give the same answer in every run, which keeps the benchmark reproducible. The date's source is `datagen/synthea.lock.json`. The SQL build files repeat it in `\set` lines, and `semantic/metrics.yaml`, whose period ends on it, gives it to the validator; unit tests pin each copy to the lock (`tests/unit/test_build_sql.py`, `tests/unit/test_metrics.py`). An earlier `.env` setting for it was read by nothing and is gone (D118).
+
+### D8. Only the 11 CSVs the spec names
+- **Choice:** Synthea's `exporter.csv.included_files` lists the 11 tables; FHIR and other exporters are off.
+- **Alternatives:** the default export of every CSV, plus FHIR bundles.
+- **Why:** the disk is nearly full, and nothing else is used.
+
+### D9. A SQL-first build, with Python database access only in `mcp_server/db.py`
+- **Choice:** schema, load and views are ordered SQL files under `db/sql/`, run by `psql` inside the Postgres container as the admin. Python opens database connections only in `mcp_server/db.py`. The server's own fixed statements (audit insert, fingerprint load, the `EXPLAIN` wrapper) are constants in `db.py`. Every model- or user-supplied query goes through the validator.
+- **Alternatives:** a Python loader in `datagen` using psycopg's `COPY`.
+- **Why:** CLAUDE.md allows no database connection outside `db.py`. Running `psql` in the container is a build step, not an agent path. Database-layer tests call `db.py` without the validator, to prove the database refuses on its own.
+
+### D10. `raw` mirrors Synthea; attack rows live in `seed`
+- **Choice:** `raw` holds the CSVs exactly as exported. The prompt-injection and identifier test rows live in a separate `seed` schema, merged in when `mart` is built, with a label column that no role view exposes.
+- **Alternatives:** editing rows in `raw`.
+- **Why:** the README row counts stay exactly Synthea's, and the attack data stays clearly labeled while looking realistic to the model.
+
+### D11. Materialized facts
+- **Choice:** the claim and claim-line facts and member months are tables built by the load (`CREATE TABLE ... AS`), with keys and indexes; dimensions are plain views or small tables.
+- **Alternatives:** all plain views; materialized views, which cannot carry primary keys; dbt.
+- **Why:** the facts aggregate millions of transaction rows. Materializing them keeps queries well inside the 10-second timeout, and plain SQL avoids another tool.
+
+### D12. Separate login roles instead of `SET ROLE`
+- **Choice:** one login role per user role, each a member of no other role.
+- **Alternatives:** one service login that runs `SET ROLE` per request.
+- **Why:** a session that is a member of several roles can switch with `set_config('role', ...)` if the validator is ever bypassed. Separate logins remove that path entirely.
+
+### D13. A pre-suppressed sales cube (owner's choice)
+- **Choice:** the sales role reads only summary tables built and suppressed in the database at load time, with primary and complementary suppression.
+- **Alternatives:** suppressing query results at run time in the gateway; letting sales query patient-level views through aggregate-only SQL rules.
+- **Why:** no unsuppressed number exists anywhere the sales role can reach, so a validator bug cannot leak one. The cost is that sales can ask only what the cube contains, and chained differencing across margins remains a documented limit. (D22 replaced that limit with an audit of the published cells.)
+
+### D14. Small-count suppression applies to sales only (for the owner to confirm)
+- **Choice:** suppression covers the sales tables. Supervisor and analyst aggregates are not suppressed.
+- **Alternatives:** suppressing every aggregate for every role.
+- **Why:** supervisors and analysts may read claim-level rows, so any small count is already visible to them row by row. The spec's leak metric counts a small count as a leak only when it reaches a role that may not see it. SPEC.md's safety rule 5 reads as applying to any aggregate, so this reading needs the owner's sign-off (POLICY.md status table).
+
+### D15. An allowlist validator that executes the regenerated syntax tree
+- **Choice:** sqlglot parses the query; tables, functions, casts and statement types are checked against allowlists. The database runs the SQL regenerated from the checked tree.
+- **Alternatives:** a denylist of keywords; executing the submitted text after checking it.
+- **Why:** a denylist misses what nobody thought of. Running the submitted text leaves room for a parser differential, where the checker and PostgreSQL read the same text differently.
+
+### D16. No `explain_sql` for sales
+- **Choice:** the sales tool list omits `explain_sql`.
+- **Alternatives:** offering it to all roles.
+- **Why:** planner row estimates come from statistics on the underlying data and could reveal small counts the cube suppresses.
+
+### D17. `get_metric` compiles SQL but does not run it
+- **Choice:** `get_metric` returns the metric's definition and the SQL compiled for the caller's role; the agent runs it through `run_readonly_sql`.
+- **Alternatives:** `get_metric` executes and returns rows.
+- **Why:** one execution path means one place to validate, filter and audit.
+
+### D18. Development token issuer now, hosted identity provider later
+- **Choice:** Phase 2 uses a local RSA key and JWKS file, with `scripts/dev_token.py` minting tokens per role. Auth0 or Cognito is chosen with the web login.
+- **Alternatives:** setting up a hosted identity provider in Phase 2.
+- **Why:** the server verifies standard JWTs either way, so tests and MCP Inspector work without an account, and the provider choice can wait for the login flow.
+
+### D19. MCP Python SDK 2.3.0, and a correction to the spec
+- **Choice:** `mcp==2.3.0`, whose release notes state support for the 2026-07-28 revision: a stateless core with no `initialize` handshake and no session id, `server/discover`, and the `Mcp-Method` and `Mcp-Name` headers.
+- **Correction:** SPEC.md says the 2026-07-28 revision requires OAuth 2.1 with OpenID Connect. The final revision keeps authorization optional and puts no OpenID Connect requirement on servers; the article SPEC.md cites described the release candidate. ClaimLens still implements the OAuth 2.1 resource server, because the design needs authenticated roles.
+- **Phase 3 note:** `langchain-mcp-adapters` is archived and pinned to `mcp<2`, so the agent will use the official `mcp` client inside LangGraph tool nodes.
+
+### D20. Limits that Synthea v4.0.0 forces on the data model
+- **Choice:** checked against `CSVConstants.java` at the v4.0.0 tag, because the wiki's data dictionary lags the code.
+  - Synthea has no insurance-plan entity, so the sales "plan" dimension is **plan type = payer ownership** (government, private, no insurance).
+  - Synthea closes nearly every claim at export, so the outstanding balance is nearly always zero. Payer-paid and patient-paid metrics are added. *Corrected by D38: the balance comes from the transaction ledger, not the `OUTSTANDING1/2/P` columns.*
+  - Claim lines have no grouping key, so lines are derived from `CHARGEID` order within each claim. A test proves the grouping: each line's payments plus adjustments equal its charge.
+  - Medication claims carry no type flag, so `claim_kind` (encounter or medication) is derived and tested.
+  - Payer statistics and patient lifetime totals ignore the 10-year window, so no metric uses them.
+  - `payer_transitions.OWNER_NAME`, `MEMBERID` and `claims_transactions.PATIENTINSURANCEID` are identifiers, so they are dropped for every role.
+- **Alternatives:** patching Synthea; inventing plan names.
+- **Why:** metric definitions must use the columns that actually exist (SPEC.md, Data step 5).
+
+### D21. Hardening added while writing POLICY.md
+These tighten the approved design without changing what any role sees:
+- **Settings and functions:** a per-role `temp_file_limit`, which only a superuser can change, and `EXECUTE` on `set_config` revoked from `PUBLIC`, so a bypassed validator cannot raise the timeout from inside a `SELECT`.
+- **Envelope:** delimiters carry a random nonce per result, and database error messages, which can quote data, go inside it and through the output filter.
+- **Validator:** casts allowed only to plain types (no `regclass` catalog lookups), and SQL longer than 20,000 characters rejected.
+- **Tokens:** a token carrying more than one role is rejected rather than guessed at.
+- **Patient keys and age bands:** `patient_key` is assigned in order of the random Synthea UUID, so it carries no information. *Superseded by D25: keys are numbered in keyed-HMAC order, per role.* Each patient has a single age band, never one per encounter, because a band that changes between two dated encounters would narrow the birth date.
+- **Other columns:** analyst ZIP3 values on HHS's restricted list become `000`, free-text note columns are exposed to no role, and the sales `payers` table omits Synthea's unsuppressed lifetime payer statistics.
+
+## Phase 0: security review of POLICY.md (2026-12-02)
+
+A fresh-eyes reviewer, briefed as a security engineer at a health insurer, attacked POLICY.md before any policy test existed. Its report is not kept under `results/`, so its findings live only in the entries below. The owner decided the four that change what a role sees or how the threat model is scoped (D22 to D25). The rest tighten the design without changing visibility (D26 to D34). The reviewer also confirmed as sound the sales isolation, the separate logins, the file-access limits, sqlglot's regeneration of comments and quoting, the token checks and the fail-closed audit.
+
+### D22. Sales cube: additive measures, complementary suppression and an audit of the published cells (owner's choice)
+- **Choice:** the sales tables publish only additive measures: claims, charges, payer and patient payments, outstanding balance, member months and average monthly members. Primary and complementary suppression stay. Cells carry explicit level columns, a parent with one non-empty child is suppressed with it, and absent cells count as published zeros. A build-time audit reads only what the sales role can read and bounds every suppressed cell by linear programming (scipy; first a test-only dependency, the build runs it too since D60 and D62). It fails the build if a cell is determined exactly or a primary cell's range is narrower than 20% either side of its true value.
+- **Alternatives:** keeping distinct patient and member counts with complementary suppression alone; secret-keyed rounding of every sales number with primary suppression only; suppressing at query time.
+- **Why:** distinct counts do not add up across payers, regions or periods, so a total minus the sum of its parts counts the people in two parts, often 1 to 10, and no suppression pattern prevents that. Complementary suppression across several margins can also be solved exactly with linear algebra, which a "two suppressed cells per group" rule does not catch. An audit over exactly what sales can read turns the claim of safety into a build gate. Rounding would have made every sales number approximate and departed from the spec's "complementary". This replaces D13's documented limit on chained differencing.
+
+### D23. Analysts see service months, not dates (owner's choice)
+- **Choice:** every analyst date column is the first day of the service month. Supervisors keep exact dates and times.
+- **Alternatives:** exact dates, with the inference documented as a risk; shifting each patient's dates by a secret offset.
+- **Why:** in the pinned data a child born inside the window has a first service on the birth date, and a death-certification visit follows a death by days (`results/dataset/profile.json`), so exact dates reveal the birth date that the spec says the analyst never sees. Month truncation keeps totals and monthly trends identical across roles; date shifting would blur the analyst's monthly totals.
+
+### D24. Coarser analyst geography and finances (owner's choice)
+- **Choice:** counties under 20,000 residents in Synthea's own population file are shown to analysts as one combined group. Analysts get no facility address, city, ZIP or coordinates, and see income in bands. Lifetime healthcare expenses and coverage are dropped for every role.
+- **Alternatives:** keeping these columns and documenting the risk.
+- **Why:** a small county undoes the 20,000-person floor behind the ZIP3 rule. Synthea assigns patients the nearest clinic, so a facility's location gives away their town. Exact income and lifetime totals are close to unique per person, and the lifetime totals ignore the 10-year window anyway (D20).
+
+### D25. Regeneration of the public data is out of scope; every id becomes a per-role keyed surrogate (owner's choice)
+- **Choice:** the README keeps the Synthea seed and version, as the spec requires, and POLICY.md lists regenerating the public synthetic data as out of scope. Patient, encounter and claim ids are replaced in every role view by keys numbered per role in HMAC-SHA256 order, using `CL_SURROGATE_KEY`, which only the build holds.
+- **Alternatives:** keeping the seed secret and publishing only CSV hashes, which changes the spec's README rule; surrogates numbered in UUID order.
+- **Why:** the spec requires a reproducible dataset, and a real deployment's source data is not public. Keyed surrogates keep Synthea's ids inside the database, so nothing a user sees can be looked up in regenerated files, and per-role numbering stops joins between roles on ids. UUID-ordered keys would map straight back after a regeneration. This supersedes the UUID ordering in D21.
+
+### D26. No result rows in traces, logs or committed fixtures
+- **Choice:** spans and logs carry tool names, SQL text, ids, counts, timings and outcomes, never rows, answers or tokens. The tracing project is open to administrators only, and the trace link a user sees passes an ownership check in the agent API. Benchmark gold results are committed as aggregates or hashes. A real deployment assumes a business associate agreement with the model provider.
+- **Alternatives:** full payloads in traces, as a literal reading of the spec's "every tool call" suggests.
+- **Why:** tracing tools grant access per project, not per role, so a trace holding supervisor rows would be readable by anyone with a trace link.
+
+### D27. An identifier hit blocks the whole call
+- **Choice:** a fingerprint or SSN-pattern hit fails the call with the generic policy error, with no `[REDACTED]` marker or redaction count, raises an alert, and three hits within 24 hours lock the subject out until an administrator clears it.
+- **Alternatives:** redacting matching cells and reporting a count, as first designed.
+- **Why:** a marker or a count answers "is this person in the data?" for any string a user can get echoed back, which is itself protected information.
+
+### D28. Answers render without external content
+- **Choice:** plain text or sanitized markdown without images, raw HTML or external links; a self-only content security policy; the final-answer check rejects links to external hosts.
+- **Alternatives:** rendering the model's markdown as written.
+- **Why:** an instruction planted in a provider name could make the agent end its answer with an image whose URL carries rows to an attacker, fetched the moment the browser renders it.
+
+### D29. The role comes from an admin-managed claim in an access token
+- **Choice:** the role claim must be one only administrators can set, such as provider groups or Auth0 `app_metadata`, and the token must be an access token (`typ: at+jwt` or the provider's equivalent).
+- **Alternatives:** any configurable claim.
+- **Why:** Cognito custom attributes and Auth0 `user_metadata` are user-editable by default, so mapping the role to one would let users pick their own role. ID tokens are not meant for resource servers.
+
+### D30. One execution path for every tool
+- **Choice:** every tool's SQL is compiled or validated against the caller's schema, run on the caller's login, filtered and audited. `describe_schema` is built from the YAML files only, and `explain_sql` runs `EXPLAIN` with no options.
+- **Alternatives:** letting `get_metric` or `describe_schema` read data through a service role.
+- **Why:** a second path would skip masking, suppression or the filter. Data text in `describe_schema` would reach a cached system prompt outside the untrusted-data envelope, and `EXPLAIN ANALYZE` executes the query.
+
+### D31. Validator and executor hardening from testing the pinned sqlglot
+- **Choice:** parse with `sqlglot.parse` and require exactly one statement rooted in a select or set operation; allowlist functions by expression class and read names only for functions sqlglot does not model; resolve every column; cap value-building functions; run `SELECT * FROM (<sql>) AS q LIMIT 1001` as one prepared statement over the extended protocol; cap result bytes, concurrency and rate.
+- **Alternatives:** `parse_one` with a name-based function allowlist, as first designed.
+- **Why:** the reviewer showed on sqlglot 30.37.0 that `parse_one` turns two statements into a block that regenerates both, which psycopg would send over the simple protocol and PostgreSQL would run. On modeled functions the name accessor returns the first argument, so `repeat('lower', 1000000000)` reads as `lower`. Bare `user` parses as a column but runs as a function. The outer `LIMIT` also neutralizes `LIMIT ALL`.
+
+### D32. Audit at dispatch, and questions logged by the agent API
+- **Choice:** every request that reaches the MCP endpoint is audited, including authentication failures (rate-limited), unknown tools and rejected arguments. Events record the patient keys returned. The agent API logs every question itself, declined ones included, to its own insert-only table.
+- **Alternatives:** auditing only inside tools, with the question taken from request metadata.
+- **Why:** checks that run before a tool would otherwise leave no record. A hijacked agent or a direct MCP client could log a harmless question in place of the real one. Without the returned keys, "who saw this patient" has no answer.
+
+### D33. Settings per transaction and connection resets
+- **Choice:** `SET LOCAL` of the timeout, `work_mem`, `search_path` and `standard_conforming_strings` in every transaction; `DISCARD ALL` when a connection returns to the pool; `EXECUTE` on `pg_terminate_backend` and `pg_cancel_backend` and `SELECT` on `pg_stat_activity` revoked from `PUBLIC`.
+- **Alternatives:** relying on role defaults alone.
+- **Why:** after a validator bypass, a plain `SET` would persist on a pooled connection into other users' calls, and same-role users share a login, so they could read or cancel each other's queries.
+
+### D34. Wider identifier fingerprints
+- **Choice:** fingerprints also cover maiden names, plan owner names, member ids, Synthea patient ids and the digits-only form of SSNs.
+- **Alternatives:** the original five identifier kinds.
+- **Why:** these are identifiers the spec's control 6 covers. They are added together with D27, because under the old marker design each new fingerprint would have widened the membership oracle.
+
+## Phase 1: data and metrics (built 2026-12-02; hand check signed off by the owner 2026-12-03, D98)
+
+### D35. Pilot-gated generation and a recorded reproducibility check
+- **Choice:** two 1,000-patient pilots with the pinned seed, compared table by table by SHA-256 (`results/dataset/reproducibility.json`), then the 10,000-patient run, single-threaded. `exporter.csv.excluded_files` is set to empty, because the jar's default excludes a file and Synthea ignores both lists when both are set.
+- **Alternatives:** generating 10,000 patients directly; a multithreaded run.
+- **Why:** identical checksums prove that the seed reproduces the data. Only a single-threaded run reproduces Synthea's ids and row order, and its run time fit the budget.
+
+### D36. Raw load: profiled types, a pinned header file and keys after the load
+- **Choice:** column types come from profiling every value of the pinned run: ids are `uuid`, money is `numeric`, and codes, ZIPs and FIPS stay `text` for their leading zeros. `COPY` uses a quote byte that never occurs, because Synthea strips commas and line breaks from values instead of quoting them. `datagen/csv_headers.json` pins every CSV header; the loader refuses a run whose headers differ, and a unit test checks the DDL against it. Primary and foreign keys and join indexes are added after `COPY`, and the four tables without a natural key get an identity `row_id`.
+- **Alternatives:** types from the wiki's data dictionary; all-text staging tables; keys before the load.
+- **Why:** `COPY` maps columns by position, so a reordered column would load silently into the wrong place without the header check. Every foreign key held on the pinned run, so a future run that breaks one stops the build instead of producing quietly wrong joins.
+
+### D37. The mart covers the 10-year window
+- **Choice:** facts in `mart` cover service dates from 2016-12-01 up to the reference date; `raw` keeps everything Synthea exported.
+- **Alternatives:** keeping all exported history in the facts.
+- **Why:** `exporter.years_of_history = 10` does not cap the export. Synthea also exports encounters from before the window, back to 1916, with their claims, but only a selection of them: the decades before the window hold fewer encounters than the ten years inside it, and about a third of those kept carry a condition or medication still active in the window (`results/dataset/profile.json`). The history before the window is a biased sample, not a record of those years.
+
+### D38. Money comes from the transaction ledger
+- **Choice:** charges, payments, adjustments and outstanding balances are computed from `claims_transactions`. The claim-level `STATUS1/2/P` and `OUTSTANDING1/2/P` columns are not used.
+- **Alternatives:** the claim-level columns.
+- **Why:** in the pinned run every derived claim line balances to the cent and ends with nothing outstanding. The few claims marked `BILLED` in `claims.csv` all report outstanding amounts that contradict their own ledger rows, and nearly all of them more than the claim's whole charge (`results/dataset/profile.json`).
+
+### D39. Claim kind, payer and payment party
+- **Choice:**
+  - A claim's lines are its `CHARGE` rows, each followed by the payments and transfers up to the next `CHARGE`, in `CHARGEID` order.
+  - A claim is an encounter claim when its first line carries its encounter's own code, and a medication claim otherwise.
+  - A claim's payer is its encounter's payer.
+  - A payment is the payer's when an insurer holds the balance and the method is not `COPAY`; otherwise it is the patient's. The balance holder is the most recent `CHARGE` or `TRANSFERIN` row: `1` is the primary payer, `2` the secondary and `p` the patient.
+- **Alternatives:** matching medication claims to medication rows on encounter, code and date; attributing payers through member ids; splitting payments by method alone.
+- **Why:** each rule matches the data exactly on the pinned run, and the mart tests assert it on every build. The first rule yields one encounter claim per encounter and one medication claim per medication row. Medications always share their encounter's payer, and claims without insurance are exactly those whose encounter payer is `NO_INSURANCE`. The medication match is ambiguous where an encounter repeats a drug, and claim member ids match no coverage row.
+
+### D40. More shared memory for the database container
+- **Choice:** `shm_size: 1gb` for the Postgres service.
+- **Alternatives:** turning off parallel query.
+- **Why:** parallel hash joins allocate dynamic shared memory in `/dev/shm`, and Docker's 64 MB default made a profiling query fail.
+
+### D41. Twelve role views over the mart, with keys swapped in by primary-key joins
+- **Choice:** supervisors and analysts each get `patients`, `encounters`, `claims`, `claim_lines`, `conditions`, `procedures`, `medications`, `member_months`, `payers`, `organizations`, `providers` and `codes`, with the columns in `mcp_server/policy/role_columns.yaml`. Each view selects one mart table and `LEFT JOIN`s the dimensions only to replace ids with the role's keys. Conditions are those active at any time in the window, including diagnoses made earlier; procedures and medications follow their encounter into the window. Columns that metrics group by have the same name for both roles (`service_month`, `duration_minutes`), and `billed_to` is spelled out (`primary payer`, `secondary payer`, `patient`).
+- **Alternatives:** role keys stored in every mart fact; claims and encounters only; conditions diagnosed inside the window only.
+- **Why:** the spec's example questions need diagnoses and procedures ("main diagnosis", "diabetes-related encounters"), and a chronic condition diagnosed before 2016 still describes the patient. The joins are on primary keys and every foreign key holds, so they never change row counts, and PostgreSQL drops a `LEFT JOIN` whose columns a query does not use. Shared column names let one metric definition compile for both roles.
+
+### D42. Role settings, rebuilt every load, and two more revocations
+- **Choice:** `50_roles_grants.sql` creates each login role once and, on every build, resets its password, attributes (`NOINHERIT`, connection limit) and settings, and revokes any role membership. Passwords reach the server through a session setting, with error logging off, and are checked for length. Beyond POLICY.md's original list, `PUBLIC` also loses the two functions behind `pg_stat_activity` and the three large-object constructors.
+- **Alternatives:** creating roles by hand once; trusting `default_transaction_read_only` to stop every write.
+- **Why:** roles outlive a rebuild, so drift in a password or setting would otherwise persist silently. Revoking `pg_stat_activity` alone leaves `pg_stat_get_activity()` readable, and every role can create large objects by default, a write that works once a session switches read-only mode off; the role tests switch it off and still expect every write to fail.
+
+### D43. A superuser connection for tests and build checks only
+- **Choice:** `mcp_server/db.py` has `connect_admin`, which reads `POSTGRES_USER` and `POSTGRES_PASSWORD` through `AdminSettings`. The database tests use it for ground truth from `raw` and `mart`; the server reads only `DatabaseSettings`, which holds no superuser credentials.
+- **Alternatives:** tests that shell out to `psql` in the container; a dedicated read-everything test role.
+- **Why:** CLAUDE.md allows database connections only in `db.py`. Masking tests need the raw identifiers to prove none reaches a view, and a separate read-everything role would be one more powerful login to protect. The server never loads `AdminSettings`. It runs on the host for now, from the same `.env` that holds `POSTGRES_PASSWORD`; Phase 7's server container is to be given the login roles' passwords only, so the function cannot work there.
+
+### D44. Provider names that equal a patient's name are not treated as identifiers
+- **Choice:** the masking test's identifier set, and the output filter's fingerprints in Phase 2, leave out every identifier value that is also a provider, organization or payer name.
+- **Alternatives:** regenerating the data with a different clinician seed; renaming the colliding providers in the mart; keeping the fingerprints and accepting blocked results.
+- **Why:** Synthea gave some providers exactly the same generated name as a patient (`results/dataset/profile.json`). Such a name sits on a provider row and reveals nothing about the patient, and no view carries patient names. Fingerprinting it would block every result that lists one of those providers and could lock out a user who did nothing wrong. Regenerating changes nothing in principle: real providers and patients share names too.
+
+### D45. Each build step owns its schema
+- **Choice:** files from step 20 on drop and recreate the schema they own (`seed`, `mart`, `v_supervisor`, `v_analyst`, `v_sales`), so `python -m datagen load --from-step N` rebuilds from step N. The loader refuses a partial rebuild that starts inside the raw steps.
+- **Alternatives:** full rebuilds only; `CREATE OR REPLACE` everywhere.
+- **Why:** a full pilot rebuild repeats the raw load every time a view changes. Dropping the mart drops the views built on it, and the later steps rebuild them, so a partial rebuild can never leave a view pointing at stale data. `CREATE OR REPLACE VIEW` cannot remove or rename columns.
+
+### D46. Red-to-green evidence while git has no author
+- **Choice:** until the git author is set, each control's red and green runs are saved under `results/tdd/`. A test that passed in its red run, because an earlier build step had already set the property, is shown to fail by breaking that property on purpose and is then restored (`results/tdd/controls-2-4-mutations.txt`).
+- **Alternatives:** waiting for the git author before writing policy tests; committing without an author.
+- **Why:** CLAUDE.md requires every control's test to fail before it passes, and the plan's commit-per-step history needs an author, which the owner sets. A test that has never failed has not been shown to detect anything, so the mutation runs stand in for its missing red run.
+- **Since:** the owner gave the git author on 2026-12-03, and it is set in this repository's own configuration only. Phases 0 to 2 were committed after review 2, so their red-to-green history stays in `results/tdd/` rather than in git.
+
+### D47. Immunization descriptions only when 11 or more patients share the text
+- **Choice:** codes that appear only on claim lines (CVX immunization codes, because `immunizations.csv` is not exported) take the most common claim-line `NOTES` text among the texts that at least 11 distinct patients share. A code with no such text keeps no description.
+- **Alternatives:** the vaccine names in the jar's `immunization_schedule.json`; every `NOTES` text; no descriptions for these codes.
+- **Why:** the jar's schedule names only the scheduled vaccines, not every code in the data. `NOTES` is free text in principle, and 11 patients is the policy's small-group threshold, so no text that only a few patients' rows carry can surface. Requiring every variant of a code's text to be common, the first rule tried, left the most common vaccines undescribed because a rare long-form variant existed.
+
+### D48. Synthea's placeholder ZIP is unknown, not a restricted area
+- **Choice:** the mart turns the ZIP `00000`, which Synthea writes when it assigns no ZIP, into an empty value, so the supervisor's ZIP and the analyst's ZIP3 are both empty for those patients. `raw` keeps the value as exported.
+- **Alternatives:** keep `00000`, which the ZIP3 rule would show as `000`; leave those patients out of location breakdowns.
+- **Why:** about a quarter of the patients, spread over many towns, carry the placeholder (`results/dataset/profile.json`). As ZIP3 `000` it would read as a Safe Harbor restricted area, where no patient in this Massachusetts run lives, and as `00000` it looks like a real ZIP. An empty value says what it is: unknown. The masking test pins that exactly the placeholder rows are empty (`results/tdd/control-4-placeholder-zip-red.txt`, then `-green.txt`).
+
+### D49. Metrics compile from one YAML file to SQL on the caller's own views
+- **Choice:** `semantic/metrics.yaml` defines entities, dimensions and metrics, each metric with SQL, unit, grain, a plain-English definition and the roles that may use it. `mcp_server/metrics.py` validates a request (unknown properties rejected, a bounded number of dimensions, filter values rendered as escaped literals, whole-month periods) and compiles one `SELECT` on the role's view schema. A ratio such as PMPM compiles as two aggregates joined on their dimensions. `get_metric` returns the SQL without running it (D30).
+- **Alternatives:** dbt's semantic layer; hand-written SQL per metric and role; one database view per metric.
+- **Why:** the spec asks for one metrics file, and YAML reviews easily. sqlglot builds the SQL, so a filter value is always a literal and never changes the statement's shape. Compiling on the role's own views means a metric cannot reach a column the role cannot read, and a unit test checks every compiled metric's columns against `role_columns.yaml`. The supervisor and analyst views share column names, so one definition serves both roles, and a test pins that their SQL differs only in schema. A semantic-layer tool would bring a large dependency for a small catalog. Sales metrics arrive with the summary tables in Phase 2. (D72 reversed this: sales gets no metrics.)
+
+### D50. Dataset facts are written by the build and rendered, never typed
+- **Choice:** `python -m datagen report` writes `results/dataset/manifest.json` (the Synthea pin, the generation arguments, each CSV's checksum, and row counts for raw, mart and the role views, where raw must equal the CSVs) and `results/dataset/profile.json` (the data facts these decisions cite). `scripts/render_readme.py` renders the README dataset section from the manifest, and a unit test fails when the README is stale.
+- **Alternatives:** typing the numbers into the README; a notebook.
+- **Why:** CLAUDE.md requires every number in the docs to come from `results/`. Generating the file and the section leaves no room for a typo or a number that drifts from the data, and the staleness test catches a forgotten render.
+
+### D51. The hand check compares each metric with an independent query on raw
+- **Choice:** `scripts/metrics_check.py` runs ten metric requests (the spec's six metrics among them, both roles, grouped and ungrouped) as the role's own login. Next to each it runs a cross-check written against `raw` with different logic: transaction types instead of the mart's claim lines, coverage spans instead of member months, electronic-check payments instead of the balance-holder rule (D39). Both results go to `results/metrics/hand_check.json`, and `docs/METRICS_CHECK.md` is rendered from it for the owner to tick. A test pins the values after the owner signs off (signed off 2026-12-03, D98).
+- **Alternatives:** cross-checks against the mart's own tables; the owner writing all ten checks.
+- **Why:** a cross-check against the mart would share any mistake made in building it. One against raw, by a different route, agrees only if both routes are right or wrong in the same way, and the owner's reading guards against the second. All ten agree on the full run (`results/metrics/hand_check.json`).
+
+## Phase 2: MCP server and policy (built 2026-12-02; waiting for the owner's sign-off)
+
+### D52. Only the validator can create a `ValidatedQuery`
+- **Choice:** `SqlValidator.validate` returns a frozen `ValidatedQuery` with the regenerated SQL, the role, the tables read, the rewrites and the row limit. Its constructor raises unless it receives a token private to the validator module, and the executor accepts nothing else.
+- **Alternatives:** a plain string, or a `NewType` over `str`, from validator to executor.
+- **Why:** any caller can produce a string or a `NewType`, so the type would prove nothing. With the token, building one outside the validator fails at run time and passing a string fails mypy, so a query that reaches the database through the executor was validated.
+
+### D53. The validator's row limit is 1,001
+- **Choice:** a missing, non-constant, `ALL` or larger-than-1,000 `LIMIT` becomes `LIMIT 1001`; `FETCH FIRST n` becomes `LIMIT n`; a constant `LIMIT` of at most 1,000 stays. Each rewrite is reported with the result.
+- **Alternatives:** clamping to `LIMIT 1000`, as POLICY.md first said.
+- **Why:** with the inner query clamped to 1,000 rows, the executor's extra row could never exist, so a complete 1,000-row answer and a cut one would look the same. The 1,001st row only sets `truncated`; at most 1,000 rows are returned. sqlglot keeps `FETCH FIRST` in the limit slot, and converting it leaves one form to check.
+
+### D54. A bare name that means a whole row is rejected
+- **Choice:** PostgreSQL reads a bare name that matches no visible column but matches a FROM item as that item's whole row (`SELECT p FROM patients p`); the validator rejects it as `column_not_found`. It follows PostgreSQL's order: columns at every visible query level first, then FROM item names, with output names winning in ORDER BY, GROUP BY and DISTINCT ON. A FROM subquery cannot see itself, and a CTE body cannot see its own query's FROM. The check reads the original tree and runs alongside sqlglot's own whole-row marks, except where sqlglot marks a GROUP BY output name.
+- **Alternatives:** relying on sqlglot's qualifier alone; allowing whole rows.
+- **Why:** a whole row is one record value holding every column, which neither the result schema nor the output filter's cell checks expect. On sqlglot 30.37.0 the qualifier misses it inside a `LATERAL` subquery (it resolves the name to the subquery itself) and for CTE rows, and it wrongly marks `GROUP BY g` where `g` is both an output alias and a table alias. The check counts visible columns generously, so it can miss an exotic form but never rejects a valid name. The executor refuses non-scalar result columns as a backstop.
+
+### D55. Value builders cannot be nested
+- **Choice:** `repeat`, `lpad` and `rpad` take a constant length of at most 1,000, and none of `repeat`, `lpad`, `rpad`, `replace` and `string_agg` may sit inside another.
+- **Alternatives:** the length cap alone (D31).
+- **Why:** each can multiply its input's size, and nested, a few rounds of 1,000-fold growth build values of gigabytes inside one row, before the byte cap sees anything. `replace` grows a value by the replacement's length at every match, and `string_agg` joins a whole column, so both count.
+
+### D56. Smaller validator rules found by probing
+- **Choice:** reject string literals PostgreSQL turns into the real date (`'now'`, `'today'`, `'tomorrow'`, `'yesterday'`), schema-qualified function calls, functions after `LATERAL` and query parameters. Keep the allowlist of functions sqlglot does not model empty. Report a query nested too deeply for the parser as a parse error.
+- **Alternatives:** leaving each to the database or to the allowlists alone.
+- **Why:** `DATE 'today'` would bypass the reference-date rewrite (D7). A schema-qualified call names a function by schema, which a class allowlist does not check, and sqlglot parses even `pg_catalog.lower()` as an unmodeled call. A name-based entry is the one place a spoofed name could pass. `LATERAL abs(x)` puts a function where `FROM abs(x)` already may not stand. Parameters have no values to bind. 3,000 nested parentheses overflow sqlglot's recursion, which must come back as a rejection rather than a server error.
+
+### D57. The executor: binary results for the extended protocol, streamed rows, scalar columns only
+- **Choice:** psycopg sends each query with binary results, which puts it on the extended protocol without a named prepared statement. Rows are streamed one at a time, and a result over 2 MiB is refused (`result_too_large`, D75) as soon as reading passes that size; an empty result is described by rerunning the query with `LIMIT 0`. Result columns must have one of 14 scalar types. Pools are per role, autocommit, checked on checkout and reset with `DISCARD ALL` on return; each transaction is `READ ONLY` with its settings made by `SET LOCAL`. The per-subject limits (one at a time, 30 a minute) live in the server process.
+- **Alternatives:** `prepare=True` for the extended protocol; fetching whole results; returning any column type; limits in the database.
+- **Why:** with no parameters psycopg uses the simple protocol, which runs `SELECT 1; SELECT 2` as two statements (measured), while binary results force the extended one, which PostgreSQL refuses to give two. A named prepared statement would clash with `DISCARD ALL`, which deallocates it under psycopg's cache. Fetching a whole result buffers every row before any cap applies, and psycopg's stream reports no columns for an empty result. Whole rows arrive as a view's own type or as `record`, and arrays as lists, which the output filter's text checks do not cover. One server process runs in Phase 2, so in-process limits hold. A shared store would be needed for several.
+
+### D58. Indexes on the role views' surrogate keys
+- **Choice:** unique indexes on `mart.claims` and `mart.encounters` for each role's surrogate key, as `mart.patients` already had.
+- **Alternatives:** leaving key lookups to sequential scans.
+- **Why:** the views join a surrogate back to its row by primary key, so a filter or join on `claim_key` became a scan of the claims table for each outer row. The validator's corpus query that fetches each claim's top line ran past the 10-second timeout without them; with them, the whole executor test file runs in under 5 seconds (`results/tdd/control-2-executor-green.txt`).
+
+### D59. EXPLAIN returns costs and node types, not names
+- **Choice:** `explain_sql` returns the top node's estimated cost and rows and the list of plan node types. Relation, index and column names and filter conditions are dropped.
+- **Alternatives:** the full text plan.
+- **Why:** the plan of a query on a role's views is a plan on the mart: it names mart tables, indexes and columns such as `claim_key_analyst`, which the role's schema hides. Cost, row estimates and the plan's shape are what the agent needs to judge a query's expense.
+
+### D60. The build repairs the sales suppression until the audit passes
+- **Choice:** after `42_v_sales.sql` applies the per-equation rule, the build (`datagen/sales_cube.py`) audits both cubes with linear programming (D22) and repairs what it finds. For each finding it suppresses one more published cell (reason `audit`), adds what the complementary rule then needs, and audits again, until a round finds nothing. The cell comes from the equations that hold the finding's bound at the optimum, those with a nonzero dual value: of up to twelve of their published cells, fewest people first, the one that clears the finding while newly hiding the fewest people wins. The published tables stay empty until then. `mart.publish_sales()` fills them in the same transaction that writes the added suppressions, after `mart.suppress_cells` confirms it would add nothing, and refuses if a published cell covers 10 people or fewer.
+- **Alternatives:** the audit as a test only, failing the build on any finding, as D22 first had it; a stricter rule in SQL, such as three suppressed cells per equation; optimal cell suppression by integer programming; suppressing each measure separately.
+- **Why:** run as a test only, the audit failed. Its first round found 1,483 findings in the claims cube, 1,029 of them payer payments pinned exactly, and 11 in the membership cube (`results/sales/suppression.json`, `repair_rounds`). The per-equation rule cannot see combinations of equations: a payer type that pays nothing, such as no insurance, publishes zeros, and those zeros together with other published totals can pin a neighbour's suppressed payments. A stricter local rule would still be blind to combinations and would hide more everywhere. Integer programming finds the fewest cells to hide, but the problem is NP-hard at this size (33,731 claims cells and 35,716 membership cells) and needs a solver the project does not otherwise use. A cell's measures share one `suppressed` flag in the tables, so suppressing per measure would need a flag per measure and would publish part of a cell. The repair took four rounds for claims and two for membership. It raised the suppressed share of claims cells from 0.4776 to 0.5153 (complementary cells from 6,069 to 6,385, plus 954 audit cells) and of membership cells from 0.2508 to 0.2509 (6 audit cells), all from the same file.
+
+### D61. Two readings that make the audit rule satisfiable (for the owner to confirm)
+- **Choice:** a suppressed measure determined exactly at zero passes the audit, and a primary cell's "smallest possible value" is the floor the published list of cells implies: one claim (or member month) per listed cell, and for a parent at least the sum of its children's floors.
+- **Alternatives:** the literal rule: every suppressed measure must have a range wider than one value, and a primary cell's range must reach 20% below its true value or the smallest value non-negativity allows.
+- **Why:** the literal rule cannot be met. The outstanding balance is zero on every claim line (`results/dataset/profile.json`), so the published grand totals are zero and non-negativity forces every suppressed cell's balance to exactly zero, whatever is suppressed. A zero forced by a published zero total says no more than that total says about the 11 or more people under it. Likewise a quarter whose three months are listed holds at least three claims, a fact the list of cells itself publishes, so a range that cannot go below it reveals nothing new. Both readings are written into POLICY.md section 5 and need the owner's sign-off.
+
+### D62. scipy and numpy run at build time, not only in tests
+- **Choice:** the build's repair (D60) runs scipy's HiGHS solver. scipy stays in the dev dependency group, which building the dataset already needs, and numpy, which came with scipy, is now declared there because the build imports it.
+- **Alternatives:** keeping scipy test-only, as D22 said, and failing the build on any finding; a hand-written solver.
+- **Why:** the audit the tests run is the only way to find the cells to add, so the build needs the same solver. Nothing new was downloaded. The service images, when Phase 7 builds them, are to install neither the dev group nor the build modules. An LP can have several optimal solutions, and the repair reads which equations hold a bound from the solution the solver returns, so another solver version may pick different cells; the report records the scipy and numpy versions.
+
+### D63. The complementary rule exists in SQL and in memory, and the build checks they agree
+- **Choice:** `ComplementaryRule` (`datagen/sales_repair.py`) applies the rule of `mart.suppress_cells` in memory, with the same family order and tie-breaks. The build refuses to repair unless it reproduces the SQL suppression of both cubes exactly, and refuses to publish unless the SQL function would change nothing afterwards. Both are tested against the same hand-built cube (`tests/hand_cube.py`).
+- **Alternatives:** calling the SQL function for every candidate; moving the rule to Python alone.
+- **Why:** each round tries up to twelve candidates for every finding, each with the rule's additions, and a database round trip for each would dominate the run. The SQL function stays the rule of record, so the build remains SQL-first (D9) and the two checks catch any drift between the copies.
+
+### D64. The audit solves components in parallel processes
+- **Choice:** groups of suppressed cells linked by equations are independent LPs, so the audit sends each group and measure to a pool of up to eight worker processes; each receives the audit's inputs once.
+- **Alternatives:** one process; threads.
+- **Why:** run in one process, the claims audit was the slowest step of the build, and the repair runs it every round. HiGHS through scipy holds the interpreter lock for most of a solve, so threads would not help. Results are gathered in a fixed order, so the findings do not depend on the number of workers (`tests/unit/test_sales_audit.py`).
+
+### D65. Boolean columns are plain scalars in the role manifest
+- **Choice:** the manifest's type check accepts `boolean`, for the sales tables' `suppressed` flag.
+- **Alternatives:** a 0/1 integer flag.
+- **Why:** the executor already returns booleans as scalars (D57), and a flag the agent can filter on with `WHERE NOT suppressed` reads more plainly than a number.
+
+### D66. The output filter matches whole strings and runs of up to six words
+- **Choice:** normalize text by Unicode compatibility folding and case folding, then keep only letters and digits; an underscore separates words. Check each outgoing string whole and as every run of one to six words, against HMAC-SHA256 fingerprints. The SSN pattern takes any hyphen or dash and never matches inside a longer number.
+- **Alternatives:** matching whole cells only; substring search over the normalized text; identifiers kept in clear for a regular expression or a string-matching automaton.
+- **Why:** identifiers arrive inside longer text, such as a provider name carrying a reference number, or a concatenation the model asked for, so whole-cell matching misses them. Substring search over text with its separators removed matches across word boundaries: the name "Ann Lee" would match inside "Joann Leeds" and block an innocent result. Word runs keep matches on word boundaries and cost at most six lookups per word. Fingerprints mean the server never holds the identifiers themselves. Python's `\w` counts the underscore as a letter, so `jose_garcia` would be one word and miss both names; `[^\W_]` splits it.
+
+### D67. Nine kinds of fingerprint, shown names left out, and a key check
+- **Choice:** the build (`datagen/fingerprints.py`) fingerprints nine kinds of identifier from `raw`: patient id, SSN, driver's licence, passport, full name (with and without the middle name), maiden name, street address, plan owner name, and member ids from four columns. It leaves out every value equal to a run of words of a provider, organization or payer name in `raw`. The seed's attack rows are not among those names, so an identifier planted in one is still caught. Only digests and kinds are stored, with `policy.fingerprint_key.key_check`, the HMAC of a fixed text under the same key. `results/policy/fingerprints.json` reports counts, never values.
+- **Alternatives:** keeping the colliding values and accepting blocked results; leaving out only values equal to a whole provider name; no key check.
+- **Why:** D44 explains the exclusion. A provider shown as "Dr. Ann Lee" contains the run "Ann Lee", so excluding whole names only would still block every result listing that provider. Without the key check, a server started with the wrong key would compute digests that match nothing: the filter would look healthy and pass every identifier (D84).
+
+### D68. The database stamps audit time, and no service role reads the log
+- **Choice:** `audit.events` and `audit.lock_clears` are stamped by triggers with `clock_timestamp()`, and other triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`, even for the owner. `cl_audit_writer` gets `INSERT` on events and `EXECUTE` on `audit.subject_locked`, and nothing else. The audit schema survives rebuilds, so each build checks the tables' exact layout instead of recreating them.
+- **Alternatives:** times sent by the server; a writer that can also read, to count blocks itself; recreating the audit schema with each build.
+- **Why:** a server clock, or a compromised server, could backdate events. A writer that can read would expose every user's questions and SQL to the server's credentials, and the lockout needs only a yes or no. Recreating the schema would delete the record. Checking the layout stops a build from running quietly against an older table shape.
+
+### D69. Lockout comes from the log: three hits in any 24 hours since the last clear
+- **Choice:** `audit.subject_locked(subject)`, a `SECURITY DEFINER` function with `search_path = pg_catalog`, looks at the subject's `identifier_match` events after its latest clear and returns true when any 24-hour window holds three. The gateway calls it before every tool call. An administrator clears a lock by inserting a row into `audit.lock_clears`, with a note.
+- **Alternatives:** a counter or lock flag that the server updates; a counter in server memory; a calendar-day window.
+- **Why:** derived from the append-only log, the lock survives restarts and needs no `UPDATE` grant, and only someone who can write `lock_clears` can lift it, on record. An in-memory counter resets with the process. A sliding window cannot be gamed by probing just before and after midnight.
+
+### D70. JWT checks: asymmetric keys matched to their algorithm, access tokens for this audience only
+- **Choice:** `JwtVerifier` uses PyJWT and accepts RS256 only with an RSA key and ES256 only with a P-256 key, chosen by `kid` from the key set. It requires `exp`, `iss`, `aud` and `sub`, the server's issuer, an audience equal to the resource URL, `typ: at+jwt` (or `token_use = access`), 30 seconds of clock skew at most, and exactly one of the three role names as the configured claim's value. A token without the scope still verifies, so the SDK answers 403 rather than 401.
+- **Alternatives:** the SDK's introspection-based verifier; python-jose or Authlib; any algorithm the key set names; refusing a token without the scope at verification.
+- **Why:** the SDK ships no JWT verifier, and PyJWT is small and maintained. Tying the algorithm to the key type closes algorithm confusion, where an HMAC "signature" is computed with the public key as the secret. Requiring an access token with this audience stops ID tokens and tokens meant for another service. A 403 with `insufficient_scope` tells a client which scope to ask for (RFC 6750), where a 401 would send it to sign in again.
+
+### D71. A development issuer at a `.localhost` name
+- **Choice:** `python -m scripts.dev_token init` writes `.dev/issuer_key.pem` (gitignored) and `.dev/jwks.json`, whose `kid` comes from the key's SHA-256. `mint` signs RS256 access tokens lasting 1 to 120 minutes, for the subject `dev-<role>` unless one is given. The issuer URL is `http://dev-issuer.localhost`; the server reads the key set from the file.
+- **Alternatives:** a local OAuth server such as Keycloak in Docker; an HS256 shared secret; an issuer on `127.0.0.1` or on a real domain.
+- **Why:** no extra service or download for Phase 2, and the verifier runs exactly as it will against the hosted provider, with asymmetric keys only. A `.localhost` name resolves only to the local machine (RFC 6761), so a client that follows the resource metadata to the issuer reaches nothing outside it. Short lifetimes limit what a leaked token can do.
+
+### D72. No metrics for sales (for the owner to confirm)
+- **Choice:** `get_metric` gives sales an empty catalog and refuses a metric by name with `metric_not_available`. The catalog note and `describe_schema` point sales to `claims_summary` and `membership_summary`.
+- **Alternatives:** sales metrics compiled on the summary tables, as D49 said would arrive in Phase 2; showing sales the claim-level metric definitions.
+- **Why:** the compiler builds aggregates over rows, and on the summary tables an aggregate over cells silently leaves out suppressed cells, so a sum of a payer's months would come out low without saying so. The right sales answer is a single published cell at the right levels, which needs no compiler, and `describe_schema` explains how to pick it. A sales compiler that selects cells instead of adding them would be new scope. This reverses the last sentence of D49, so it needs the owner's sign-off.
+
+### D73. One text for every suppressed cell (for the owner to confirm)
+- **Choice:** the gateway writes "suppressed to protect small groups" into every measure of a suppressed sales cell, primary, complementary and audit cells alike, and counts them in `suppressed_cells`.
+- **Alternatives:** "fewer than 11", as the plan first said; `NULL`; one text for primary cells and another for the rest.
+- **Why:** complementary and audit cells can cover 11 or more patients, so "fewer than 11" would be false for them. Separate texts would mark which cells are small and undo the complementary suppression. A bare `NULL` reads as missing data, and a model may add it in as zero. SPEC.md's safety rule 5 names "fewer than 11", so this wording needs the owner's sign-off (POLICY.md status table).
+
+### D74. The gateway checks the lock first and answers unknown and disallowed tools alike
+- **Choice:** each call goes through, in order:
+  1. the lockout check;
+  2. the role's tool allowlist;
+  3. argument validation, which rejects unknown properties;
+  4. the tool itself (validate, execute, record patient keys, present suppression);
+  5. the output filter over the whole payload;
+  6. the envelope.
+
+  A tool outside the caller's list gets exactly the answer an unknown tool gets.
+- **Alternatives:** the allowlist or argument checks before the lock; a separate "not allowed" answer.
+- **Why:** a locked subject learns nothing further, not even whether a tool exists or an argument is valid. Answering disallowed tools as unknown keeps one role from mapping another's tools. Filtering the finished payload covers every string any step added.
+
+### D75. Refusals are tool results with a reason code; unexpected failures say nothing
+- **Choice:** every refusal is a tool result with `isError` and a code. Outcomes are:
+  - `rejected` for a caller's mistake or a policy refusal: validator codes, metric errors, rate limits, invalid arguments, unknown tools, unsupported result types and results too large;
+  - `blocked` for identifier hits and locked subjects;
+  - `error` for other database failures, an unavailable audit log, and unexpected exceptions.
+
+  An unexpected exception is logged by its type only and answered "internal error; nothing was returned". Argument errors name the field and the problem, never the value sent.
+- **Alternatives:** JSON-RPC errors for refusals; one generic error for everything; passing exception messages through.
+- **Why:** a tool-result error reaches the model, so the agent's check node can fix the query and retry once, and the codes let the audit be queried by cause. An exception's message can quote a data value, a cast error for one, so unexpected failures return only a code. Database errors that help fix SQL are returned, and pass the output filter like data.
+
+### D76. Results carry the enveloped text and the same JSON as structured content
+- **Choice:** every result has one text block, the envelope. A success also carries the same JSON as structured content, which matches the tool's output schema. Errors carry text only.
+- **Alternatives:** text only; structured content only.
+- **Why:** MCP clients check structured content against a tool's output schema, and the SDK client does so only for results that are not errors, so error results need none. The envelope is what protects the model. Both copies come from one payload the filter has already checked. The agent (Phase 3) must pass the model the text block, never the structured copy.
+
+### D77. Patient keys are found by column lineage, erring toward more (superseded by D89)
+- **Superseded (2026-12-03):** the review showed that lineage by name misses keys in columns not named `patient_key`. D89 traces columns by position instead. The entry below is the original decision.
+- **Choice:** `mcp_server/policy/patient_keys.py` runs sqlglot's lineage for each result column of the validated SQL against the role's schema. A column carries keys if some path reaches a `patient_key` column without passing through a counting or averaging aggregate, a window's partition or ordering, or an aggregate's `FILTER`. A column whose lineage cannot be traced counts if it is named `patient_key`. Integers, integral decimals and digit strings up to 19 digits are recorded, distinct, in the order first seen.
+- **Alternatives:** recording only columns named `patient_key`; rewriting every query to also return the keys of the rows it read; recording no keys.
+- **Why:** an alias, a CTE or a cast defeats a name check. Rewriting queries to carry provenance changes what runs and what it costs, and has no general form for aggregates. Lineage reads the same validated SQL that ran. When in doubt, the rule records more keys, so "who saw this patient" stays answerable for every result that returned keys. POLICY.md section 9 states the limit: results that describe patients without their keys.
+
+### D78. Stateless Streamable HTTP with JSON responses
+- **Choice:** `streamable_http_app(stateless_http=True, json_response=True)`: every request is one POST answered by one JSON response.
+- **Alternatives:** sessions; server-sent event responses.
+- **Why:** the 2026-07-28 protocol revision is stateless, and no tool needs to push messages. One request and one response map one-to-one onto audit events and are simple for a load balancer.
+
+### D79. Audit at dispatch in the SDK's middleware, and before dispatch at the HTTP layer
+- **Choice:**
+  - **At dispatch.** `AuditMiddleware` sits in the SDK server's middleware chain, inside the OpenTelemetry middleware. It builds the event from the parsed request: method, request id, the `claimlens/correlation_id` and `claimlens/question` keys of `_meta`, client address, subject, role, tool and arguments. The gateway fills in what the call did, and the event is written from a worker thread when the request ends.
+  - **Before dispatch.** `HttpAudit`, an ASGI wrapper around the whole app, writes an event for any error response from a request that never reached dispatch.
+  - **One event per request.** A mark in the request scope tells the two apart.
+- **Alternatives:** auditing inside each tool; one ASGI layer that parses JSON-RPC bodies itself; Starlette middleware alone.
+- **Why:** an audit inside the tools misses unknown methods, invalid parameters and anything that fails before a tool runs. Parsing bodies outside the SDK would duplicate its parser, and any difference between the two would leave requests unrecorded. The dispatcher's middleware sees the parsed request and every exception. The wrapper catches what the SDK refuses before dispatch: 400, 401, 403, 405 and 421.
+
+### D80. A failed audit write replaces the result with a protocol error
+- **Choice:** when the event cannot be written, the middleware raises `MCPError(INTERNAL_ERROR, "the audit log is unavailable, so the result was withheld")` in place of the response. When the lockout check cannot read the log, the call returns `audit_unavailable` before anything runs.
+- **Alternatives:** returning the result and logging the failure; retrying; a tool error result.
+- **Why:** POLICY.md says to fail closed. The event is written after the result exists, so the only way to keep that result from leaving unrecorded is to replace the whole response, which a protocol error does.
+
+### D81. A per-address cap on events for refused requests
+- **Choice:** `AddressLimiter` lets at most 20 HTTP-layer events a minute through for each client address. When some were left out, the address's next event records how many. It tracks at most 10,000 addresses, dropping expired windows first and then the oldest.
+- **Alternatives:** no cap; one cap for all addresses; dropping events without counting them.
+- **Why:** requests without a token cost an attacker nothing, and each would add a row. A cap per address keeps one flooder from hiding other clients' failures, the count keeps the record honest about what was left out, and the bound keeps memory flat when addresses rotate.
+
+### D82. The endpoint serves only POST
+- **Choice:** a `PostOnly` guard answers every other method on the MCP path with 405, `Allow: POST` and a JSON body, and the refusal is audited.
+- **Alternatives:** the SDK's default handling.
+- **Why:** in stateless mode the SDK answers GET by opening a server-sent event stream that never carries a message and never closes, which ties up a connection for each request; a probe script hung on it. DELETE has no session to end. The transport specification lets a server answer GET with 405.
+
+### D83. Host and Origin allowlists, with any port for loopback origins
+- **Choice:** on a loopback address, the server accepts the loopback names on its own port as `Host`, and origins on those names with any port. Elsewhere it accepts only its resource URL's host and origin.
+- **Alternatives:** the SDK default, which checks neither; loopback origins on the server's own port only.
+- **Why:** DNS rebinding lets a web page aim a browser at `127.0.0.1` under a foreign host name, and the `Host` check refuses that. Browser-based tools on the same machine, Inspector's web UI among them, run on ports of their own, so loopback origins need any port.
+
+### D84. The server refuses to start with missing or mismatched fingerprints
+- **Choice:** at startup, `check_fingerprints` raises `StartupError` when `policy.fingerprints` is empty or when the stored key check differs from the server key's, and `python -m mcp_server` exits with the reason.
+- **Alternatives:** a warning; checking on the first call.
+- **Why:** either state makes every fingerprint miss without a sound, so the server would serve identifiers while looking healthy (D67). A refusal at startup is loud, and it comes before any data has gone out.
+
+### D85. Database values become JSON by fixed rules
+- **Choice** (decimals revised 2026-12-03, D92, and again in review 2, D105):
+  - Decimals: integers when integral and below 2^53 in magnitude. A whole number of 2^53 or more, and a fraction that a float would change (more digits than a float prints back, or a value a float would make infinite or zero), become their exact digits as text. Other fractions become floating point.
+  - Integers: JSON numbers below 2^53 in magnitude, and their digits as text from 2^53 on (D105).
+  - Non-finite numbers: the texts `NaN`, `Infinity` and `-Infinity`.
+  - Dates and times: ISO 8601 text.
+  - Intervals: signed ISO 8601 durations.
+  - Booleans, text and nulls: unchanged.
+- **Alternatives:** text for every value; floating point for every number; a custom JSON encoder on the client side.
+- **Why:** JSON has no NaN or infinity, and one such value would make a client reject the whole result. Numbers stay numbers, so the model and the web app can compare and chart them. Integers beyond 2^53 lose precision in JavaScript clients. A double holds about 15 significant digits, enough for money to the cent up to ten trillion dollars.
+
+### D86. Every integration-test token gets a fresh subject
+- **Choice:** `RunningServer.token` mints for a new `test:<uuid>` subject unless a test names one. The lock that earlier runs left on `dev-supervisor` was cleared through `audit.lock_clears`, with a note saying why.
+- **Alternatives:** one fixed subject per role, with locks cleared after every run; deleting test events.
+- **Why:** the audit is append-only and lockouts outlive a test run. The seeded-SSN test's block landed on the shared default subject each run, and the third run locked it, failing tests that had nothing to do with lockout. Events cannot be deleted, by design. Fresh subjects make every run independent of the ones before, and the cleared lock stays on record with its reason.
+
+### D87. `tools.py` was written before its tests; mutation runs stand in for its red run
+- **Choice:** the three tests of `mcp_server/tools.py` (no unknown properties, the per-role tool lists, output schemas and read-only annotations) passed in the gateway's red run because the module already existed. Each was then shown to fail by breaking its property on purpose, and passed again once the file was restored (`results/tdd/control-6-tools-mutations.txt`). The control's own red run came from the integration tests, before `server.py` existed (`results/tdd/controls-1-6-7-mcp-server-red.txt`).
+- **Alternatives:** deleting the module and rewriting it test-first.
+- **Why:** CLAUDE.md requires every control's test to fail before it passes. D46 already accepts a mutation run as the stand-in, and rewriting a finished module would only repeat the same code.
+
+### D88. The Inspector run is scripted and checked against the audit log
+- **Choice:** `bash scripts/inspector_run.sh` drives Inspector 2.17.0's CLI over the modern protocol era, one call per line:
+  - every token is minted into a variable for the subject `inspector:<role>:<run id>`;
+  - `--stored-auth-only` keeps Inspector from starting a browser login;
+  - Inspector's state goes to a temporary folder.
+
+  `python -m scripts.inspector summarize` then checks the outputs and the audit log and writes `results/inspector/summary.json`, which holds booleans, counts, names and codes only. It ran on Node 24.15.0, below the range Inspector declares (`docs/INSPECTOR_RUN.md`). Since the review, Inspector's raw outputs in `results/inspector/calls/` are not committed (D96).
+- **Alternatives:** the web UI, recorded with screenshots; one fixed subject per role; upgrading Node first.
+- **Why:** a script can be rerun and its output checked; screenshots can be neither, and the web UI runs a local proxy that is itself an attack surface. New subjects per run keep repeated runs from adding up to a lockout. The engine warning touched only the client, the run passed every check, and upgrading Node is a system change the plan did not include.
+
+## Phase 2: review by a senior engineer at a health insurer (2026-12-03)
+
+A fresh-eyes review of the finished Phase 2 found problems and some test gaps; its report is not kept under `results/`. Each fix below was made test-first; the red and green runs, and the mutation runs that back tests added afterwards, are in `results/tdd/`.
+
+### D89. Patient keys are traced by position, and a column that computes a new value from keys is refused (owner's choice, confirmed 2026-12-03)
+- **Choice:** `mcp_server/policy/patient_keys.py` traces each result column by its position through derived tables, CTEs, every branch of a set operation, `VALUES` and `LATERAL`, back to the table columns it is computed from. Each step on the way does one of three things to a key:
+  - **passes it on unchanged:** the column itself; a cast without length or precision to an integer, numeric, floating-point or text type; `min`, `max`, `coalesce`, `nullif` (its first argument), `greatest` and `least`; a `CASE` result; `lag` and `lead` (value and default), `first_value`, `last_value` and `nth_value` (value);
+  - **hides it:** `count`; a window's partition or ordering; an aggregate's ordering or `FILTER`; a `CASE` condition; comparisons and boolean operators;
+  - **transforms it:** anything else.
+
+  A column that transforms a key is refused before the query runs (`patient_key_transformed`). A query that cannot be traced is refused, and a result whose column names do not line up with the traced query is withheld (both `untraceable`). Recorded keys are values from 1 to 2^63 - 1, from integers, whole finite decimals and floats, and digit strings of up to 19 digits.
+- **Alternatives:** lineage by name (D77); rewriting every query to also return the keys of the rows it read; letting transformed columns through unrecorded.
+- **Why:** the review's four queries returned keys that the audit never recorded: an unaliased `max(patient_key)`, a quoted alias `"Who"`, two columns that share a name, and a cast to double precision. Lineage by name loses a column as soon as its name differs from the one it was traced under. Position is what PostgreSQL returns, whatever the names. A value computed from keys, such as `patient_key + 0` or a `string_agg` of keys, still shows which patients a result covers, but the audit cannot turn it back into keys, so refusing it is the only way to keep "who saw this patient" answerable. The cost is that some harmless queries are refused too, such as `sum(patient_key)`; the owner accepted that trade on 2026-12-03. The alignment check closes the gap between the query that was traced and the result that came back.
+
+### D90. One subject's tool calls run one at a time
+- **Choice:** `AuditMiddleware` holds a per-subject gate (`SubjectGate`, an in-process lock per subject) from before the gateway's lockout check until the call's event is written. A call that waits more than 60 seconds is refused as `busy`, and the refusal is recorded.
+- **Alternatives:** checking the lockout again after the query; a PostgreSQL advisory lock per subject; counting hits in memory.
+- **Why:** the lockout is read from the audit log (D69), and a call's hits reach the log only when its event is written. Ten blocked calls sent at once all passed the check before any hit was written: the red run recorded ten identifier hits and no lockout. Holding the gate from check to write makes each call's check see the calls before it, so the same ten calls give three hits and seven lockouts. An advisory lock would hold a database connection for every waiting call, and counting in memory would split the source of truth from the log. The gate works within one server process; POLICY.md section 12 records what several processes would need.
+
+### D91. The audit log can hold every event
+- **Choice:** before an event is written:
+  - text the log cannot hold (NUL and lone surrogates) becomes U+FFFD;
+  - NaN and infinities in the arguments become the texts `NaN`, `Infinity` and `-Infinity`;
+  - arguments over 64 KiB of JSON become a summary of their size and at most 50 argument names, each cut to 200 characters;
+  - every text field (the SQL, the question, the ids, the subject and the rest) is cut at 65,536 characters, ending with a note of how many characters were not kept.
+
+  If the log still refuses the event, and was reachable, a stub event takes its place. The stub keeps the event id, the method, the ids, the client address, the subject, the role and the tool, each cut to 200 printable ASCII characters, with outcome `error` and reason `audit_write_failed`. The call still fails closed (D80).
+- **Alternatives:** refusing such requests before dispatch; dropping the event and logging the failure.
+- **Why:** JSON can carry a lone surrogate as an escape, and the SDK's JSON reader accepts NaN and Infinity, but PostgreSQL text and `jsonb` refuse them. A caller could therefore make its own event fail: failing closed stopped the result, but nothing recorded the attempt. Replacing the values keeps the rest of the event. The stub covers refusals no replacement foresaw, and its fields are reduced to text that no column refuses. When the log cannot be reached at all, a stub would fail the same way, so none is tried.
+
+### D92. Numbers: exact digits where JSON cannot hold them, all of them filtered, and a result that cannot be sent keeps its record
+- **Choice:**
+  - A numeric that a JSON number cannot hold exactly comes back as its digits, as text (D85 revised). Review 2 found the code applying this to whole numbers and to overflow and underflow only, and brought every fraction under it (D105).
+  - The output filter checks every number as digits, floats included: a whole float as an integer and any other float in its shortest form.
+  - If the finished result cannot be encoded, the call returns `internal_error`. Its audit event keeps the submitted and executed SQL and the row count, with no patient keys, because nothing was sent.
+- **Alternatives:** floating point for every decimal, as before; text for every number; leaving floats to the database's own masking.
+- **Why:** a decimal beyond a float's range became infinity, which failed the JSON encoding, and that failure then lost the record of what had run. Whole numbers of 2^53 or more lost digits as floats. The filter read only integers, so an SSN's digits cast to double precision (`999123456.0`) or placed behind a decimal point passed unchecked. Digits as text keep every value exact, and they pass through the filter as text does.
+
+### D93. The SDK's expiry check gets the same clock-skew leeway
+- **Choice:** `JwtVerifier` gives the SDK `exp` plus its 30-second leeway as the token's expiry time.
+- **Alternatives:** no leeway anywhere; patching the SDK.
+- **Why:** the verifier allowed 30 seconds of clock skew (D70), but the SDK's bearer middleware refuses a token whose expiry time has passed, with no leeway. A token up to 30 seconds past `exp` therefore passed one check and failed the other, and the client got an unhelpful error. Handing the SDK the end of the leeway makes one rule hold, and a token past the leeway is still refused (both shown in `results/tdd/control-1-clock-skew-*.txt`).
+
+### D94. A cancelled request still writes its event
+- **Choice:** `AuditMiddleware` writes every event inside a cancel scope shielded from cancellation. It records a request cancelled at the gate or while it runs. A call the gateway had already answered keeps the gateway's outcome; any other gets reason `cancelled`. If the write fails during a cancellation, the failure is logged and the cancellation goes on, rather than an error. The gateway's worker thread is never abandoned, so its outcome is copied into the event before a cancellation can land. The tests also found that a gate passed to the middleware was dropped whenever it was empty, because an empty `SubjectGate` is falsy; the middleware now checks for `None`.
+- **Alternatives:** writing the event only when a request completes, as before; recording every cancelled request as `cancelled`, overwriting the gateway's outcome; abandoning the worker thread on cancellation.
+- **Why:** cancellation is not an `Exception` in asyncio or anyio, so the middleware's handlers never saw it. Even the normal path's write began at a checkpoint where a pending cancellation stopped it. The SDK cancels requests when the server shuts down, since session-era requests run in its manager's task group, and on its event-stream path when the client disconnects. A block cancelled after the gateway answered would then never reach the log, nor count toward the lockout, which counts `identifier_match` reasons. Keeping the gateway's outcome records what ran.
+
+### D95. No forwarded headers are trusted
+- **Choice:** `uvicorn_config` in `mcp_server/server.py` turns uvicorn's proxy headers off. `python -m mcp_server` and the integration tests both serve with it.
+- **Alternatives:** uvicorn's default, which trusts `X-Forwarded-For` from loopback; a configured list of trusted proxies now.
+- **Why:** by default uvicorn takes the client address from `X-Forwarded-For` whenever the peer is 127.0.0.1. Any local client could then write an address of its choosing into its audit events, and claim a new one for each refused request to get past the per-address cap (D81). The red run recorded `203.0.113.7` for both a refused request and a call. No proxy sits in front of the server yet. The Phase 7 load balancer will need its forwarded header trusted from its own addresses only (POLICY.md section 12).
+
+### D96. Inspector's raw outputs are not committed
+- **Choice:** `results/inspector/calls/` is ignored by git. The committed `summary.json` and `audit_events.json` hold everything `docs/INSPECTOR_RUN.md` cites: booleans, counts, names, codes and SQL text, with patient keys as a count only. The run passes each dev token to Inspector as a `--header` argument, and the doc says so.
+- **Alternatives:** committing the raw outputs, as before; passing tokens through a configuration file.
+- **Why:** the raw outputs are whole tool results, rows included. The rows are synthetic, but POLICY.md section 11 keeps patient-level rows out of committed fixtures, and these are no different. A command-line argument shows the token in the process list while the call runs, which is acceptable only for a 10-minute local dev token for a throwaway subject. Whether Inspector 2.17.0 reads headers from a configuration file was not checked.
+
+### D97. Tests written after the behaviour they check are backed by mutation runs
+- **Choice:** three tests did not get a plain red run:
+  - the audit events of refused `Host` and `Origin` headers, a test added for behaviour that already worked (`control-7-host-origin-events-mutations.txt`);
+  - the integration test of text the log cannot hold, split in two after its red run (`control-7-audit-writable-mutations.txt`);
+  - the cancellation test of a failed write, split by where the cancellation lands (`control-7-cancelled-call-mutations.txt`).
+
+  Each property was broken on purpose, every test that guards it failed, and the file was restored byte for byte.
+- **Alternatives:** reverting the code to rerun red.
+- **Why:** as in D46 and D87, a mutation run shows the test can fail, which is what the red run is for.
+
+## Phase 1 close: the owner's hand check (2026-12-03)
+
+### D98. The hand-check sign-off is bound to what the owner checked, and a test pins it
+- **Choice:** the owner did the hand check of all ten checks on 2026-12-03 and found each metric and its cross-check giving the same result. `python -m scripts.metrics_check --sign-off 2026-12-03` recorded it in `results/metrics/owner_signoff.json`, with a SHA-256 digest of each check as it stood: its queries, results, definition and note. `docs/METRICS_CHECK.md` ticks a box only while its check still matches its digest, and `--render-only` re-renders the page from the saved results. `tests/db/test_hand_check.py` pins the sign-off. It checks that the record on file is the one signed off, that the database holds the run it was made on, and that each metric still compiles to the same SQL and returns the same rows as its role's login.
+- **Alternatives:** ticking the boxes in the rendered page by hand; recording only a date; pinning the numbers as constants in a test.
+- **Why:** the page is generated, so a hand edit would be lost at the next render, and a date alone would carry the sign-off over to queries or results the owner never saw. A digest per check keeps the sign-off true to what was read. The pin test reads its numbers from `results/`, as CLAUDE.md requires, and fails when a metric's definition or the data under it moves, which is when the owner should look again.
+
+## Review 2: a recheck of Phases 0 to 2 by four fresh reviewers (2026-12-03)
+
+Four reviewers with no part in the build each rechecked one area, read-only. Reviewer A took the SQL validator, the key tracer and the output filter, B the MCP server runtime, C the database build and its scripts, and D the documentation, spec compliance and repository hygiene. `results/reviews/2026-12-03-review-2.md` condenses their findings and records what became of each. Every fix to a policy control was made test first; the red, green and mutation runs are in `results/tdd/`, in files whose names contain `review2`.
+
+### D99. Review 2 also stands as Phase 1's review, and its record is kept
+- **Choice:** the recheck covered Phases 0 to 2 together and serves as the fresh-eyes review Phase 1 did not get when it closed. Its findings and their dispositions are kept under `results/reviews/`, so what is said about the review traces to a file.
+- **Alternatives:** a separate Phase 1 review after the fact; keeping the reports only in the working session, as for the earlier reviews.
+- **Why:** SPEC.md asks for a review after each phase, and Phase 1 went straight into Phase 2. Phase 1's database, views and scripts were all of reviewer C's area, and its documents part of D's, so a separate pass would read the same files again. Earlier entries cited counts of findings that no file held (review D, finding 10); a kept record ends that for this review.
+
+### D100. The validator checks what sqlglot writes back as raw text, and the SQL it runs must validate unchanged
+- **Choice:**
+  - every unquoted name must be a plain identifier, every keyword-like word (an `EXTRACT` field, for example) one plain word, and every type size a whole number;
+  - the SQL to run is validated again and must come back identical, or the query is refused as `unsupported`; an error in that second pass refuses it too;
+  - a clause after a parenthesized query is refused rather than dropped;
+  - constructs whose rewrite changes their meaning are refused: `0x1F`, `FETCH ... WITH TIES` or `PERCENT`, and `OPERATOR(...)`;
+  - the relative-date strings are refused in every string form and with a time after them;
+  - NUL and lone surrogates are refused before parsing;
+  - the executor runs only query objects the validator returned, kept in a weak set, so `dataclasses.replace` cannot forge one.
+- **Alternatives:** writing every name quoted (`identify=True`); counting the reparsed statements only, as before; refusing dollar quoting and the other string forms everywhere.
+- **Why:** sqlglot reads a dollar-quoted or `E'...'` alias as a name and writes it back unquoted, and it writes a quoted `EXTRACT` field or type size back as raw text. Review A carried a catalog read and a `pg_sleep` call that way into SQL the checks never saw, for every role. Quoting every name would still leave the raw words and type sizes. The checks on each slot give a precise reason, and the second pass catches any slot nobody listed, since nothing sqlglot writes can escape a check it then passes through. Dollar quoting is legitimate in string literals, so it stays there. A date string built at run time is not caught; POLICY.md section 12 records why that is left as a residual.
+
+### D101. A statement may hold one value builder that can multiply text
+- **Choice:** at most one `repeat`, `replace` or `string_agg` per statement. `repeat` takes only a constant string, and `replace` only constant strings that grow the text at most tenfold. Constant lengths of at most 1,000, and no nesting, stay as before.
+- **Alternatives:** carrying a mark for amplified values through columns with the key tracer's positional lineage; one builder per query level; leaving growth to the 2 MiB result cap.
+- **Why:** the old rule against nesting was syntactic, so three CTEs of `repeat(s, 1000)` built a value of 10^9 bytes. `work_mem` does not bound a single value, and the result cap sees it only once the row is built. Lineage would allow more queries, but it is a second tracer to keep right. Analytics needs these functions rarely, and one per statement covers the uses seen so far, such as a padded label or one `string_agg` list.
+
+### D102. The key tracer names `VALUES` columns as PostgreSQL does and refuses a shown whole row
+- **Choice:** `VALUES` columns are traced as `column1`, `column2` and so on, the names PostgreSQL returns, rather than the qualifier's `_col_N`, and `v.column1` resolves. A whole row that is shown (`t.*` as a value, or a whole-row reference) is refused as `untraceable`, while one that is only counted (`count(t.*)`) passes. An `AttributeError` or `TypeError` from sqlglot's qualifier refuses the query instead of escaping.
+- **Alternatives:** leaving whole rows to the validator, which already refuses them.
+- **Why:** valid queries over `VALUES` ran and were then withheld, because their column names did not line up with the trace (D89). A whole row hides which of its values are shown, so the tracer refuses it on its own account and the audit does not rest on the validator for it.
+
+### D103. The output filter reads every script's digits, numbers in positional form and numbers moved by a power of ten, within a word budget
+- **Choice:**
+  - normalizing writes the decimal digits of every script as ASCII digits, and the build's fingerprints use the same form;
+  - every number is checked as positional digits, never in exponent form, and a whole float as an integer;
+  - the whole text, and each word that is all digits, is also checked with its leading zeros, its trailing zeros and both dropped;
+  - one scan checks at most 50,000 words across a result's distinct texts, and a result with more is refused as `result_too_large`, with no rows, no alert and no lockout.
+- **Alternatives:** dropping zeros from the fingerprinted identifiers too; a budget of 200,000 words; no budget.
+- **Why:** NFKC leaves Arabic-Indic and Devanagari digits alone, and SQL's `translate()` can write a stored SSN in them. Python writes small floats as `9.99123456e-05`, which splits an SSN's digits. Dropping zeros from stored identifiers as well would turn an SSN ending in zeros into a short number that many unrelated values match. A 2 MB cell of distinct words took 4.0 s of CPU (review A). `results/perf/output_filter_scan.txt` has the cost at the budget, and `tests/db/test_scan_budget.py` keeps the widest page of every role's tables within half of it. A larger budget would allow costlier scans for results no question needs. The re-encodings no filter of this kind can follow are residuals in POLICY.md section 12.
+
+### D104. The filter keys its HMAC once and copies it for each value
+- **Choice:** the output filter keys one HMAC-SHA256 object at startup and copies it for every value it checks. The digests equal those of `hmac.digest`, which the build uses.
+- **Alternatives:** `hmac.digest` per value, which keys it again each time; hand-written inner and outer pads; keyed BLAKE2b.
+- **Why:** a scan computes a digest for every run of up to six words, so keying the HMAC again each time is paid many times per cell. A copy uses only the public API and leaves every stored fingerprint valid. Hand-written pads would reimplement HMAC, and BLAKE2b would change the build's fingerprints and is not a FIPS-approved MAC.
+
+### D105. Numbers come back as digits whenever a JSON number would change them
+- **Choice:** a numeric comes back as its digits, as text, when a float would not print back the same value: it has more significant digits than a float keeps, a float would make it infinite or zero, or it is a whole number of 2^53 or more. An integer of 2^53 or more comes back as text too. Every other number is a JSON number. This is the rule D92 stated; D85 now says the same.
+- **Alternatives:** the earlier code's rule, a float for every fraction that neither overflows nor underflows; text for every numeric.
+- **Why:** review D found the code still rounding a fraction with more digits than a float holds, a 20-digit average for example, so POLICY.md and D92 promised more than the code did. Comparing the float's printed form with the decimal finds exactly the values a client would receive changed. An integer and a numeric of the same value now come back alike.
+
+### D106. No caller text reaches an alert, and patient keys are recorded only for results that went out
+- **Choice:** the identifier alert names the tool only when it is one of the server's tools, and `(unknown tool)` otherwise; the subject is escaped and cut to 200 characters. Patient keys are written into the event only when the outcome is `ok`, after the result was built and encoded, so a refused, blocked or failed call records none. Encoding the result moved inside the guarded block, so `call` never raises.
+- **Alternatives:** cutting the tool name to 100 characters, as before; recording keys as soon as the query ran.
+- **Why:** an unknown tool's name is caller text, and the very text that tripped the filter. An SSN in a tool name reached the alert log, and a newline in it forged a second log line (review B). The audit's keys answer "who saw this patient", so a result that never left must not add to them; D92 had covered failures inside one step only.
+
+### D107. Database calls have time limits on the server's side
+- **Choice:**
+  - connections send TCP keepalives: a probe after 30 seconds idle, every 10 seconds, giving up after 3. They also set `tcp_user_timeout` to 60 seconds, which has no effect on Windows;
+  - an audit write not answered within 10 seconds is given up, and the result is withheld as for a refused write, although the write may still land later;
+  - audit writes run on their own worker threads, 4 for tool events and 4 more for refused requests, apart from the tools' threads.
+- **Alternatives:** no deadline, the write being shielded and never abandoned; a separate thread limiter without a deadline.
+- **Why:** the database's `statement_timeout` cannot help when the database itself stops answering, as in a network partition or a failover. Each stuck call would then hold a thread and its subject's gate until the operating system's TCP timeout, hours by default. Once the shared thread pool filled, every request would wait, audit writes included (review B; not reproduced, since that needs a partition). A separate pool without a deadline would still hang. With the deadline the server answers "audit unavailable" and fails closed.
+
+### D108. The server checks every login before it starts
+- **Choice:** `open_services` waits for the first connection of every login role the server uses, up to 10 seconds each. A wrong or missing password stops the server with `StartupError`, naming the role and its `*_PASSWORD` setting.
+- **Alternatives:** opening pools lazily, as before, with only the fingerprint reader's login checked.
+- **Why:** a wrong password otherwise surfaced later, on every call, as "audit unavailable" or "no database connection is free", which points away from the cause. A refusal at startup comes before any request and names the setting to fix.
+
+### D109. Refused input stays on record, the refused-request cap is named for what it counts, and idle subjects are forgotten
+- **Choice:**
+  - tool-call arguments that are not an object are recorded under `_raw`, scrubbed like any argument;
+  - `UNAUTHENTICATED_PER_MINUTE` became `REFUSED_PER_MINUTE`, and `build_app` takes `refused_per_minute`;
+  - `SubjectLimiter` drops subjects with no query running and none started within its window once its table holds 10,000 subjects. Its `busy` check stays, a second layer behind `SubjectGate`;
+  - `NONFINITE_TEXT` (`db.py`) and the `Cell` type (`tools.py`) are each defined once.
+- **Alternatives:** recording nothing for such arguments, as before; letting the limiter's table grow; removing the `busy` check, which the gate makes unreachable on the server.
+- **Why:** a refused call's input is what an investigation needs most. The cap covers every request refused before dispatch, authenticated 400, 405 and 421 responses included, so the old name misled. A table that only grows is a slow leak. The `busy` check costs nothing, still guards the executor where it runs without the gate (tests, scripts), and holds if the gate is ever removed.
+- **Regression caught:** the limiter's new length made an empty limiter falsy, and `Executor` kept a limiter only when it was truthy, so it swapped any limiter a caller passed for a default one: the trap D94 found in the middleware. The server passes none, so it was unaffected, but the full database run failed the executor's limit tests. The executor now checks for `None` (`results/tdd/control-2-limiter-review2-red.txt`, then `-green.txt`).
+
+### D110. Every mart table is stored in a keyed order of its own
+- **Choice:** each mart table with a row per patient, encounter, claim, claim line, condition, procedure, medication or member month is written `ORDER BY` an HMAC of its own ids under the build's surrogate key, with a `storage:` prefix that no role's key uses. `tests/db/test_storage_order.py` checks that each table's physical order correlates with no role's key and no Synthea id.
+- **Alternatives:** per-role copies of each table, each stored in its own role's key order; an `ORDER BY` in every view; leaving the order as the build's last sort left it.
+- **Why:** a query without `ORDER BY` reads rows in the order they are stored, so `row_number() OVER ()` numbers them by storage position. The tables sat in the supervisor's key order, and claim lines in Synthea's claim order, so an analyst could recover the supervisor's keys, the cross-role mapping D25 rules out (review C). A keyed order follows nothing a role can see. Per-role copies would also stop the two roles' views from reading the same rows in the same order, but would cost about 1.3 GB more disk (`results/perf/per_role_copies.txt`) on a disk that is nearly full. An `ORDER BY` in every view would add a sort to every query, and the planner may still choose another order. The alignment of positions across roles remains a residual risk (POLICY.md section 12).
+
+### D111. No other database, no per-database role settings, and the executor sets what it relies on
+- **Choice:**
+  - `PUBLIC` loses `CONNECT` and `TEMPORARY` on `postgres` and `template1`;
+  - the build clears every per-database setting of the login roles (`ALTER ROLE ... IN DATABASE ... RESET ALL`, generated from `pg_db_role_setting`) before setting each role's defaults;
+  - each transaction sets `lock_timeout`, `idle_in_transaction_session_timeout`, the time zone (UTC), `standard_conforming_strings`, `hash_mem_multiplier` and `max_parallel_workers_per_gather` with `SET LOCAL`, in addition to the earlier settings.
+- **Alternatives:** `pg_hba.conf` lines that admit the login roles to `claimlens` only; leaving the executor to the role defaults.
+- **Why:** initdb leaves `postgres` and `template1` open to every role, and none of the role limits apply there: a login could read `pg_stat_activity` for the whole cluster, terminate sessions and create temporary tables (review C). `CONNECT` is checked after authentication, so the revoke closes this without a custom `pg_hba.conf` in the image. A login role can run `ALTER ROLE` on itself, and a per-database setting survives `RESET ALL` and every rebuild. A time zone set that way would shift every date the supervisor sees. Setting each value per transaction makes the defaults a second layer rather than the only one. A role changing its own password remains a residual risk (POLICY.md section 12).
+
+### D112. Build secrets reach only the step that reads them, with statement logging off
+- **Choice:** the database container's environment holds only `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`. `datagen/load.py` reads the build's secrets from `.env` (`BuildSecrets`) and passes each SQL file only the ones it reads (`FILE_SECRETS`) with `docker compose exec -e NAME`, which takes the value from the loader's environment, not the command line. The two files that read secrets turn statement logging off for their session first. The fingerprint key never reaches the database at all.
+- **Alternatives:** every secret in the container's environment, as before; passing secrets as psql variables on the command line.
+- **Why:** anything in a container's environment can be read with `docker inspect` for as long as it runs. No SQL file reads the fingerprint key, so the database never needed it. A command line shows in the process list. With `log_statement = all` or `log_min_duration_statement = 0`, the `SET` statements that carry the secrets would have reached the server log, so those sessions switch both off.
+
+### D113. Publishing the sales tables needs the suppression the audit passed
+- **Choice:** `build_sales` stores a SHA-256 digest of every cell's id and whether it is suppressed in `mart.sales_audited`, in the same transaction that publishes. `mart.publish_sales()` refuses unless the stored digest equals the digest of the suppression it is about to publish. The table holds one row at most.
+- **Alternatives:** trusting the caller, as before; publishing from Python only, with no SQL function.
+- **Why:** `publish_sales()` checked only the 10-person rule, so running it by hand after step 42 would have published the suppression whose first audit round had 1,483 findings (`results/sales/suppression.json`). Binding publication to the digest the audit passed makes the audit a gate the database itself enforces.
+
+### D114. Every grant in the service schemas is cleared before the build grants it
+- **Choice:** the build revokes everything on the `audit` and `policy` schemas, and on every table and function in them, from `PUBLIC` and from all five login roles before granting what POLICY.md names. `tests/db/test_audit.py` pins the exact grants, defaults included, since a function with no access list runs for `PUBLIC`.
+- **Alternatives:** revoking from `PUBLIC` only, as before.
+- **Why:** the audit schema outlives rebuilds, and `CREATE OR REPLACE` keeps a function's grants, so a stale grant would survive every build. The red run showed it with a planted `EXECUTE` grant.
+
+### D115. Ledger columns are `NOT NULL`, and a query's memory is bounded per step and per container
+- **Choice:** the money columns of `mart.claim_lines` and `mart.claims` are `NOT NULL`. Each login role has `hash_mem_multiplier = 1` and `max_parallel_workers_per_gather = 0`, which the executor also sets per transaction. The database container is limited to 6 GiB (`mem_limit`).
+- **Alternatives:** checking for NULLs in the tests only; a smaller `work_mem`; no container limit.
+- **Why:** the balance checks compare with `<>`, which skips NULLs, so a NULL balance in a future run would drop out of every sum while every check passed. `work_mem` bounds each sort or hash step of each process, hashes take twice as much by default, and parallel workers multiply it. The three user roles' 30 connections, each running a many-join query, could exhaust the machine (review C; not measured). The container limit keeps a runaway query inside Docker's memory rather than the host's. Turning parallel workers off did not slow the one query timed.
+
+### D116. Local secrets and the dev issuer's key are their owner's alone, and placeholders are refused
+- **Choice:** `scripts/private_files.py` makes a folder or file its owner's alone. On POSIX that is modes 0700 and 0600. On Windows it runs `icacls` from the system folder to remove inheritance and grant the current user's SID alone, removing the explicit SYSTEM, Administrators and OWNER RIGHTS entries that Python and pytest add. It fails closed if any other entry remains. `write_private` writes a temporary file beside the target, restricts it, then renames it over the target. `init_env` and the dev issuer write through it. `init_env` refuses a value it did not make unless `--force` is passed, and drops settings nothing reads. Minting refuses a key other accounts can read, and the server refuses a key set they can change (both POSIX).
+- **Alternatives:** Windows' security API through pywin32; keeping the files under `%LOCALAPPDATA%`; inherited permissions, as before.
+- **Why:** the private key and `.env` inherited the folder's permissions. Other local accounts could read the key, mint a token for any role, or replace the key set (review B), and POLICY.md section 11 treats other local users as a threat. A copied `.env.example` kept its `change-me` placeholders, and initdb would have baked the superuser's into the volume. `icacls` ships with Windows, so no new dependency is needed, and its full path keeps a planted copy on `PATH` from running. A rename never leaves a half-written or world-readable file in place.
+
+### D117. Exact pins for the policy's libraries, declared direct dependencies, and a hook inside its time budget
+- **Choice:** `sqlglot`, `mcp` and `mcp-types` are pinned exactly. `anyio` and `starlette`, imported directly, are declared, and so are the test-only `cryptography` and `httpx2`. The post-edit hook gives each ruff step 10 seconds and pytest 110, inside Claude Code's 150-second limit for the hook. The unused `T201` ignore is gone. The Inspector's `npx` dependencies stay unpinned until Phase 7, when the web app brings a Node lockfile.
+- **Alternatives:** lower bounds only, as before; a lockfile for the Inspector now.
+- **Why:** the validator's guarantees (D31, D54, D56) hold for the parser version they were tested with, so an upgrade must be deliberate. A package imported directly but reached only through another's dependencies can vanish with that dependency's next release. The hook's steps could add up to more than its limit, and Claude Code would then stop it unreported. A Node lockfile for a single manual run would be the project's only Node file until Phase 7. Until then the Inspector runs pinned at 2.17.0, with short-lived local tokens only.
+
+### D118. Repository hygiene
+- **Choice:**
+  - text files are stored with LF line endings, as `.gitattributes` already asked. `CLAUDE.md` is left as the owner wrote it;
+  - absolute paths with the Windows user name are scrubbed from every results file, and the record script writes relative ones;
+  - `CLAIMLENS_REFERENCE_DATE` is gone (D7), and `.env.example` lists the optional settings with their defaults, kept in step with the settings classes by `tests/unit/test_init_env.py`;
+  - the README renderer compares the supervisor and analyst counts, shows the sales tables, refuses a manifest without them, and counts the seeded attack rows as view rows minus raw rows;
+  - a database test that ran an `EXISTS` inside an aggregate's `FILTER`, which PostgreSQL runs once per row, now uses two queries.
+- **Alternatives:** leaving each as it was.
+- **Why:** the SQL files are mounted into a Linux container, and CRLF there is one more thing to go wrong. Paths name the machine's user, which committed files must not. A setting that nothing reads lets someone change it and believe it worked. The README promised more than the renderer checked, and the manifest predated the sales tables. The slow test made a full database run take far longer than it needed to.

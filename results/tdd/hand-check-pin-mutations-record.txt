@@ -1,0 +1,11 @@
+Mutation run for the hand-check pin (DECISIONS.md D98): a signed-off check is edited
+in results/metrics/hand_check.json, so it no longer matches its digest in
+results/metrics/owner_signoff.json. Every test listed must fail, then the file is restored.
+
+== mutation: a signed-off check is edited after the sign-off
+   test: tests/db/test_hand_check.py::test_every_check_on_record_is_signed_off_as_it_stands
+   FAILED tests/db/test_hand_check.py::test_every_check_on_record_is_signed_off_as_it_stands
+   1 failed in 0.11s
+   exit 1 (must be 1)
+
+results/metrics/hand_check.json restored byte for byte: True
