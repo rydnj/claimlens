@@ -1,4 +1,4 @@
-"""The agent's MCP client: the four calls it makes to the ClaimLens MCP server
+"""The agent's MCP client: the calls it makes to the ClaimLens MCP server
 (docs/plans/phase-3.md, section 4).
 
 Each request opens its own client with the user's bearer token, so the server checks
@@ -31,7 +31,13 @@ from pydantic import BaseModel, ValidationError
 
 from agent.schemas import MetricCall
 from mcp_server.policy.output_filter import BEGIN, END, NONCE_BYTES
-from mcp_server.tools import MAX_PURPOSE_LENGTH, MetricOutput, QueryOutput, SchemaOutput
+from mcp_server.tools import (
+    MAX_PURPOSE_LENGTH,
+    CheckAnswerOutput,
+    MetricOutput,
+    QueryOutput,
+    SchemaOutput,
+)
 
 # The server's _meta keys (mcp_server/server.py), repeated here so the agent does not
 # import the server; tests/unit/test_agent_tools.py checks that they match.
@@ -102,6 +108,10 @@ class Tools(Protocol):
 
     async def run_sql(self, sql: str, purpose: str | None) -> QueryResult: ...
 
+    async def check_answer(self, text: str) -> None:
+        """Pass quietly if the server lets `text` be shown; raise ToolRefusal if not."""
+        ...
+
 
 class ToolsFactory(Protocol):
     """Opens the tools for one request, with the user's token, question and request id."""
@@ -112,7 +122,7 @@ class ToolsFactory(Protocol):
 
 
 class McpTools:
-    """The four calls, through one MCP client that carries the user's token."""
+    """The calls, through one MCP client that carries the user's token."""
 
     def __init__(self, client: Client, *, question: str, request_id: str) -> None:
         self._client = client
@@ -167,6 +177,12 @@ class McpTools:
             rewrites=tuple(found.rewrites),
             audit_id=found.audit_id,
         )
+
+    async def check_answer(self, text: str) -> None:
+        found = _validated(CheckAnswerOutput, await self._call("check_answer", {"text": text}))
+        if found.text != text:
+            # A pass must name the text that was checked, or it passes nothing.
+            raise ToolUnavailable("check_answer passed a different text")
 
     async def _call(self, tool: str, arguments: dict[str, Any]) -> object:
         try:

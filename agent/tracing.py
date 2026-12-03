@@ -140,6 +140,12 @@ class TracedTools:
             )
             return result
 
+    async def check_answer(self, text: str) -> None:
+        # The length only: the text is what the server is about to judge.
+        with self._span("check_answer") as current:
+            current.set_attribute("claimlens.answer.chars", len(text))
+            await self._inner.check_answer(text)
+
 
 def trace_id_of(current: Span) -> str:
     """The span's trace id as 32 hex digits."""

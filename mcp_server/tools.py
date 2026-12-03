@@ -1,9 +1,10 @@
-"""The four MCP tools: their inputs, outputs and the roles that may call them.
+"""The five MCP tools: their inputs, outputs and the roles that may call them.
 
 Every input model forbids unknown properties, so no tool takes a role, and every tool
 declares an output schema (POLICY.md section 3). `ROLE_TOOLS` is the allowlist: a tool
-outside a role's set is neither listed for it nor callable by it. All four tools only
-read; none writes to the database.
+outside a role's set is neither listed for it nor callable by it. Four tools read the
+data; check_answer reads none and only runs the output filter over a text the agent is
+about to show. None writes to the database beyond its own audit event.
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ from mcp_server.policy.roles import Role
 
 MAX_SQL_LENGTH = 20_000
 MAX_PURPOSE_LENGTH = 500
+# An answer the agent shows: its answer call writes at most a few thousand characters.
+MAX_ANSWER_LENGTH = 10_000
 
 Cell = str | int | float | bool | None
 
@@ -68,6 +71,14 @@ class RunSqlInput(_Input):
 
 class ExplainSqlInput(_Input):
     sql: str = Field(min_length=1, max_length=MAX_SQL_LENGTH, description="The SELECT to estimate.")
+
+
+class CheckAnswerInput(_Input):
+    text: str = Field(
+        min_length=1,
+        max_length=MAX_ANSWER_LENGTH,
+        description="The answer exactly as it will be shown to the user.",
+    )
 
 
 class _Output(BaseModel):
@@ -146,6 +157,10 @@ class ExplainOutput(_Output):
     audit_id: str
 
 
+class CheckAnswerOutput(_Output):
+    text: str
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
@@ -206,11 +221,20 @@ TOOLS: dict[str, ToolSpec] = {
             ExplainSqlInput,
             ExplainOutput,
         ),
+        ToolSpec(
+            "check_answer",
+            "Check an answer before it is shown: the text goes through the same filter as "
+            "every result (the SSN pattern and the identifier values). A text that passes "
+            "comes back unchanged; one that matches is blocked, like a result that "
+            "matches." + _ENVELOPE_NOTE,
+            CheckAnswerInput,
+            CheckAnswerOutput,
+        ),
     )
 }
 
 ROLE_TOOLS: dict[Role, frozenset[str]] = {
-    Role.SALES: frozenset({"describe_schema", "get_metric", "run_readonly_sql"}),
+    Role.SALES: frozenset({"describe_schema", "get_metric", "run_readonly_sql", "check_answer"}),
     Role.SUPERVISOR: frozenset(TOOLS),
     Role.ANALYST: frozenset(TOOLS),
 }

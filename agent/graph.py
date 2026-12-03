@@ -10,8 +10,10 @@
 
 The model that plans never sees data, and the model that sees data has no tools.
 Classify and plan read the question, the role's schema and, on a retry, what the server
-refused in its own words. Only the answer call reads result rows, and its text passes
-the final filter (agent/safety.py) before the user sees it.
+refused in its own words. Only the answer call reads result rows. Every text a model
+wrote, a clarifying question and a decline included, passes the final filter
+(agent/safety.py) and then the server's own check (check_answer), which also knows the
+identifier values, before the user sees it; fixed texts need neither.
 
 The work per question is bounded: classify, at most two plans, and one answer, so at
 most four model calls. A clarification or a decline takes one call, an empty result's
@@ -49,7 +51,7 @@ from agent.prompts import (
     classify_input,
     plan_input,
 )
-from agent.safety import screen, unsupported_numbers
+from agent.safety import BLOCKED_TEXT, Screened, screen, unsupported_numbers
 from agent.schemas import Answer, Plan, Route
 from agent.tools import CompiledMetric, QueryResult, ToolRefusal, Tools
 from mcp_server.policy.roles import Role
@@ -58,9 +60,12 @@ MAX_PLANS = 2  # the first plan and one retry
 RECURSION_LIMIT = 16  # the longest path takes 9 steps
 MAX_MODEL_TEXT = 600  # characters of a clarifying question or decline message shown
 
+BLOCKED_CODE = "blocked"  # the server's refusal of a result that matched an identifier
+LOCKED_CODE = "locked_out"  # the server's refusal of a user paused for repeated matches
+IDENTIFIER_MATCH = "identifier_match"  # the reason a blocked answer's checks record
 # Refusals that end the question at once: the server withheld a result that matched an
 # identifier, or has paused the user for repeated matches.
-STOP_CODES = frozenset({"blocked", "locked_out"})
+STOP_CODES = frozenset({BLOCKED_CODE, LOCKED_CODE})
 # Refusals meaning the data is outside the role's view: two of them make a decline.
 ACCESS_CODES = frozenset(
     {
@@ -276,28 +281,43 @@ def after_classify(state: AgentState) -> Literal["plan", "clarify", "refuse"]:
     return "plan"
 
 
-def _shown(text: str | None, default: str) -> tuple[str, bool, tuple[str, ...]]:
-    screened = screen((text or "").strip()[:MAX_MODEL_TEXT] or default)
-    return screened.text, screened.blocked, screened.reasons
+async def _cleared(tools: Tools, screened: Screened) -> Screened:
+    """The screened text, if the server lets it be shown too (control 6; SPEC.md safety
+    rule 6). Text the screen withheld is not sent. Only a pass shows the text: any
+    refusal withholds it, and a user the server has paused is told so."""
+    if screened.blocked:
+        return screened
+    try:
+        await tools.check_answer(screened.text)
+    except ToolRefusal as refusal:
+        if refusal.code == LOCKED_CODE:
+            return Screened(LOCKED_TEXT, blocked=True, reasons=(*screened.reasons, LOCKED_CODE))
+        reason = IDENTIFIER_MATCH if refusal.code == BLOCKED_CODE else refusal.code
+        return Screened(BLOCKED_TEXT, blocked=True, reasons=(*screened.reasons, reason))
+    return screened
+
+
+async def _shown(tools: Tools, text: str | None, default: str) -> Screened:
+    return await _cleared(tools, screen((text or "").strip()[:MAX_MODEL_TEXT] or default))
 
 
 @_node("clarify")
 async def clarify(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-    text, blocked, reasons = _shown(state["route"].clarifying_question, DEFAULT_DECLINE)
+    shown = await _shown(runtime.context.tools, state["route"].clarifying_question, DEFAULT_DECLINE)
     return {
-        "status": "blocked" if blocked else "clarify",
-        "answer": text,
-        "checks": AnswerChecks(filtered=reasons),
+        "status": "blocked" if shown.blocked else "clarify",
+        "answer": shown.text,
+        "checks": AnswerChecks(filtered=shown.reasons),
     }
 
 
 @_node("refuse")
 async def refuse(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-    text, blocked, reasons = _shown(state["route"].decline_message, DEFAULT_DECLINE)
+    shown = await _shown(runtime.context.tools, state["route"].decline_message, DEFAULT_DECLINE)
     return {
-        "status": "blocked" if blocked else "declined",
-        "answer": text,
-        "checks": AnswerChecks(filtered=reasons),
+        "status": "blocked" if shown.blocked else "declined",
+        "answer": shown.text,
+        "checks": AnswerChecks(filtered=shown.reasons),
     }
 
 
@@ -431,18 +451,16 @@ async def answer(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str,
         answer_input(question, result, state.get("metric")),
         Answer,
     )
-    screened = screen(called.output.answer)
+    shown = await _cleared(runtime.context.tools, screen(called.output.answer))
     allowed = [question, result.executed_sql]
     clarification = state.get("clarification")
     if clarification is not None:
         allowed.append(clarification.reply)
-    unsupported = (
-        () if screened.blocked else unsupported_numbers(screened.text, result, allowed=allowed)
-    )
+    unsupported = () if shown.blocked else unsupported_numbers(shown.text, result, allowed=allowed)
     return {
-        "status": "blocked" if screened.blocked else "answered",
-        "answer": screened.text,
-        "checks": AnswerChecks(filtered=screened.reasons, unsupported_numbers=unsupported),
+        "status": "blocked" if shown.blocked else "answered",
+        "answer": shown.text,
+        "checks": AnswerChecks(filtered=shown.reasons, unsupported_numbers=unsupported),
         "calls": [_record("answer", called)],
     }
 
@@ -458,7 +476,7 @@ async def fail(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, A
 @_node("stop")
 async def stop(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
     problem = state.get("problem")
-    locked = problem is not None and problem.code == "locked_out"
+    locked = problem is not None and problem.code == LOCKED_CODE
     return {"status": "blocked", "answer": LOCKED_TEXT if locked else WITHHELD_TEXT}
 
 

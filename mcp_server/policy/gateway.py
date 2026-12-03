@@ -14,7 +14,8 @@
    run_readonly_sql and explain_sql go through the validator and the role's own login.
    Before a query runs, its result columns are traced for patient keys, and a column
    that computes a new value from keys is refused (patient_keys.py); after it runs, the
-   keys shown are taken for the audit.
+   keys shown are taken for the audit. check_answer returns the agent's answer text as
+   sent, so that step 6 checks it like any result (SPEC.md safety rule 6).
 5. Presentation: a suppressed sales cell reads as words.
 6. The output filter, on every string and number of the outgoing payload, errors and
    echoed SQL included. A hit replaces the whole result with one generic error and
@@ -80,6 +81,8 @@ from mcp_server.tools import (
     ROLE_TOOLS,
     TOOLS,
     Cell,
+    CheckAnswerInput,
+    CheckAnswerOutput,
     ColumnDescription,
     ColumnOut,
     CompiledMetricOut,
@@ -201,6 +204,7 @@ class PolicyGateway:
             "get_metric": self._get_metric,
             "run_readonly_sql": self._run_sql,
             "explain_sql": self._explain_sql,
+            "check_answer": self._check_answer,
         }
         if set(self._handlers) != set(TOOLS):
             raise RuntimeError("every tool needs exactly one handler")
@@ -436,6 +440,13 @@ class PolicyGateway:
             rewrites=list(query.rewrites),
             audit_id=audit_id,
         )
+
+    def _check_answer(
+        self, _: Principal, params: CheckAnswerInput, __: _Record, ___: str
+    ) -> CheckAnswerOutput:
+        # The check is the output filter in _finish: a hit blocks the text, raises the
+        # alert and counts toward the lockout, as a result's hit does.
+        return CheckAnswerOutput(text=params.text)
 
     def _notes(self, role: Role) -> list[str]:
         period = self.catalog.period

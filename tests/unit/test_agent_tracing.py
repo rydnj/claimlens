@@ -88,6 +88,7 @@ async def test_one_trace_per_question_with_a_span_per_node_call_and_tool(
     assert found.count("llm.call") == 3
     tools = [(item.attributes or {}).get("mcp.tool.name") for item in spans]
     assert sorted(str(tool) for tool in tools if tool) == [
+        "check_answer",
         "describe_schema",
         "get_metric",
         "run_readonly_sql",
