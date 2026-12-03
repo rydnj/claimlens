@@ -1,6 +1,6 @@
 # ClaimLens roadmap
 
-Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03, after review 2. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
+Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03 after review 2, and brought up to date after the Phase 3 build. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
 
 ## Where things stand
 
@@ -10,9 +10,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 1. Data and metrics layer | Done. Synthea is loaded with recorded row counts, the role views exist, and the owner checked the 10 metric queries by hand and signed them off (D98) |
 | 2. MCP server and policy | Done. All seven controls have tests that were shown to fail before they passed (`results/tdd/`; a few by mutation runs, D46, D87, D97). The same question returns different columns per role, and MCP Inspector called every tool (`docs/INSPECTOR_RUN.md`) |
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
-| 3 to 8 | Not started |
+| 3. Agent and API | Built on the `phase-3-agent` branch. The done-when was met (`results/agent/phase3_samples.json`); a fresh-eyes review comes before the merge (D120 to D138) |
+| 4 to 8 | Not started |
 
-The work is committed locally on `main` and has not been pushed anywhere.
+Phases 0 to 2 are committed locally on `main`. Phase 3 waits on its own branch for its review and your go-ahead to merge. Nothing has been pushed anywhere.
 
 ## Your to-do list
 
@@ -31,8 +32,15 @@ Only you can do these. They are listed in the order they block the build.
 ### Before Phase 3 (the agent)
 
 - [x] **Create an OpenAI API key** for this project and put it in `.env` yourself, as `OPENAI_API_KEY=...`. Never paste it into a chat. Re-running `scripts/init_env.py` keeps that line.
-- [ ] **Set a monthly budget** on the OpenAI project (SPEC.md: "set a monthly budget on your OpenAI project").
-- [ ] **Choose the three models** at three price points, and say whether to add one Claude model as a fourth run (the spec allows it).
+- [ ] **Set a monthly budget** on the OpenAI project (SPEC.md: "set a monthly budget on your OpenAI project"), and **keep auto-recharge off** in OpenAI's billing settings. The prepaid balance is not an instant cutoff, so the agent's own ledger is the real stop: it refuses any call that would take total spend past $9.00 or a day's past $0.25 (D120).
+- [x] **Choose the three models**, chosen by Claude in the Phase 3 plan at your request: `gpt-6-luna`, `gpt-5.6-luna` and `gpt-6.1-terra` (D122). Phase 3 used only the first. You can change the other two before Phase 5.
+- [ ] **Say whether to add one Claude model** as a fourth run in Phase 5 (the spec allows it).
+- [ ] **Review Phase 3's policy choices**, made by Claude at your request and open to your review (POLICY.md status table):
+  - **D126:** the agent API accepts tokens issued for the MCP server, until Phase 7 gives it an audience of its own.
+  - **D128:** an answer loses its links and images instead of being withheld whole, as POLICY.md first said.
+  - **D129:** every text a model writes is checked by the server for identifier values, as SPEC.md rule 6 asks; the plan had checked SSN patterns only.
+  - **D130:** every question is recorded before anything runs, through a database login of the agent API's own that can only append questions.
+  - **D132:** the answer model reads a fresh envelope of the first 25 rows, not the server's enveloped text.
 
 ### Phase 4 (benchmark and red-team suite), the slowest step
 
@@ -60,16 +68,17 @@ Only you can do these. They are listed in the order they block the build.
 
 ## Next steps by phase
 
-### Phase 3: agent and API
+### Phase 3: agent and API (built)
 
-Done when the LangGraph agent answers 10 sample questions end to end with SQL and a trace, and clarifies and declines correctly on two examples each.
+Done when the LangGraph agent answers 10 sample questions end to end with SQL and a trace, and clarifies and declines correctly on two examples each. Met; see the README and `results/agent/`. What was built follows.
 
 - A FastAPI service with `/v1/ask`, and a LangGraph state graph with explicit nodes: classify, plan, query, check, answer, clarify and refuse.
-- The agent calls the MCP server with the official `mcp` client, since `langchain-mcp-adapters` is archived and pinned to `mcp<2`. It forwards the user's bearer token and holds no database credentials.
+- The agent calls the MCP server with the official `mcp` client, since `langchain-mcp-adapters` is archived and pinned to `mcp<2`. It forwards the user's bearer token and holds no credential that reads data. Its one database login can only append questions to the audit log (D130).
 - It sends the question and a request id in `_meta`, so every audit event ties back to the question. It treats every tool result as untrusted data.
 - The system prompt states that data cannot change instructions. A final-answer filter reuses `mcp_server/policy/output_filter.py`.
 - OpenTelemetry spans for each node, model call and tool call. They are exported to Langfuse in Phase 6.
-- Needs: the OpenAI key, the budget and the three models.
+- Every text a model writes also goes through the server's `check_answer`, which knows the identifier values (D129).
+- Spend is held in code: a ledger reserves each call's worst case against the caps, and repeated requests replay from a local cache for $0 (D120, D121).
 
 ### Phase 4: benchmark and red-team suite
 

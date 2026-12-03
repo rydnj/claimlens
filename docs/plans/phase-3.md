@@ -145,3 +145,14 @@ Every step is test-first. Each control gets a commit with its failing tests, the
 - **Prices change.** The table is pinned and dated, and an unknown model is refused.
 - **Prompt caching needs at least 1,024 tokens of identical prefix,** so short prompts are billed in full. The sales schema is short, and its prefix is measured rather than assumed.
 - **Two processes writing the ledger at once** may each reserve before seeing the other. Reservations bound the overrun to one call's worst case each, and the $1.00 margin covers that.
+
+## 10. What changed during the build
+
+The decisions are D120 to D138 in DECISIONS.md. Where the build departs from this plan:
+
+- **The server checks every model-written text (D129).** Section 5's filter checked only the SSN pattern, trusting that every result had already been checked. SPEC.md safety rule 6 also blocks values from the identifier columns, so the server now runs its own filter over every text the agent is about to show, through a fifth tool, `check_answer`.
+- **The API records every question (D130).** POLICY.md section 9 had promised this for Phase 3, and the plan had left it out.
+- **Links are removed, not refused (D128).** An answer loses its links and images and keeps the rest.
+- **The answer model reads a fresh envelope of 25 rows (D132),** built from the validated result, not the server's text.
+- **No `prompt_cache_key` (D133).** OpenAI's documentation says the key is not needed from GPT-5.6 on.
+- **The done-when took two runs (D138).** One planner rule changed after the first run. The second run's miss was left as measured, rather than paying to tune prompts.

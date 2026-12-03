@@ -5,6 +5,8 @@ client, calls every tool for every role with a dev token. The results are in
 `results/inspector/`. Every count below comes from `results/inspector/summary.json`.
 The automated tests in `tests/integration/` cover the same controls on every test run.
 
+The run predates Phase 3's fifth tool, `check_answer` (D129), so its tool lists show four tools for supervisors and analysts and three for sales. The integration tests check the current lists.
+
 ## How it ran
 
 | Item | Value (from `results/inspector/run.json`) |

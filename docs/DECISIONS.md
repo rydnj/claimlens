@@ -712,3 +712,164 @@ Four reviewers with no part in the build each rechecked one area, read-only. Rev
   - **D72.** A metric that adds up published cells would leave out the suppressed ones and report a total that is too low, without saying so. A confident wrong number is worse than none, and sales still reads every published total directly.
   - **D73.** One neutral text for every suppressed cell is standard practice. "Fewer than 11" would be false for complementary cells, and two different texts would tell a reader which cells are the small ones.
   - **Tighter rules.** Each narrows what a query or a caller can do, none changes what a role sees, and four fresh reviewers rechecked them (review 2).
+
+## Phase 3: the agent and API (2026-12-03)
+
+The plan is `docs/plans/phase-3.md`. The owner asked Claude to plan the phase and build it, to spend the $10 OpenAI wallet as little as possible, and to choose as a system-design professional would. The entries below record those choices, including where the build departs from the plan or from POLICY.md's first wording.
+
+### D120. Every model call is reserved against a hard cap before it is sent
+- **Choice:** a spend ledger (`agent/llm/ledger.py`, a JSON lines file) reserves each call's worst case before the call: its input priced as uncached, plus its output cap. After the call it settles the reservation at the real cost from the response's usage.
+  - A call is refused if it would cross any of three caps: the total ($9.00, so the wallet's last dollar is never reachable), the UTC day's ($0.25) or its run's (the samples script's `--max-usd`, $0.10 across all of its runs).
+  - An unsettled reservation stays counted, a ledger line that cannot be read stops all spending, and a timed-out call settles at its worst case.
+  - Prices are pinned in `agent/pricing.yaml` with their source and date; a model without a price is refused. The SDK's own retries are off, so every attempt passes through the ledger.
+- **Alternatives:** the prepaid balance alone; adding up costs after each call; the OpenAI project's budget alone.
+- **Why:** the wallet holds $10 and will not be topped up, and OpenAI's help page says the prepaid balance is not an instant cutoff. Only a check before each call can hold a cap. Reserving the worst case keeps concurrent calls from overspending together, and counting reservations that were never settled covers a process that died mid-call.
+
+### D121. Repeated requests replay from a local cache at no cost
+- **Choice:** a response cache (`agent/llm/cache.py`, in `.dev/llm_cache/`, owner-only) keyed by everything that can change an answer: the model, instructions, input, output cap, reasoning effort and answer schema. It has three modes: read-write (the default), replay-only, which needs no key and fails on a miss, and off.
+- **Alternatives:** no cache; a cache keyed by the question.
+- **Why:** development reruns and Phase 7's CI must not spend. A change to any part of the request misses, rather than replaying an answer to a different prompt.
+
+### D122. One model for every call in Phase 3, with effort and output caps set
+- **Choice:** classify, plan and answer all use `gpt-6-luna`, with reasoning effort `none`, `low` and `none`, and output caps of 400, 2,000 and 600 tokens. The plan's middle and top models (`gpt-5.6-luna`, `gpt-6.1-terra`) wait for Phase 5, and the owner can still change any of the three before then.
+- **Alternatives:** `gpt-5-nano` and `gpt-5-mini`, which retire on 2026-12-11; a stronger planner now.
+- **Why:** it is the cheapest current model with Structured Outputs and effort `none`, and the done-when was met on it (`results/agent/phase3_samples.json`). Effort is always set explicitly, since these models default to `medium`.
+
+### D123. The planner never sees data, and the model that sees data has no tools
+- **Choice:** a LangGraph state graph.
+  - **Classify** routes to clarify, refuse or plan.
+  - **Plan, query and check** run in turn, and check moves on to answer, one retry of the plan, fail or stop.
+  - **What each call reads:** classify and plan read the question, the role's schema and metric catalog, and on a retry the server's refusal. Only the answer call reads rows, and it can call nothing.
+- **Alternatives:** a tool-calling loop in which one model reads results and chooses the next call; sample rows in the planner's prompt.
+- **Why:** injected text in a result can then change only the wording of one answer, and the filters check that wording (D128, D129); it cannot start a query. In a loop, data steers the tool calls.
+
+### D124. At most four model calls and one retry per question
+- **Choice:** classify, at most two plans and one answer.
+  - A refused or failed query is retried once, with the server's refusal in the prompt.
+  - Two refusals for data outside the role (`table_not_allowed`, `column_not_found` and the like) end in a fixed decline.
+  - A `blocked` or `locked_out` refusal stops the question at once with a fixed text.
+  - An empty result gets a fixed answer and no model call, and a clarification is asked at most once.
+- **Alternatives:** retrying until a query runs; retrying after a block.
+- **Why:** each question's cost stays bounded. An agent that retried around an identifier block would be probing it for the user.
+
+### D125. The official MCP client, with the user's own token, one client per request
+- **Choice:** `agent/tools.py` wraps the `Client` of `mcp` 2.3.0 over Streamable HTTP.
+  - Each request opens its own client with the user's bearer token and sends the question and the request id in `_meta`.
+  - Results are validated against the server's own output models.
+  - A refusal is read only from a well-formed envelope. Anything else becomes `ToolUnavailable`, without the server's or the transport's text.
+- **Alternatives:** `langchain-mcp-adapters`, which is archived and pinned to `mcp<2`; a service account for the agent.
+- **Why:** the server must judge every call by the user's role. The agent holds no credential that reads data, so it cannot be a confused deputy.
+
+### D126. The agent API accepts tokens issued for the MCP server
+- **Choice:** the API verifies a token exactly as the MCP server does (same verifier, issuer and audience), then forwards the same token.
+- **Alternatives:** an audience of the API's own, with OAuth token exchange (RFC 8693) for an MCP-audience token; a client-credentials token for the agent.
+- **Why:** the development issuer has one resource, and the API is its front end. Strictly, the API accepts a token that was not issued for it, which POLICY.md section 10 forbids the MCP server to do. When the hosted identity provider comes in Phase 7, the API is to get its own audience and exchange tokens. Until then this is a residual risk (POLICY.md section 12).
+
+### D127. A stateless API: a clarification comes back with the next request
+- **Choice:** `POST /v1/ask` takes `{"question", "clarification": {"asked", "reply"} | null}` and keeps nothing between requests. Both texts are the user's words to the model, in tags the rules name.
+- **Alternatives:** server-side conversations.
+- **Why:** any number of processes can serve, and there is no stored conversation to expire, secure or leak.
+
+### D128. The final filter removes links and images and blocks SSN patterns and envelope markers
+- **Choice:** `agent/safety.py` checks every text a model wrote.
+  - **Stripped:** format characters.
+  - **Removed:** images, link definitions, links (keeping their text), HTML tags and bare URLs.
+  - **Blocked:** if the original or the cleaned text holds an SSN pattern (the server's own check, with no fingerprints) or an envelope delimiter, the whole text is replaced with a fixed one.
+- **Alternatives:** withholding any answer that holds a link, as POLICY.md section 8 first said; links to approved hosts only.
+- **Why:** a link or an image is how an answer would leak data, because the user's browser fetches it. Removing it closes that channel and keeps an answer that is otherwise fine. An SSN or a delimiter cannot be cut safely out of text the model built around it. POLICY.md now says this.
+
+### D129. The server checks every model-written text for identifier values (`check_answer`)
+- **Choice:** a fifth MCP tool, open to every role.
+  - **What is checked:** after its own filter (D128), the agent sends every text a model wrote, whether the answer, a clarifying question or a decline. The server runs the same output filter over it as over every result: the SSN pattern and the fingerprints of every identifier value.
+  - **What the server does:** a pass returns the text unchanged. A hit blocks it with the same generic error as a result's hit, raises the alert and counts toward the lockout.
+  - **What the agent shows:** a text only on a pass. `locked_out` shows the lock message, any other refusal withholds the text, and a server the agent cannot read fails the request (502).
+  - **What is not sent:** fixed texts.
+  - **What is recorded:** the audit event keeps the text's SHA-256 and length, never the text, and the trace keeps its length only. Texts are capped at 10,000 characters.
+- **Alternatives:**
+  - the plan's design, in which the agent checked only the SSN pattern and trusted that every result had already been checked;
+  - giving the agent the fingerprint key and digests;
+  - keeping the text in the audit log.
+- **Why:**
+  - **The spec requires it.** SPEC.md safety rule 6 blocks any answer that holds an SSN pattern or a value from the identifier columns, and the plan had dropped the second half without asking.
+  - **Results can each pass while the answer leaks.** An answer can hold an identifier that no single result held: copied from the question, or put together under injected instructions from pieces that each passed.
+  - **The key stays on the server.**
+  - **A digest, not the text.** The audit log is append-only, so a text kept there could never be removed. A digest still proves which text was checked, though it hides nothing that can be guessed.
+  - **No new way to probe.** A literal in a `SELECT` already reaches the same filter, and the lockout bounds both (POLICY.md section 12). The server's instructions to MCP clients now say to pass answers through `check_answer`.
+
+### D130. The API records every question before anything runs (`audit.questions`)
+- **Choice:** the API writes each question to `audit.questions` right after the token and input checks, before the quota, the budget and any model or tool call. The record holds the question, its clarification, the subject, the role, the client address and the request id.
+  - **Its own login:** the API writes as `cl_question_writer`, which can insert into that table and do nothing else.
+  - **Fail closed:** a question the log does not take within 5 seconds is refused (503), and nothing runs.
+  - **Like the event log:** the table is append-only like `audit.events`, the database stamps each row's time, and the request id is the correlation id that the question's MCP events carry.
+  - **Readiness:** `/readyz` reports whether the log answers.
+- **Alternatives:**
+  - relying on the claimed question in MCP events;
+  - writing one record when the question ends, with its outcome;
+  - giving the API the MCP server's audit writer.
+- **Why:**
+  - **The spec and the policy require it.** SPEC.md rule 7 records every question, and POLICY.md section 9 has the API keep that record itself, so neither a direct MCP client nor a hijacked agent can replace it.
+  - **Phase 3 had not built it.** A question that made no MCP call left no record at all: a decline before D129, a quota or budget refusal, or a model failure.
+  - **Written first,** the record exists even when the question later fails.
+  - **Separate logins** keep each writer from forging the other's records.
+  - **One credential.** The agent now holds a database credential, which can only append questions. In Phase 7 its container is to receive that password and no other.
+
+### D131. Faithfulness is measured, not enforced
+- **Choice:** every number in an answer must appear in the result, allowing for rounding, percentages, scale words and sign. The row count and numbers inside text cells count as present. Numbers that are not found are recorded with the answer (`checks.unsupported_numbers`), and the answer is still shown.
+- **Alternatives:** withholding such an answer; asking the model again.
+- **Why:** derived numbers, such as a difference or a share, are often right and would be withheld, and a second call costs money. Phase 5 reports the rate.
+
+### D132. The answer model reads a fresh envelope of at most 25 rows
+- **Choice:** the agent builds the answer's data block from the validated structured result, with the server's own `envelope()`, a fresh nonce, the first 25 rows and text cells cut to 200 characters. The API's table shows up to 200 rows.
+- **Alternatives:** passing the server's enveloped text to the model, as POLICY.md section 8 said.
+- **Why:** the structured result is the copy the agent validated. The server's text can hold 1,000 rows, which costs tokens and helps no answer, and the same envelope rules apply either way. POLICY.md now says this.
+
+### D133. One byte-stable prefix per role, without `prompt_cache_key`
+- **Choice:** classify and plan share one instruction prefix per role: the rules, then the role's schema and metric catalog as canonical JSON. The question and any data come after it. The API keeps each role's prefix for 10 minutes. No `prompt_cache_key` is sent. `PROMPT_VERSION` hashes the templates; the schema and catalog come from the server and change with it.
+- **Alternatives:** a `prompt_cache_key` per role; building the prefix afresh for every question.
+- **Why:** OpenAI caches a prompt's repeated start, and its documentation says the key is not needed from GPT-5.6 on. Cached input tokens are recorded per question in `results/agent/phase3_samples.json`.
+
+### D134. The API refuses whatever it can before spending
+- **Choice:** the checks run in this order:
+  1. a fresh request id, never the client's;
+  2. the token and its scope;
+  3. a body of at most 16 KiB and a question of 1 to 1,000 characters;
+  4. the question log (D130);
+  5. a per-user quota, 6 a minute and 200 a day by default, in sliding windows that do not count a refused question;
+  6. at least $0.02 of room under every cap;
+  7. one of 4 slots within 5 seconds;
+  8. then the graph, under a 120-second limit.
+
+  Errors carry a fixed code and message and the request id, and a refusal at the daily cap carries `Retry-After` up to UTC midnight. Every response carries `X-Request-Id`, `Cache-Control: no-store` and `nosniff`, and no server header.
+- **Alternatives:** checking the budget only inside the model client.
+- **Why:** a request that will be refused costs nothing, and the ledger stays the hard stop.
+
+### D135. Quotas live in each process's memory
+- **Choice:** per-subject sliding windows in memory (`agent/quotas.py`), forgetting idle subjects beyond 10,000.
+- **Alternatives:** a shared store such as Redis or the database.
+- **Why:** one process serves now, and the ledger's caps hold across processes. Several processes would each count on their own; if Phase 7 runs more than one, the quotas move to a shared store.
+
+### D136. Traces go to a private JSON lines file and hold no rows or answers
+- **Choice:** OpenTelemetry spans:
+  - `agent.ask`;
+  - `agent.node.*`;
+  - `llm.call`, with `gen_ai.*` attributes, tokens and cost;
+  - `mcp.tool`, with the tool's name, the SQL and counts for a query, and only the length for an answer check.
+
+  Errors record their type only, and a question holding an SSN pattern is withheld from the trace. Spans go to `.dev/traces/agent.jsonl`, in a folder only the owner can open. Langfuse comes in Phase 6.
+- **Alternatives:** Langfuse now; tracing answers.
+- **Why:** POLICY.md section 11 holds every copy of the data to the same rules, and the people who read traces are not limited to the user's role.
+
+### D137. The controls were written test-first; the other modules were tested as they were written
+- **Choice:** five controls each had a failing run before their code: the budget guard, the final filter, the API's checks, the answer check and the question log. The records are `results/tdd/agent-*-red.txt`, `answer-check-red.txt` and `question-log-red.txt`.
+  - **Mutation runs:** the question log's database tests first failed at the missing table, before reaching what each checks. Mutation runs show that each fails on its own property (`question-log-mutations-*.txt`), as in D97.
+  - **Tests with the code:** the prompts, graph, client, tracing and quotas got their tests in the same commits as their code.
+- **Alternatives:** test-first for every module.
+- **Why:** CLAUDE.md requires tests first for every policy control, and the same suites cover the rest.
+
+### D138. The done-when was measured on the cheapest model, without paying to tune prompts
+- **Choice:** `scripts/agent_samples.py` serves the MCP server and the API in one process on free ports, with real HTTP between them. It asks the 14 questions in `evals/phase3_samples.yaml` and checks the done-when itself.
+  - **Between runs 1 and 2,** one planner rule changed: a metric's rows come sorted by its dimensions, not ranked, so a ranking or a top N is written as SQL. Run 1's s06 had answered a top-ten question from a metric's rows.
+  - **Left as measured:** run 2's s10 summed the all-payers row where the question asked for each plan type.
+  - **The result:** both runs met the done-when (`results/agent/phase3_samples_run1.json`, `results/agent/phase3_samples.json`).
+- **Alternatives:** tuning the prompts until every sample is right; the middle model for the misses, the plan's fallback.
+- **Why:** tuning prompts with paid calls is what the wallet cannot afford, and Phase 5 measures accuracy on 150 reviewed items.

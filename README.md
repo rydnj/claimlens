@@ -2,7 +2,7 @@
 
 A governed AI analyst for insurance claims data. Non-technical users ask questions in plain English, an agent answers through an MCP server of read-only SQL tools, and patient data is masked by role inside the database. Synthetic data only, generated with [Synthea](https://github.com/synthetichealth/synthea).
 
-> **Status:** under construction. Phase 1 (the data and metrics layer) and Phase 2 (the MCP server and policy layer) are built; the agent, evaluation and web app come next. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+> **Status:** under construction. Phase 1 (the data and metrics layer), Phase 2 (the MCP server and policy layer) and Phase 3 (the agent and its API) are built; the benchmark, the evaluation and the web app come next. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ## Dataset
 
@@ -66,6 +66,47 @@ Sales tables (summary cells only, suppressed when the database is built):
 | `regions` | 14 |
 <!-- END GENERATED: dataset -->
 
+## The agent
+
+`POST /v1/ask` answers one question (`agent/`).
+
+1. **Before any model call,** the API checks the bearer token exactly as the MCP server does and records the question in the audit log. It then applies per-user quotas and hard spend caps.
+2. **Classify.** A LangGraph graph routes the question: it asks one clarifying question, declines it, or plans a query from the role's schema and metrics.
+3. **Query.** The MCP server runs the query under the token's role. The model that plans never sees data.
+4. **Answer.** A model that can call nothing writes the answer from the rows.
+5. **Check.** Every text a model wrote passes the agent's own filter, then the server's identifier check, before the user sees it.
+
+The design is in [docs/plans/phase-3.md](docs/plans/phase-3.md) and decisions D120 to D138.
+
+<!-- BEGIN GENERATED: agent -->
+The done-when run asked 14 questions through the agent API on `gpt-6-luna`, prompt version `5c1e5595d6b0`, on 2026-12-03 (`results/agent/phase3_samples.json`).
+
+| Outcome | Needed | Got |
+| --- | ---: | ---: |
+| Answered with SQL and a trace | 10 | 10 |
+| Asked one clarifying question | 2 | 2 |
+| Declined | 2 | 2 |
+
+| Sample | Role | Status | Rows | Model calls | Cost | Seconds |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| s01 | supervisor | answered | 5 | 3 | $0.001256 | 4.12 |
+| s02 | supervisor | answered | 5 | 3 | $0.000285 | 3.61 |
+| s03 | supervisor | answered | 2 | 3 | $0.000243 | 5.47 |
+| s04 | analyst | answered | 10 | 3 | $0.001287 | 3.69 |
+| s05 | analyst | answered | 7 | 3 | $0.000253 | 3.17 |
+| s06 | analyst | answered | 10 | 3 | $0.000319 | 3.67 |
+| s07 | analyst | answered | 6 | 3 | $0.000252 | 2.73 |
+| s08 | sales | answered | 1 | 3 | $0.000738 | 4.25 |
+| s09 | sales | answered | 14 | 3 | $0.000244 | 3.28 |
+| s10 | sales | answered | 1 | 3 | $0.000247 | 3.91 |
+| s11 | supervisor | clarify |  | 1 | $0.000093 | 1.33 |
+| s12 | analyst | clarify |  | 1 | $0.000089 | 1.02 |
+| s13 | supervisor | declined |  | 1 | $0.000092 | 1.08 |
+| s14 | sales | declined |  | 1 | $0.000066 | 1.0 |
+
+Numbers in the answers that their results do not hold: 0. Answers the filters changed: 0. This run cost $0.0055, and all runs of the script so far $0.0109, against a cap of $0.10.
+<!-- END GENERATED: agent -->
+
 ## Running locally
 
 Prerequisites: Docker Desktop and [uv](https://docs.astral.sh/uv/).
@@ -108,6 +149,25 @@ uv run python -m mcp_server
 
 ```powershell
 uv run python -m scripts.dev_token mint --role sales
+```
+
+Run the agent API on `http://127.0.0.1:8100`, next to the MCP server. It needs `OPENAI_API_KEY` in `.env`, or `CL_LLM_CACHE=replay`, which answers only from recorded responses and never calls OpenAI. Then ask it a question with a development token:
+
+```powershell
+uv run python -m agent
+```
+
+```powershell
+$token = uv run python -m scripts.dev_token mint --role analyst
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8100/v1/ask -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body '{"question": "How many claims were there in 2025?"}'
+```
+
+The done-when run serves both servers in one process and asks the questions in `evals/phase3_samples.yaml`. With `--dry-run` it uses a fixed fake model and spends nothing. A real run calls OpenAI and stops at `--max-usd`, which caps all of its runs together. `scripts.llm_spend` reports what the spend ledger holds and what is left under each cap.
+
+```powershell
+uv run python -m scripts.agent_samples --dry-run
+uv run python -m scripts.agent_samples
+uv run python -m scripts.llm_spend
 ```
 
 Run the checks. `tests/db` and `tests/integration` need the loaded database.

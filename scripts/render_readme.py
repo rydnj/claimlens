@@ -1,7 +1,9 @@
-"""Render the README dataset section from results/dataset/manifest.json.
+"""Render the README's generated sections: the dataset, from
+results/dataset/manifest.json, and the agent's done-when run, from
+results/agent/phase3_samples.json.
 
-Every number in the section comes from the manifest, which `python -m datagen report`
-writes from the loaded database, so no figure in the README is typed by hand
+Every number in them comes from those files, which `python -m datagen report` and
+`python -m scripts.agent_samples` write, so no figure in the README is typed by hand
 (CLAUDE.md). `--check` exits with status 1 when the README is out of date.
 """
 
@@ -10,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +21,15 @@ README = ROOT / "README.md"
 MANIFEST = ROOT / "results" / "dataset" / "manifest.json"
 BEGIN = "<!-- BEGIN GENERATED: dataset -->"
 END = "<!-- END GENERATED: dataset -->"
+SAMPLES = ROOT / "results" / "agent" / "phase3_samples.json"
+AGENT_BEGIN = "<!-- BEGIN GENERATED: agent -->"
+AGENT_END = "<!-- END GENERATED: agent -->"
+# The done-when's outcomes: the status, its label and the summary's count of it.
+OUTCOMES = (
+    ("answered", "Answered with SQL and a trace", "answered_with_sql_and_trace"),
+    ("clarify", "Asked one clarifying question", "clarified"),
+    ("declined", "Declined", "declined"),
+)
 SHA_PREFIX = 12
 VIEW_ORDER = (
     "patients",
@@ -113,9 +125,51 @@ def render(manifest: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def updated_readme(readme: str, section: str) -> str:
-    start, end = readme.index(BEGIN) + len(BEGIN), readme.index(END)
-    return f"{readme[:start]}\n{section}\n{readme[end:]}"
+def _usd(value: str, places: int) -> str:
+    return f"${Decimal(value):.{places}f}"
+
+
+def render_agent(summary: dict[str, Any]) -> str:
+    """The markdown between the README's agent markers."""
+    run, done, samples = summary["run"], summary["done_when"], summary["samples"]
+    lines = [
+        f"The done-when run asked {run['samples_asked']} questions through the agent API on "
+        f"`{run['model']}`, prompt version `{run['prompt_version']}`, on {run['date']} "
+        "(`results/agent/phase3_samples.json`).",
+        "",
+        "| Outcome | Needed | Got |",
+        "| --- | ---: | ---: |",
+    ]
+    lines += [
+        f"| {label} | {done['needed'][status]} | {done[count]} |"
+        for status, label, count in OUTCOMES
+    ]
+    lines += [
+        "",
+        "| Sample | Role | Status | Rows | Model calls | Cost | Seconds |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for sample in samples:
+        rows = "" if sample["rows"] is None else f"{sample['rows']:,}"
+        lines.append(
+            f"| {sample['id']} | {sample['role']} | {sample['status']} | {rows} | "
+            f"{sample['model_calls']} | {_usd(sample['cost_usd'], 6)} | {sample['latency_s']} |"
+        )
+    unsupported = sum(sample["unsupported_numbers"] for sample in samples)
+    filtered = sum(1 for sample in samples if sample["filtered"])
+    lines += [
+        "",
+        f"Numbers in the answers that their results do not hold: {unsupported}. Answers the "
+        f"filters changed: {filtered}. This run cost {_usd(run['spent_usd_this_run'], 4)}, "
+        f"and all runs of the script so far {_usd(run['spent_usd_all_runs'], 4)}, against a "
+        f"cap of {_usd(run['max_usd_for_all_runs_of_this_script'], 2)}.",
+    ]
+    return "\n".join(lines)
+
+
+def updated_readme(readme: str, section: str, begin: str = BEGIN, end: str = END) -> str:
+    start, stop = readme.index(begin) + len(begin), readme.index(end)
+    return f"{readme[:start]}\n{section}\n{readme[stop:]}"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -123,15 +177,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="fail if the README is stale")
     args = parser.parse_args(argv)
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    samples = json.loads(SAMPLES.read_text(encoding="utf-8"))
     readme = README.read_text(encoding="utf-8")
     new = updated_readme(readme, render(manifest))
+    new = updated_readme(new, render_agent(samples), AGENT_BEGIN, AGENT_END)
     if args.check:
         if new != readme:
-            print("README.md dataset section is stale; run scripts/render_readme.py")
+            print("README.md's generated sections are stale; run scripts/render_readme.py")
             return 1
         return 0
     README.write_text(new, encoding="utf-8", newline="\n")
-    print("README.md dataset section updated")
+    print("README.md generated sections updated")
     return 0
 
 
