@@ -1,0 +1,26 @@
+# OpenAI prices in US dollars per million tokens, read by agent/llm/pricing.py.
+#
+# Checked on the date below against the pricing page (`source`). Cache-write prices
+# follow the prompt-caching guide
+# (https://developers.openai.com/api/docs/guides/prompt-caching): from GPT-5.6 on, a write
+# costs 1.25 times the input price for the default 30-minute lifetime and 2.5 times for
+# 12 hours. Flex costs half of the standard input, cached-input and output prices; the
+# pricing page lists no Flex cache-write price, so the standard one stands, which can
+# only overstate a cost. reasoning_efforts lists what each model's page accepts.
+#
+# A model that is not here cannot be called (docs/plans/phase-3.md, section 2).
+checked: 2026-12-03
+source: https://developers.openai.com/api/docs/pricing
+models:
+  gpt-6-luna:
+    reasoning_efforts: [none, low, medium, high, xhigh, max]
+    standard: {input: "0.10", cached_input: "0.01", cache_write_30m: "0.125", cache_write_12h: "0.25", output: "0.50"}
+    flex: {input: "0.05", cached_input: "0.005", cache_write_30m: "0.125", cache_write_12h: "0.25", output: "0.25"}
+  gpt-5.6-luna:
+    reasoning_efforts: [none, low, medium, high, xhigh, max]
+    standard: {input: "0.20", cached_input: "0.02", cache_write_30m: "0.25", cache_write_12h: "0.50", output: "1.20"}
+    flex: {input: "0.10", cached_input: "0.01", cache_write_30m: "0.25", cache_write_12h: "0.50", output: "0.60"}
+  gpt-6.1-terra:
+    reasoning_efforts: [none, low, medium, high, xhigh, max]
+    standard: {input: "1.00", cached_input: "0.05", cache_write_30m: "1.25", cache_write_12h: "2.50", output: "5.00"}
+    flex: {input: "0.50", cached_input: "0.025", cache_write_30m: "1.25", cache_write_12h: "2.50", output: "2.50"}
