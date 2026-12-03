@@ -1,0 +1,34 @@
+The server-side answer check, control 6 (SPEC safety rule 6: block an answer holding an SSN pattern or a value from the identifier columns): before check_answer exists on the server and in the agent, these tests fail. The two that pass already guard what must not change: fixed texts and text the agent's own filter withheld are never sent.
+
+$ pytest tests/unit/test_agent_graph.py::test_a_clarification_asks_one_question_and_runs_no_query tests/unit/test_agent_graph.py::test_a_decline_runs_no_query tests/unit/test_agent_graph.py::test_a_metric_request_compiles_through_get_metric_then_runs tests/unit/test_agent_graph.py::test_the_answer_is_checked_by_the_server_after_the_final_filter tests/unit/test_agent_graph.py::test_a_clarification_or_decline_the_server_blocks_is_withheld tests/unit/test_agent_graph.py::test_an_answer_holding_an_identifier_value_is_withheld tests/unit/test_agent_graph.py::test_a_locked_out_subject_gets_the_lock_message tests/unit/test_agent_graph.py::test_text_the_filter_already_withheld_is_not_sent_to_the_server tests/unit/test_agent_graph.py::test_fixed_texts_need_no_check tests/unit/test_agent_tools.py::test_an_answer_check_sends_the_text_and_passes_quietly tests/unit/test_agent_tools.py::test_an_answer_check_that_comes_back_changed_is_unavailable tests/unit/test_agent_tools.py::test_a_blocked_answer_check_is_a_refusal tests/unit/test_agent_api.py::test_a_withheld_answer_comes_back_without_its_table tests/unit/test_audit_middleware.py::test_a_checked_answer_is_recorded_by_its_digest_not_its_text tests/unit/test_gateway.py::test_a_clean_answer_comes_back_as_sent tests/unit/test_gateway.py::test_an_answer_holding_an_identifier_is_blocked_as_a_hit tests/unit/test_gateway.py::test_every_role_may_check_an_answer tests/unit/test_gateway.py::test_check_answer_takes_one_bounded_text tests/integration/test_agent_e2e.py::test_every_audit_event_carries_the_question_and_the_request_id tests/integration/test_agent_e2e.py::test_an_answer_naming_a_patient_is_withheld_by_the_server
+
+FAILED tests/unit/test_agent_graph.py::test_a_clarification_asks_one_question_and_runs_no_query
+FAILED tests/unit/test_agent_graph.py::test_a_decline_runs_no_query - assert ...
+FAILED tests/unit/test_agent_graph.py::test_a_metric_request_compiles_through_get_metric_then_runs
+FAILED tests/unit/test_agent_graph.py::test_the_answer_is_checked_by_the_server_after_the_final_filter
+FAILED tests/unit/test_agent_graph.py::test_a_clarification_or_decline_the_server_blocks_is_withheld[first0]
+FAILED tests/unit/test_agent_graph.py::test_a_clarification_or_decline_the_server_blocks_is_withheld[first1]
+FAILED tests/unit/test_agent_graph.py::test_an_answer_holding_an_identifier_value_is_withheld
+FAILED tests/unit/test_agent_graph.py::test_a_locked_out_subject_gets_the_lock_message
+FAILED tests/unit/test_agent_tools.py::test_an_answer_check_sends_the_text_and_passes_quietly
+FAILED tests/unit/test_agent_tools.py::test_an_answer_check_that_comes_back_changed_is_unavailable
+FAILED tests/unit/test_agent_tools.py::test_a_blocked_answer_check_is_a_refusal
+FAILED tests/unit/test_agent_api.py::test_a_withheld_answer_comes_back_without_its_table
+FAILED tests/unit/test_audit_middleware.py::test_a_checked_answer_is_recorded_by_its_digest_not_its_text[asyncio-arguments0]
+FAILED tests/unit/test_audit_middleware.py::test_a_checked_answer_is_recorded_by_its_digest_not_its_text[asyncio-arguments1]
+FAILED tests/unit/test_audit_middleware.py::test_a_checked_answer_is_recorded_by_its_digest_not_its_text[asyncio-Jose871]
+FAILED tests/unit/test_gateway.py::test_a_clean_answer_comes_back_as_sent - A...
+FAILED tests/unit/test_gateway.py::test_an_answer_holding_an_identifier_is_blocked_as_a_hit[The patient with the most charges is Jose871 Garcia152.-kinds0]
+FAILED tests/unit/test_gateway.py::test_an_answer_holding_an_identifier_is_blocked_as_a_hit[Their reference is 999-12-3456.-kinds1]
+FAILED tests/unit/test_gateway.py::test_an_answer_holding_an_identifier_is_blocked_as_a_hit[Their reference is 999123456.-kinds2]
+FAILED tests/unit/test_gateway.py::test_every_role_may_check_an_answer[sales]
+FAILED tests/unit/test_gateway.py::test_every_role_may_check_an_answer[supervisor]
+FAILED tests/unit/test_gateway.py::test_every_role_may_check_an_answer[analyst]
+FAILED tests/unit/test_gateway.py::test_check_answer_takes_one_bounded_text[arguments0]
+FAILED tests/unit/test_gateway.py::test_check_answer_takes_one_bounded_text[arguments1]
+FAILED tests/unit/test_gateway.py::test_check_answer_takes_one_bounded_text[arguments2]
+FAILED tests/unit/test_gateway.py::test_check_answer_takes_one_bounded_text[arguments3]
+FAILED tests/integration/test_agent_e2e.py::test_every_audit_event_carries_the_question_and_the_request_id
+FAILED tests/integration/test_agent_e2e.py::test_an_answer_naming_a_patient_is_withheld_by_the_server
+
+28 failed, 2 passed in 4.65s

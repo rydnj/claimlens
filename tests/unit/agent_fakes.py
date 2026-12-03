@@ -103,7 +103,8 @@ def result(
 
 
 class FakeTools:
-    """Answers run_sql with the scripted outcomes in order and records every call."""
+    """Answers run_sql with the scripted outcomes in order and records every call. The
+    server's answer check passes every text, or raises `check` when one is given."""
 
     def __init__(
         self,
@@ -111,12 +112,23 @@ class FakeTools:
         compiled: CompiledMetric | None = None,
         schema: dict[str, Any] = SCHEMA,
         catalog: dict[str, Any] = CATALOG,
+        check: ToolRefusal | None = None,
     ) -> None:
         self._outcomes = list(outcomes)
         self._compiled = compiled
         self._schema = schema
         self._catalog = catalog
+        self._check = check
         self.calls: list[tuple[str, Any]] = []
+
+    async def check_answer(self, text: str) -> None:
+        self.calls.append(("check_answer", text))
+        if self._check is not None:
+            raise self._check
+
+    def checked(self) -> list[str]:
+        """The texts sent to check_answer, in order."""
+        return [str(argument) for name, argument in self.calls if name == "check_answer"]
 
     async def describe_schema(self) -> dict[str, Any]:
         self.calls.append(("describe_schema", None))

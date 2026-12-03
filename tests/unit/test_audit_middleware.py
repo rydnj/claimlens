@@ -14,6 +14,7 @@ HTTP layer, up to a cap per address, and never twice.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import threading
 from functools import partial
@@ -77,6 +78,7 @@ def context(
     subject: str | None = "ana",
     request_id: int = 7,
     arguments: object = ARGUMENTS,
+    tool: str = "run_readonly_sql",
 ) -> ServerRequestContext[Any, Any]:
     scope: dict[str, Any] = {"type": "http", "client": ("127.0.0.1", 50000), "headers": []}
     if subject is not None:
@@ -94,7 +96,7 @@ def context(
         lifespan_context={},
         protocol_version="2026-07-28",
         method=method,
-        params={"name": "run_readonly_sql", "arguments": arguments} if is_call else {},
+        params={"name": tool, "arguments": arguments} if is_call else {},
         request_id=request_id,
         request=Request(scope),
     )
@@ -416,3 +418,25 @@ async def test_a_refusal_is_sent_even_when_its_event_hangs(
     finally:
         audit.release.set()
     assert any("could not be recorded" in record.getMessage() for record in caplog.records)
+
+
+# -- the agent's answer check keeps no text in the log --------------------------------
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [{"text": "Jose871 Garcia152 billed the most."}, {"text": ["Jose871 Garcia152"]}, "Jose871"],
+)
+async def test_a_checked_answer_is_recorded_by_its_digest_not_its_text(arguments: object) -> None:
+    audit = FakeAudit()
+    await middleware(audit)(context(tool="check_answer", arguments=arguments), ok_next)
+    (event,) = audit.events
+    assert event.arguments is not None
+    assert set(event.arguments) == {"text_sha256", "text_chars"}
+    assert "Jose871" not in repr(event.arguments)
+    if isinstance(arguments, dict) and isinstance(arguments["text"], str):
+        text = arguments["text"]
+        assert event.arguments == {
+            "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+            "text_chars": len(text),
+        }

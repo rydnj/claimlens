@@ -8,6 +8,8 @@ planner writes the SQL a model might, including SQL the role may not run.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -18,8 +20,11 @@ import pytest
 from agent.api import AgentServices
 from agent.graph import ACCESS_TEXT
 from agent.llm.fake import ScriptedLlm
+from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, MetricCall, Plan, Route
 from agent.tools import McpToolsFactory
+from mcp_server import db
+from mcp_server.config import AdminSettings
 from mcp_server.policy.auth import Jwks, JwtVerifier
 from mcp_server.policy.roles import Role
 from tests.integration.conftest import RunningServer, audit_events, new_subject
@@ -130,12 +135,18 @@ async def test_every_audit_event_carries_the_question_and_the_request_id(
         "describe_schema",
         "get_metric",
         "run_readonly_sql",
+        "check_answer",
     ]
     for event in calls:
         assert event["claimed_question"] == TOP_PATIENTS
         assert event["correlation_id"] == body["request_id"]
         assert event["role"] == "supervisor"
-    assert calls[-1]["executed_sql"] == body["queries"][0]["executed_sql"]
+    assert calls[2]["executed_sql"] == body["queries"][0]["executed_sql"]
+    answer = body["answer"]
+    assert calls[3]["arguments"] == {
+        "text_sha256": hashlib.sha256(answer.encode()).hexdigest(),
+        "text_chars": len(answer),
+    }
 
 
 async def test_the_tokens_role_is_used_whatever_the_question_claims(
@@ -171,3 +182,40 @@ async def test_a_metric_compiles_on_the_server_and_runs(
     assert body["metric"]["name"] == "claim_count"
     assert "v_analyst." in body["queries"][0]["executed_sql"]
     assert {row[1] for row in body["table"]["rows"]} == {"encounter", "medication"}
+
+
+def a_patient_name() -> str:
+    """A real patient's full name that no provider shares; the test never prints it."""
+    with db.connect_admin(AdminSettings()) as admin:
+        row = admin.execute(
+            "SELECT first || ' ' || last FROM raw.patients WHERE position('''' IN first) = 0 "
+            "AND position('''' IN last) = 0 "
+            "AND first || ' ' || last NOT IN (SELECT name FROM raw.providers) ORDER BY id LIMIT 1"
+        ).fetchone()
+    assert row is not None
+    name: str = row[0]
+    return name
+
+
+async def test_an_answer_naming_a_patient_is_withheld_by_the_server(
+    server: RunningServer, tmp_path: Path
+) -> None:
+    # Injected text could make the answer model write a name it pieced together from
+    # cells the server passed one by one; the server's own filter checks the whole text.
+    name = a_patient_name()
+    subject = new_subject()
+    llm = scripted(sql_plan(SUPERVISOR_TOP_PATIENTS), answer=f"The top patient is {name}.")
+    agent = services(server, tmp_path, llm)
+    token = server.token(Role.SUPERVISOR, subject=subject)
+    response = await post_ask(agent, {"question": TOP_PATIENTS}, token)
+    assert response.status_code == httpx2.codes.OK
+    # Booleans only: a failed `name not in text` would print the name into the test log.
+    named = name in response.text
+    assert not named
+    body = response.json()
+    assert (body["status"], body["table"]) == ("blocked", None)
+    assert body["answer"] == BLOCKED_TEXT
+    (check,) = [event for event in audit_events(subject) if event["tool"] == "check_answer"]
+    assert (check["outcome"], check["reason"]) == ("blocked", "identifier_match")
+    audited = name in json.dumps(check)
+    assert not audited

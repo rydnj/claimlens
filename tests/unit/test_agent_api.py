@@ -15,7 +15,9 @@ import pytest
 
 from agent.api import AgentServices
 from agent.llm.fake import ScriptedLlm
+from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, Plan, Route
+from agent.tools import ToolRefusal
 from mcp_server.policy.auth import SCOPE
 from mcp_server.policy.roles import Role
 from tests.unit.agent_fakes import (
@@ -188,3 +190,33 @@ async def test_the_role_comes_from_the_token_not_the_question(
     (classify,) = llm.requests
     assert "Your role is sales." in classify.instructions
     assert "supervisor" not in classify.instructions
+
+
+async def test_a_withheld_answer_comes_back_without_its_table(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    sql = "SELECT payer_name, count(*) AS claims FROM claims GROUP BY 1"
+    llm = ScriptedLlm(
+        {
+            "classify": [
+                Route(
+                    route="answer",
+                    difficulty="easy",
+                    reason="Claims by payer.",
+                    clarifying_question=None,
+                    decline_message=None,
+                )
+            ],
+            "plan": [Plan(approach="sql", metric=None, sql=sql, purpose="Claims by payer.")],
+            "answer": [Answer(answer="The top patient is Jose871 Garcia152.")],
+        }
+    )
+    blocked = ToolRefusal("check_answer", "blocked", "blocked by the data policy")
+    tools = FakeToolsFactory(FakeTools(result([["Acme", 1200]], sql=sql), check=blocked))
+    response = await ask(services(issuer, tmp_path, llm=llm, tools=tools), QUESTION, token(issuer))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "blocked"
+    assert body["answer"] == BLOCKED_TEXT
+    assert body["table"] is None
+    assert "Garcia152" not in response.text

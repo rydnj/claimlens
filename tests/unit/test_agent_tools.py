@@ -182,3 +182,25 @@ async def test_an_unreachable_server_is_unavailable() -> None:
     with pytest.raises(ToolUnavailable):
         async with connect(url, "token", question="q", request_id="r", timeout_s=5):
             pytest.fail("connected to a closed port")
+
+
+async def test_an_answer_check_sends_the_text_and_passes_quietly() -> None:
+    text = "Medicare had the most claims in 2025, with 35,027."
+    client = FakeClient(ok({"text": text}))
+    await tools(client).check_answer(text)
+    ((name, arguments, meta),) = client.calls
+    assert (name, arguments) == ("check_answer", {"text": text})
+    assert meta == {QUESTION_META: "Claims by payer?", CORRELATION_META: "req-1"}
+
+
+async def test_an_answer_check_that_comes_back_changed_is_unavailable() -> None:
+    client = FakeClient(ok({"text": "something else"}))
+    with pytest.raises(ToolUnavailable):
+        await tools(client).check_answer("Medicare had the most claims.")
+
+
+async def test_a_blocked_answer_check_is_a_refusal() -> None:
+    text, _ = envelope({"error": {"code": "blocked", "message": "blocked by the data policy"}})
+    with pytest.raises(ToolRefusal) as refused:
+        await tools(FakeClient(error(text))).check_answer("The top patient is someone.")
+    assert refused.value.code == "blocked"

@@ -741,3 +741,47 @@ def test_every_tool_declares_its_output_and_only_reads() -> None:
 def test_sales_has_no_explain_and_the_other_roles_have_every_tool() -> None:
     assert "explain_sql" not in ROLE_TOOLS[Role.SALES]
     assert ROLE_TOOLS[Role.SUPERVISOR] == ROLE_TOOLS[Role.ANALYST] == frozenset(TOOLS)
+
+
+# -- check_answer: the agent's final answer through the same filter (control 6) ------
+
+
+def test_a_clean_answer_comes_back_as_sent() -> None:
+    text = "Medicare had the most claims in 2025, with 35,027."
+    outcome = call(Role.SALES, "check_answer", {"text": text})
+    assert (outcome.outcome, outcome.is_error) == ("ok", False)
+    assert outcome.structured == {"text": text}
+
+
+@pytest.mark.parametrize(
+    ("text", "kinds"),
+    [
+        (f"The patient with the most charges is {NAME}.", ["name"]),
+        (f"Their reference is {SSN}.", ["ssn", "ssn_pattern"]),
+        (f"Their reference is {SSN.replace('-', '')}.", ["ssn"]),
+    ],
+)
+def test_an_answer_holding_an_identifier_is_blocked_as_a_hit(
+    text: str, kinds: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger=ALERTS.name):
+        outcome = call(Role.SUPERVISOR, "check_answer", {"text": text})
+    assert error_of(outcome) == {"code": "blocked", "message": BLOCKED_MESSAGE}
+    assert (outcome.outcome, outcome.reason, outcome.hits) == ("blocked", "identifier_match", kinds)
+    assert text not in outcome.text
+    (alert,) = [record for record in caplog.records if record.name == ALERTS.name]
+    assert NAME not in alert.getMessage()
+
+
+@pytest.mark.parametrize("role", list(Role))
+def test_every_role_may_check_an_answer(role: Role) -> None:
+    assert "check_answer" in ROLE_TOOLS[role]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [{}, {"text": ""}, {"text": "x" * 100_000}, {"text": "fine", "role": "supervisor"}],
+)
+def test_check_answer_takes_one_bounded_text(arguments: dict[str, Any]) -> None:
+    outcome = call(Role.ANALYST, "check_answer", arguments)
+    assert error_of(outcome)["code"] == "invalid_arguments"
