@@ -1,0 +1,7 @@
+The agent's final answer filter, control 6 (agent half): before agent/safety.py exists, the tests cannot import it, so the whole module fails.
+
+$ pytest tests/unit/test_agent_safety.py
+
+ERROR tests/unit/test_agent_safety.py
+
+1 error in 0.16s

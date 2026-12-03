@@ -1,0 +1,7 @@
+The agent API's checks before any model call (token, scope, input limits, quota, budget, errors): before agent/api.py exists, the tests cannot import it, so the whole module fails.
+
+$ pytest tests/unit/test_agent_api.py
+
+ERROR tests/unit/test_agent_api.py
+
+1 error in 0.16s

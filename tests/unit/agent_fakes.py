@@ -1,0 +1,145 @@
+"""Fakes for the agent's tests: the MCP server's side, scripted, with sample results.
+
+No fake here touches the network or the database; tests/integration runs the agent
+against the real MCP server.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
+from typing import Any
+
+from agent.schemas import MetricCall
+from agent.tools import Cell, CompiledMetric, QueryResult, ToolRefusal
+
+SCHEMA: dict[str, Any] = {
+    "role": "supervisor",
+    "reference_date": "2026-12-01",
+    "data_from": "2016-12-01",
+    "data_through": "2026-11-30",
+    "tables": [
+        {
+            "name": "claims",
+            "description": "One row per claim.",
+            "columns": [
+                {"name": "claim_key", "type": "bigint", "description": "The claim."},
+                {"name": "payer_name", "type": "text", "description": "The payer."},
+                {"name": "total_charges", "type": "numeric", "description": "Billed, USD."},
+            ],
+        }
+    ],
+    "notes": ["Results arrive as JSON between BEGIN UNTRUSTED DATA and END UNTRUSTED DATA."],
+    "tools": ["describe_schema", "get_metric", "run_readonly_sql", "explain_sql"],
+}
+CATALOG: dict[str, Any] = {
+    "metrics": [
+        {
+            "name": "claim_count",
+            "label": "Claim count",
+            "definition": "Distinct claims.",
+            "unit": "claims",
+            "grain": "claim",
+            "dimensions": ["payer", "service_year"],
+        }
+    ],
+    "notes": ["Pass a metric's name to get its SQL."],
+}
+SALES_SCHEMA: dict[str, Any] = SCHEMA | {
+    "role": "sales",
+    "tables": [
+        {
+            "name": "claims_summary",
+            "description": "Claims by payer, region and period.",
+            "columns": [{"name": "payer_name", "type": "text", "description": "The payer."}],
+        }
+    ],
+    "tools": ["describe_schema", "get_metric", "run_readonly_sql"],
+}
+EMPTY_CATALOG: dict[str, Any] = {"metrics": [], "notes": ["There are no metrics for sales."]}
+
+
+def result(
+    rows: Sequence[Sequence[Cell]],
+    columns: Sequence[tuple[str, str]] = (("payer_name", "text"), ("claims", "bigint")),
+    *,
+    sql: str = "SELECT payer_name, count(*) AS claims FROM claims GROUP BY 1 LIMIT 1000",
+    suppressed: int = 0,
+    truncated: bool = False,
+) -> QueryResult:
+    return QueryResult(
+        executed_sql=sql,
+        columns=tuple(columns),
+        rows=tuple(tuple(row) for row in rows),
+        row_count=len(rows),
+        truncated=truncated,
+        suppressed_cells=suppressed,
+        rewrites=(),
+        audit_id="00000000-0000-0000-0000-000000000000",
+    )
+
+
+class FakeTools:
+    """Answers run_sql with the scripted outcomes in order and records every call."""
+
+    def __init__(
+        self,
+        *outcomes: QueryResult | ToolRefusal,
+        compiled: CompiledMetric | None = None,
+        schema: dict[str, Any] = SCHEMA,
+        catalog: dict[str, Any] = CATALOG,
+    ) -> None:
+        self._outcomes = list(outcomes)
+        self._compiled = compiled
+        self._schema = schema
+        self._catalog = catalog
+        self.calls: list[tuple[str, Any]] = []
+
+    async def describe_schema(self) -> dict[str, Any]:
+        self.calls.append(("describe_schema", None))
+        return self._schema
+
+    async def metric_catalog(self) -> dict[str, Any]:
+        self.calls.append(("metric_catalog", None))
+        return self._catalog
+
+    async def compile_metric(self, call: MetricCall) -> CompiledMetric:
+        self.calls.append(("compile_metric", call))
+        if self._compiled is None:
+            raise ToolRefusal("get_metric", "metric_not_available", "No such metric.")
+        return self._compiled
+
+    async def run_sql(self, sql: str, purpose: str | None) -> QueryResult:
+        self.calls.append(("run_sql", sql))
+        if not self._outcomes:
+            raise AssertionError("no scripted query outcome left")
+        outcome = self._outcomes.pop(0)
+        if isinstance(outcome, ToolRefusal):
+            raise outcome
+        return outcome
+
+    def ran(self) -> list[str]:
+        """The SQL sent to run_sql, in order."""
+        return [str(argument) for name, argument in self.calls if name == "run_sql"]
+
+
+class ToolsFactory:
+    """Stands in for connecting to the MCP server: records what each request sent."""
+
+    def __init__(self, tools: FakeTools | None = None, *, error: Exception | None = None) -> None:
+        self.tools = tools or FakeTools()
+        self.error = error
+        self.tokens: list[str] = []
+        self.questions: list[str] = []
+        self.request_ids: list[str] = []
+
+    @asynccontextmanager
+    async def __call__(
+        self, token: str, question: str, request_id: str
+    ) -> AsyncIterator[FakeTools]:
+        self.tokens.append(token)
+        self.questions.append(question)
+        self.request_ids.append(request_id)
+        if self.error is not None:
+            raise self.error
+        yield self.tools
