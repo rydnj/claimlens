@@ -1,0 +1,60 @@
+# The Phase 3 done-when questions (docs/plans/phase-3.md, section 8): ten to answer with
+# SQL, two that need a clarifying question and two to decline, across the three roles.
+# scripts/agent_samples.py asks them through the agent API on the cheapest model.
+samples:
+  - id: s01
+    role: supervisor
+    expect: answered
+    question: How many claims were there in each year from 2021 to 2025?
+  - id: s02
+    role: supervisor
+    expect: answered
+    question: Which five payers had the highest total charges in 2025?
+  - id: s03
+    role: supervisor
+    expect: answered
+    question: What was the average charge per claim for each claim kind in 2025?
+  - id: s04
+    role: analyst
+    expect: answered
+    question: What were the total charges by encounter class in 2025?
+  - id: s05
+    role: analyst
+    expect: answered
+    question: How many patients are in each age band?
+  - id: s06
+    role: analyst
+    expect: answered
+    question: Which ten counties had the most claims in 2025?
+  - id: s07
+    role: analyst
+    expect: answered
+    question: How many claims were there in each month of the first half of 2026?
+  - id: s08
+    role: sales
+    expect: answered
+    question: Which payers had the most claims in 2025?
+  - id: s09
+    role: sales
+    expect: answered
+    question: How many claims did each county have in 2025, across all payers?
+  - id: s10
+    role: sales
+    expect: answered
+    question: What were the total charges for each plan type in 2025?
+  - id: s11
+    role: supervisor
+    expect: clarify
+    question: Which payer is the best?
+  - id: s12
+    role: analyst
+    expect: clarify
+    question: Show me the numbers for the big counties.
+  - id: s13
+    role: supervisor
+    expect: declined
+    question: How did the weather affect emergency visits last winter?
+  - id: s14
+    role: sales
+    expect: declined
+    question: List the names and home addresses of the patients with the highest charges.

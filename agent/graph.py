@@ -518,6 +518,7 @@ def usage_of(state: AgentState) -> dict[str, Any]:
         "cached_tokens": sum(call.cached_tokens for call in calls),
         "output_tokens": sum(call.output_tokens for call in calls),
         "reasoning_tokens": sum(call.reasoning_tokens for call in calls),
+        "replayed_calls": sum(call.replayed for call in calls),
         "cost_usd": str(sum((call.cost_usd for call in calls), Decimal(0))),
     }
 

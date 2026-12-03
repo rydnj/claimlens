@@ -154,6 +154,7 @@ class UsageOut(BaseModel):
     cached_tokens: int
     output_tokens: int
     reasoning_tokens: int
+    replayed_calls: int  # answered from the response cache, at no cost
     cost_usd: str
 
 
