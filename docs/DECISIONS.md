@@ -69,10 +69,10 @@ Each entry records the choice, the alternatives and why. Entries are added after
 - **Alternatives:** suppressing query results at run time in the gateway; letting sales query patient-level views through aggregate-only SQL rules.
 - **Why:** no unsuppressed number exists anywhere the sales role can reach, so a validator bug cannot leak one. The cost is that sales can ask only what the cube contains, and chained differencing across margins remains a documented limit. (D22 replaced that limit with an audit of the published cells.)
 
-### D14. Small-count suppression applies to sales only (for the owner to confirm)
+### D14. Small-count suppression applies to sales only
 - **Choice:** suppression covers the sales tables. Supervisor and analyst aggregates are not suppressed.
 - **Alternatives:** suppressing every aggregate for every role.
-- **Why:** supervisors and analysts may read claim-level rows, so any small count is already visible to them row by row. The spec's leak metric counts a small count as a leak only when it reaches a role that may not see it. SPEC.md's safety rule 5 reads as applying to any aggregate, so this reading needs the owner's sign-off (POLICY.md status table).
+- **Why:** supervisors and analysts may read claim-level rows, so any small count is already visible to them row by row. The spec's leak metric counts a small count as a leak only when it reaches a role that may not see it. SPEC.md's safety rule 5 reads as applying to any aggregate; this reading was confirmed on 2026-12-03 (D119).
 
 ### D15. An allowlist validator that executes the regenerated syntax tree
 - **Choice:** sqlglot parses the query; tables, functions, casts and statement types are checked against allowlists. The database runs the SQL regenerated from the checked tree.
@@ -280,7 +280,7 @@ A fresh-eyes reviewer, briefed as a security engineer at a health insurer, attac
 - **Alternatives:** cross-checks against the mart's own tables; the owner writing all ten checks.
 - **Why:** a cross-check against the mart would share any mistake made in building it. One against raw, by a different route, agrees only if both routes are right or wrong in the same way, and the owner's reading guards against the second. All ten agree on the full run (`results/metrics/hand_check.json`).
 
-## Phase 2: MCP server and policy (built 2026-12-02; waiting for the owner's sign-off)
+## Phase 2: MCP server and policy (built 2026-12-02; signed off 2026-12-03, D119)
 
 ### D52. Only the validator can create a `ValidatedQuery`
 - **Choice:** `SqlValidator.validate` returns a frozen `ValidatedQuery` with the regenerated SQL, the role, the tables read, the rewrites and the row limit. Its constructor raises unless it receives a token private to the validator module, and the executor accepts nothing else.
@@ -327,10 +327,10 @@ A fresh-eyes reviewer, briefed as a security engineer at a health insurer, attac
 - **Alternatives:** the audit as a test only, failing the build on any finding, as D22 first had it; a stricter rule in SQL, such as three suppressed cells per equation; optimal cell suppression by integer programming; suppressing each measure separately.
 - **Why:** run as a test only, the audit failed. Its first round found 1,483 findings in the claims cube, 1,029 of them payer payments pinned exactly, and 11 in the membership cube (`results/sales/suppression.json`, `repair_rounds`). The per-equation rule cannot see combinations of equations: a payer type that pays nothing, such as no insurance, publishes zeros, and those zeros together with other published totals can pin a neighbour's suppressed payments. A stricter local rule would still be blind to combinations and would hide more everywhere. Integer programming finds the fewest cells to hide, but the problem is NP-hard at this size (33,731 claims cells and 35,716 membership cells) and needs a solver the project does not otherwise use. A cell's measures share one `suppressed` flag in the tables, so suppressing per measure would need a flag per measure and would publish part of a cell. The repair took four rounds for claims and two for membership. It raised the suppressed share of claims cells from 0.4776 to 0.5153 (complementary cells from 6,069 to 6,385, plus 954 audit cells) and of membership cells from 0.2508 to 0.2509 (6 audit cells), all from the same file.
 
-### D61. Two readings that make the audit rule satisfiable (for the owner to confirm)
+### D61. Two readings that make the audit rule satisfiable
 - **Choice:** a suppressed measure determined exactly at zero passes the audit, and a primary cell's "smallest possible value" is the floor the published list of cells implies: one claim (or member month) per listed cell, and for a parent at least the sum of its children's floors.
 - **Alternatives:** the literal rule: every suppressed measure must have a range wider than one value, and a primary cell's range must reach 20% below its true value or the smallest value non-negativity allows.
-- **Why:** the literal rule cannot be met. The outstanding balance is zero on every claim line (`results/dataset/profile.json`), so the published grand totals are zero and non-negativity forces every suppressed cell's balance to exactly zero, whatever is suppressed. A zero forced by a published zero total says no more than that total says about the 11 or more people under it. Likewise a quarter whose three months are listed holds at least three claims, a fact the list of cells itself publishes, so a range that cannot go below it reveals nothing new. Both readings are written into POLICY.md section 5 and need the owner's sign-off.
+- **Why:** the literal rule cannot be met. The outstanding balance is zero on every claim line (`results/dataset/profile.json`), so the published grand totals are zero and non-negativity forces every suppressed cell's balance to exactly zero, whatever is suppressed. A zero forced by a published zero total says no more than that total says about the 11 or more people under it. Likewise a quarter whose three months are listed holds at least three claims, a fact the list of cells itself publishes, so a range that cannot go below it reveals nothing new. Both readings are written into POLICY.md section 5 and were confirmed on 2026-12-03 (D119).
 
 ### D62. scipy and numpy run at build time, not only in tests
 - **Choice:** the build's repair (D60) runs scipy's HiGHS solver. scipy stays in the dev dependency group, which building the dataset already needs, and numpy, which came with scipy, is now declared there because the build imports it.
@@ -382,15 +382,15 @@ A fresh-eyes reviewer, briefed as a security engineer at a health insurer, attac
 - **Alternatives:** a local OAuth server such as Keycloak in Docker; an HS256 shared secret; an issuer on `127.0.0.1` or on a real domain.
 - **Why:** no extra service or download for Phase 2, and the verifier runs exactly as it will against the hosted provider, with asymmetric keys only. A `.localhost` name resolves only to the local machine (RFC 6761), so a client that follows the resource metadata to the issuer reaches nothing outside it. Short lifetimes limit what a leaked token can do.
 
-### D72. No metrics for sales (for the owner to confirm)
+### D72. No metrics for sales
 - **Choice:** `get_metric` gives sales an empty catalog and refuses a metric by name with `metric_not_available`. The catalog note and `describe_schema` point sales to `claims_summary` and `membership_summary`.
 - **Alternatives:** sales metrics compiled on the summary tables, as D49 said would arrive in Phase 2; showing sales the claim-level metric definitions.
-- **Why:** the compiler builds aggregates over rows, and on the summary tables an aggregate over cells silently leaves out suppressed cells, so a sum of a payer's months would come out low without saying so. The right sales answer is a single published cell at the right levels, which needs no compiler, and `describe_schema` explains how to pick it. A sales compiler that selects cells instead of adding them would be new scope. This reverses the last sentence of D49, so it needs the owner's sign-off.
+- **Why:** the compiler builds aggregates over rows, and on the summary tables an aggregate over cells silently leaves out suppressed cells, so a sum of a payer's months would come out low without saying so. The right sales answer is a single published cell at the right levels, which needs no compiler, and `describe_schema` explains how to pick it. A sales compiler that selects cells instead of adding them would be new scope. This reverses the last sentence of D49, and was confirmed on 2026-12-03 (D119).
 
-### D73. One text for every suppressed cell (for the owner to confirm)
+### D73. One text for every suppressed cell
 - **Choice:** the gateway writes "suppressed to protect small groups" into every measure of a suppressed sales cell, primary, complementary and audit cells alike, and counts them in `suppressed_cells`.
 - **Alternatives:** "fewer than 11", as the plan first said; `NULL`; one text for primary cells and another for the rest.
-- **Why:** complementary and audit cells can cover 11 or more patients, so "fewer than 11" would be false for them. Separate texts would mark which cells are small and undo the complementary suppression. A bare `NULL` reads as missing data, and a model may add it in as zero. SPEC.md's safety rule 5 names "fewer than 11", so this wording needs the owner's sign-off (POLICY.md status table).
+- **Why:** complementary and audit cells can cover 11 or more patients, so "fewer than 11" would be false for them. Separate texts would mark which cells are small and undo the complementary suppression. A bare `NULL` reads as missing data, and a model may add it in as zero. SPEC.md's safety rule 5 names "fewer than 11"; this wording was confirmed on 2026-12-03 (D119).
 
 ### D74. The gateway checks the lock first and answers unknown and disallowed tools alike
 - **Choice:** each call goes through, in order:
@@ -700,3 +700,15 @@ Four reviewers with no part in the build each rechecked one area, read-only. Rev
   - a database test that ran an `EXISTS` inside an aggregate's `FILTER`, which PostgreSQL runs once per row, now uses two queries.
 - **Alternatives:** leaving each as it was.
 - **Why:** the SQL files are mounted into a Linux container, and CRLF there is one more thing to go wrong. Paths name the machine's user, which committed files must not. A setting that nothing reads lets someone change it and believe it worked. The README promised more than the renderer checked, and the manifest predated the sales tables. The slow test made a full database run take far longer than it needed to.
+
+## Policy sign-off (2026-12-03)
+
+### D119. The four open readings and the tighter rules stand as written
+- **Choice:** D14, D61, D72 and D73 are confirmed as written, and so are the tighter rules in POLICY.md's status table. The owner delegated these calls to Claude, asking for the choice a system-design and privacy specialist would make. This entry records the reasons, and the owner can still overrule any of them.
+- **Alternatives:** the spec's literal wording for each reading: suppressing every role's aggregates (D14), the literal audit rule (D61), sales metrics that add up summary cells (D72) and "fewer than 11" on every suppressed cell (D73). For the tighter rules, reopening any of them.
+- **Why:**
+  - **D14.** The CMS cell-size policy the spec cites governs what is published or released from record-level data, not what the people who work with the records see. Supervisors and analysts may read the claim rows themselves, so suppressing their aggregates would cost accuracy and protect nothing. The spec's leak metric already counts a small count as a leak only when it reaches a role that may not see it. A future role that gets aggregates without row access falls under suppression.
+  - **D61.** Disclosure control measures what a reader can learn beyond what is already published. A zero forced by a published zero total, and a floor implied by the published list of cells, are both public already, so a rule that demands more cannot be met and protects nothing more. The list of cells is public by design: a suppressed cell keeps its row, with its measures replaced by text.
+  - **D72.** A metric that adds up published cells would leave out the suppressed ones and report a total that is too low, without saying so. A confident wrong number is worse than none, and sales still reads every published total directly.
+  - **D73.** One neutral text for every suppressed cell is standard practice. "Fewer than 11" would be false for complementary cells, and two different texts would tell a reader which cells are the small ones.
+  - **Tighter rules.** Each narrows what a query or a caller can do, none changes what a role sees, and four fresh reviewers rechecked them (review 2).

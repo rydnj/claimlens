@@ -6,7 +6,7 @@ Where the project stands, what only the owner can do, and what comes next, phase
 
 | Phase | State |
 | --- | --- |
-| 0. Setup and policy design | Done. POLICY.md is the policy of record, and four of its decisions still need the owner's answer (below) |
+| 0. Setup and policy design | Done. POLICY.md is the policy of record, and its open readings were confirmed on 2026-12-03 (D119) |
 | 1. Data and metrics layer | Done. Synthea is loaded with recorded row counts, the role views exist, and the owner checked the 10 metric queries by hand and signed them off (D98) |
 | 2. MCP server and policy | Done. All seven controls have tests that were shown to fail before they passed (`results/tdd/`; a few by mutation runs, D46, D87, D97). The same question returns different columns per role, and MCP Inspector called every tool (`docs/INSPECTOR_RUN.md`) |
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
@@ -20,17 +20,17 @@ Only you can do these. They are listed in the order they block the build.
 
 ### Now
 
-- [ ] **Answer the four open policy readings** (POLICY.md status table). Each reads SPEC.md's wording in a way the spec's owner must confirm or overrule:
+- [x] **Answer the four open policy readings** (POLICY.md status table). Confirmed as written on 2026-12-03, a call you delegated (D119). Each reads SPEC.md's wording in a way the spec's owner had to confirm or overrule:
   - **D14:** small-count suppression covers the sales tables only, because supervisors and analysts can already read claim-level rows. The spec's safety rule 5 says "any aggregate".
   - **D61:** two readings that make the sales audit's rule satisfiable: a suppressed value determined exactly at zero passes, and a cell's smallest possible value is the floor the published list of cells implies.
   - **D72:** sales gets no metrics from `get_metric`, only the summary tables, because adding up summary cells silently leaves out suppressed ones. This reverses what D49 first said.
   - **D73:** every suppressed sales cell reads "suppressed to protect small groups", not the spec's "fewer than 11", because complementary cells can cover 11 or more people.
-- [ ] **Sign off the tighter rules**, or ask about any of them: D26 to D34, D41, D42, D44, D47, D48, D52 to D60, D62 to D71, D74 to D88, D90 to D97 and D99 to D118. None changes what a role sees.
+- [x] **Sign off the tighter rules**, confirmed on 2026-12-03 (D119): D26 to D34, D41, D42, D44, D47, D48, D52 to D60, D62 to D71, D74 to D88, D90 to D97 and D99 to D118. None changes what a role sees.
 - [ ] **Choose the email your commits carry** before anything is pushed to a public repository. They hold the address you gave, and GitHub can give you a private `noreply` address instead.
 
 ### Before Phase 3 (the agent)
 
-- [ ] **Create an OpenAI API key** for this project and put it in `.env` yourself, as `OPENAI_API_KEY=...`. Never paste it into a chat. Re-running `scripts/init_env.py` keeps that line.
+- [x] **Create an OpenAI API key** for this project and put it in `.env` yourself, as `OPENAI_API_KEY=...`. Never paste it into a chat. Re-running `scripts/init_env.py` keeps that line.
 - [ ] **Set a monthly budget** on the OpenAI project (SPEC.md: "set a monthly budget on your OpenAI project").
 - [ ] **Choose the three models** at three price points, and say whether to add one Claude model as a fourth run (the spec allows it).
 

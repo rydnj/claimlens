@@ -8,8 +8,8 @@ Status: written in Phase 0 and revised after a security review of this document 
 | --- | --- | --- |
 | D13 and D22 to D25: what sales, analysts and supervisors see, and the threat model's scope | 2, 4, 5 | given, 2026-12-02 |
 | D89: the patient-key refusal | 9 | given, 2026-12-03 |
-| D14, D61, D72 and D73: each reads the spec's wording in a way the owner must confirm | 3, 5 | pending, needs an answer |
-| D26 to D34, D41, D42, D44, D47, D48, D52 to D60, D62 to D71, D74 to D88, D90 to D97 and D99 to D118: tighter rules that change no role's data | 2 to 13 | pending |
+| D14, D61, D72 and D73: each reads the spec's wording in a way the owner had to confirm | 3, 5 | confirmed as written, 2026-12-03, by Claude at the owner's request (D119) |
+| D26 to D34, D41, D42, D44, D47, D48, D52 to D60, D62 to D71, D74 to D88, D90 to D97 and D99 to D118: tighter rules that change no role's data | 2 to 13 | confirmed, 2026-12-03, by Claude at the owner's request (D119) |
 
 ## 1. Principles
 
