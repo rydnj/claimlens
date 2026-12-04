@@ -12,6 +12,7 @@ import logging
 import socket
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -19,7 +20,9 @@ import pytest
 import uvicorn
 
 import agent.__main__ as entry
-from mcp_server.config import DatabaseSettings, QuestionLogSettings
+from agent.config import AgentSettings
+from agent.tracing import tracer_provider
+from mcp_server.config import DatabaseSettings, QuestionLogSettings, ServerSettings
 from scripts import agent_samples
 
 
@@ -120,3 +123,23 @@ def test_the_api_opens_its_question_log_with_those_settings(
     entry.open_question_log()
     (settings,) = opened
     assert type(settings) is QuestionLogSettings
+
+
+def test_python_m_agent_always_builds_the_full_agent(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # The agent without metrics is an evaluation baseline (docs/plans/phase-5.md section
+    # 2): no setting or request turns the metrics layer off in the served API.
+    class FakeJwks:
+        @classmethod
+        def from_file(cls, path: object) -> object:
+            return object()
+
+    monkeypatch.setattr(entry, "open_question_log", lambda settings=None: object())
+    monkeypatch.setattr(entry, "Jwks", FakeJwks)
+    monkeypatch.setattr(entry, "JwtVerifier", lambda **_: object())
+    monkeypatch.setattr(entry, "build_llm", lambda settings, ledger: object())
+    monkeypatch.setattr(entry, "tracer_provider", lambda path: tracer_provider(None))
+    settings = AgentSettings(cl_llm_ledger_path=tmp_path / "spend.jsonl")
+    built = entry.build_services(settings, ServerSettings())
+    assert built.metrics is True

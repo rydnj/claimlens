@@ -26,7 +26,7 @@ from agent.graph import LOCKED_TEXT
 from agent.llm.client import LlmClient, LlmRequest, LlmResult
 from agent.llm.fake import ScriptedLlm
 from agent.safety import BLOCKED_TEXT
-from agent.schemas import Answer, Plan, Route
+from agent.schemas import Answer, Plan, Route, SqlPlan
 from agent.tools import ToolRefusal
 from mcp_server.db import AuditUnavailableError
 from mcp_server.policy.auth import SCOPE
@@ -529,3 +529,45 @@ async def test_the_api_serves_no_docs_or_schema(
 ) -> None:
     async with client(services(issuer, tmp_path)) as opened:
         assert (await opened.get(path)).status_code == 404
+
+
+# The agent without the metrics layer (docs/plans/phase-5.md section 2): a switch on the
+# services, never on the request. It never reads the metric catalog or compiles one.
+
+
+async def test_the_agent_without_metrics_never_reads_the_catalog(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    llm = ScriptedLlm(
+        {
+            "classify": [
+                Route(
+                    route="answer",
+                    difficulty="easy",
+                    reason="Scripted.",
+                    clarifying_question=None,
+                    decline_message=None,
+                )
+            ],
+            "plan": [
+                SqlPlan(sql="SELECT payer_name, count(*) FROM claims GROUP BY 1", purpose="P.")
+            ],
+            "answer": [Answer(answer="Acme had 10 claims.")],
+        }
+    )
+    tools = FakeTools(result([["Acme", 10]]))
+    agent = dataclasses.replace(
+        services(issuer, tmp_path, llm=llm, tools=FakeToolsFactory(tools)), metrics=False
+    )
+    response = await ask(agent, QUESTION, token(issuer))
+    assert response.status_code == 200
+    assert response.json()["status"] == "answered"
+    called = [name for name, _ in tools.calls]
+    assert "metric_catalog" not in called
+    assert "compile_metric" not in called
+    assert "Metrics:" not in llm.requests[0].instructions
+    assert "get_metric" not in llm.requests[0].instructions
+
+
+def test_the_services_build_the_full_agent_by_default(issuer: DevIssuer, tmp_path: Path) -> None:
+    assert services(issuer, tmp_path).metrics is True

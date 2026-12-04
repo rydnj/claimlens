@@ -53,7 +53,7 @@ from agent.prompts import (
     plan_input,
 )
 from agent.safety import BLOCKED_TEXT, Screened, screen, unsupported_numbers
-from agent.schemas import Answer, Plan, Route
+from agent.schemas import Answer, Plan, Route, SqlPlan
 from agent.tools import CompiledMetric, QueryResult, ToolRefusal, Tools, ToolUnavailable
 from mcp_server.policy.roles import Role
 
@@ -125,6 +125,9 @@ class AgentContext:
     subject: str | None = None
     models: ModelChoice = field(default_factory=ModelChoice)
     tracer: Tracer = field(default_factory=trace.NoOpTracer)
+    # False for the Phase 5 baseline without the metrics layer: the planner is asked for
+    # one SELECT and never offered a metric (docs/plans/phase-5.md section 2).
+    metrics: bool = True
 
 
 @dataclass(frozen=True)
@@ -351,14 +354,18 @@ def _previous(state: AgentState) -> Attempt | None:
 @_node("plan")
 async def plan(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
     context = runtime.context
-    called = await _call(
-        context,
-        "plan",
-        context.prefix,
-        plan_input(state["question"], state.get("clarification"), _previous(state)),
-        Plan,
+    text = plan_input(
+        state["question"], state.get("clarification"), _previous(state), metrics=context.metrics
     )
-    planned = called.output
+    called: LlmResult[Plan] | LlmResult[SqlPlan]
+    if context.metrics:
+        called = await _call(context, "plan", context.prefix, text, Plan)
+        planned = called.output
+    else:
+        called = await _call(context, "plan", context.prefix, text, SqlPlan)
+        planned = Plan(
+            approach="sql", metric=None, sql=called.output.sql, purpose=called.output.purpose
+        )
     update: dict[str, Any] = {
         "attempts": state.get("attempts", 0) + 1,
         "plan": planned,

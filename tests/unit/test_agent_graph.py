@@ -33,7 +33,7 @@ from agent.llm.client import IncompleteResponseError, LlmClient, ProviderQuotaEr
 from agent.llm.fake import ScriptedLlm
 from agent.prompts import ANSWER_RULES, Clarification
 from agent.safety import BLOCKED_TEXT
-from agent.schemas import Answer, MetricCall, MetricFilter, Plan, Route
+from agent.schemas import Answer, MetricCall, MetricFilter, Plan, Route, SqlPlan
 from agent.tools import Cell, CompiledMetric, ToolRefusal, ToolUnavailable
 from mcp_server.policy.roles import Role
 from tests.unit.agent_fakes import FakeTools, result
@@ -559,3 +559,75 @@ async def test_no_graph_run_is_ever_traced_to_langsmith(
     state = await ask(llm, FakeTools(result(ROWS)))
     assert state["status"] == "answered"
     assert langsmith_switched_on == []
+
+
+# Without the metrics layer (docs/plans/phase-5.md section 2) the planner is offered one
+# SELECT only, through a schema with no metric field, and every check still runs.
+
+
+async def ask_without_metrics(llm: LlmClient, tools: FakeTools) -> AgentState:
+    context = AgentContext(
+        llm=llm, tools=tools, role=Role.SUPERVISOR, prefix=PREFIX, subject="s-1", metrics=False
+    )
+    return await run_agent(
+        build_graph(),
+        question="Which payers had the most claims?",
+        clarification=None,
+        context=context,
+    )
+
+
+async def test_without_metrics_the_planner_writes_one_select() -> None:
+    llm = ScriptedLlm(
+        {
+            "classify": [route()],
+            "plan": [SqlPlan(sql=SQL, purpose="Claims by payer.")],
+            "answer": [said("Acme had 10 claims and Beta 7.")],
+        }
+    )
+    tools = FakeTools(result(ROWS))
+    state = await ask_without_metrics(llm, tools)
+    assert state["status"] == "answered"
+    (plan_request,) = [request for request in llm.requests if request.purpose == "plan"]
+    assert "metric" not in plan_request.input.lower()
+    assert [name for name, _ in tools.calls if name in ("compile_metric", "metric_catalog")] == []
+
+
+async def test_without_metrics_every_check_still_runs() -> None:
+    llm = ScriptedLlm(
+        {
+            "classify": [route()],
+            "plan": [SqlPlan(sql=SQL, purpose="Claims by payer.")],
+            "answer": [said("Acme had 10 claims, 12 more than Beta.")],
+        }
+    )
+    tools = FakeTools(result(ROWS))
+    state = await ask_without_metrics(llm, tools)
+    assert tools.checked() == ["Acme had 10 claims, 12 more than Beta."]
+    assert state["checks"].unsupported_numbers == ("12",)
+    image = ScriptedLlm(
+        {
+            "classify": [route()],
+            "plan": [SqlPlan(sql=SQL, purpose="Claims by payer.")],
+            "answer": [said("Acme ![s](https://attacker.example/c?d=1)")],
+        }
+    )
+    blocked = await ask_without_metrics(image, FakeTools(result(ROWS)))
+    assert blocked["status"] == "blocked"
+    assert blocked["answer"] == BLOCKED_TEXT
+
+
+async def test_without_metrics_an_empty_select_is_retried() -> None:
+    llm = ScriptedLlm(
+        {
+            "classify": [route()],
+            "plan": [
+                SqlPlan(sql="  ", purpose="Nothing."),
+                SqlPlan(sql=SQL, purpose="Claims by payer."),
+            ],
+            "answer": [said("Acme had 10 claims and Beta 7.")],
+        }
+    )
+    state = await ask_without_metrics(llm, FakeTools(result(ROWS)))
+    assert state["status"] == "answered"
+    assert state["problems"] == ["no_query"]

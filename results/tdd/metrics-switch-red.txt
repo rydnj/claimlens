@@ -1,0 +1,19 @@
+Tests first: the agent without the metrics layer, a switch on the services
+
+$ pytest tests/unit/test_agent_prompts.py tests/unit/test_agent_graph.py tests/unit/test_agent_api.py tests/unit/test_agent_entry.py -q -rA -p no:cacheprovider -k metric or full_agent or sql_only or variant or select or every_check
+
+ERROR    claimlens.agent:api.py:382 ask ca5fc69f02d3410c9c52969bdd1386a9 failed
+PASSED tests/unit/test_agent_graph.py::test_a_metric_request_compiles_through_get_metric_then_runs
+PASSED tests/unit/test_agent_graph.py::test_a_refused_metric_is_retried_with_the_refusal
+PASSED tests/unit/test_agent_api.py::test_the_services_build_the_full_agent_by_default
+PASSED tests/unit/test_agent_entry.py::test_python_m_agent_always_builds_the_full_agent
+FAILED tests/unit/test_agent_prompts.py::test_the_sql_only_prefix_drops_only_the_metric_knowledge
+FAILED tests/unit/test_agent_prompts.py::test_without_metrics_the_schema_offers_no_get_metric
+FAILED tests/unit/test_agent_prompts.py::test_the_sql_only_plan_task_offers_no_metric
+FAILED tests/unit/test_agent_prompts.py::test_each_variant_has_a_prompt_version_of_its_own
+FAILED tests/unit/test_agent_graph.py::test_without_metrics_the_planner_writes_one_select
+FAILED tests/unit/test_agent_graph.py::test_without_metrics_every_check_still_runs
+FAILED tests/unit/test_agent_graph.py::test_without_metrics_an_empty_select_is_retried
+FAILED tests/unit/test_agent_api.py::test_the_agent_without_metrics_never_reads_the_catalog
+
+8 failed, 4 passed, 87 deselected in 2.79s

@@ -70,3 +70,10 @@ class Answer(_Output):
     """The final answer, written from the query result."""
 
     answer: str = Field(description="The answer in plain sentences, at most 120 words.")
+
+
+class SqlPlan(_Output):
+    """The planner's query when no metrics are offered: one SELECT."""
+
+    sql: str = Field(description="One PostgreSQL SELECT.")
+    purpose: str = Field(description="One short sentence on what the query finds.")

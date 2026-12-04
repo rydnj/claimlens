@@ -63,7 +63,13 @@ from agent.graph import (
 )
 from agent.llm.client import LlmClient, LlmError, ProviderQuotaError
 from agent.llm.ledger import BudgetExceededError, LedgerCorruptError, SpendLedger
-from agent.prompts import PROMPT_VERSION, Clarification, planner_prefix
+from agent.prompts import (
+    PROMPT_VERSION,
+    Clarification,
+    planner_prefix,
+    prompt_version,
+    without_metrics,
+)
 from agent.quotas import QuotaExceededError, SubjectQuotas
 from agent.tools import Cell, ToolRefusal, Tools, ToolsFactory, ToolUnavailable
 from agent.tracing import TracedLlm, TracedTools, question_for_trace, span, trace_id_of
@@ -135,6 +141,9 @@ class AgentServices:
     models: ModelChoice = field(default_factory=ModelChoice)
     limits: ApiLimits = field(default_factory=ApiLimits)
     probe: Callable[[], Awaitable[bool]] | None = None  # does the MCP server answer?
+    # False only for the Phase 5 baseline without the metrics layer, which the evaluation
+    # harness builds; `python -m agent` always serves the full agent.
+    metrics: bool = True
 
 
 # -- the request and the response ------------------------------------------------------
@@ -303,9 +312,12 @@ class PrefixCache:
     schema is the same. Keyed by the role from the verified token and the schema's
     digest; a role's schema is the same for every user."""
 
-    def __init__(self, ttl_s: float, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self, ttl_s: float, clock: Callable[[], float] = time.monotonic, *, metrics: bool = True
+    ) -> None:
         self._ttl_s = ttl_s
         self._clock = clock
+        self._metrics = metrics
         self._entries: dict[tuple[Role, str], tuple[float, str]] = {}
 
     async def get(self, role: Role, tools: Tools) -> str:
@@ -317,7 +329,10 @@ class PrefixCache:
         found = self._entries.get(key)
         if found is not None and now - found[0] < self._ttl_s:
             return found[1]
-        prefix = planner_prefix(role, schema, await tools.metric_catalog())
+        if self._metrics:
+            prefix = planner_prefix(role, schema, await tools.metric_catalog())
+        else:  # the baseline without metrics never reads the catalog
+            prefix = planner_prefix(role, without_metrics(schema), None)
         self._entries = {k: v for k, v in self._entries.items() if k[0] != role}
         self._entries[key] = (now, prefix)
         return prefix
@@ -329,7 +344,7 @@ class _Answerer:
         self.limits = services.limits
         self.graph = build_graph()
         self.llm = TracedLlm(services.llm, services.tracer)
-        self.prefixes = PrefixCache(services.limits.schema_ttl_s)
+        self.prefixes = PrefixCache(services.limits.schema_ttl_s, metrics=services.metrics)
         self.slots = asyncio.Semaphore(services.limits.max_concurrent)
         flood = services.limits.flood_per_minute
         self.flood = SubjectQuotas(per_minute=flood, per_day=flood * 24 * 60)
@@ -487,7 +502,7 @@ class _Answerer:
                     "claimlens.role": principal.role.value,
                     "claimlens.question": question_for_trace(asked.question),
                     "claimlens.clarified": clarification is not None,
-                    "claimlens.prompt.version": PROMPT_VERSION,
+                    "claimlens.prompt.version": prompt_version(metrics=services.metrics),
                 }
             )
             async with (
@@ -503,6 +518,7 @@ class _Answerer:
                     subject=principal.subject,
                     models=services.models,
                     tracer=services.tracer,
+                    metrics=services.metrics,
                 )
                 state = await run_agent(
                     self.graph,

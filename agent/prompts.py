@@ -17,6 +17,12 @@ envelope, as many as fit in ANSWER_DATA_BYTES, so no result can make one answer 
 cost more than a bounded amount (review 3). It has no tools, and its text passes the
 final filter (agent/safety.py).
 
+The agent without the metrics layer, a Phase 5 baseline (docs/plans/phase-5.md section
+2), uses the same prompts less the metric knowledge: rule 2 names no metrics, rule 4
+loses its metric sentences, the Metrics block and the get_metric tool and notes are
+gone, and the planner is asked for one SELECT. Its templates have a version of their own
+(`prompt_version`).
+
 A clarification comes back from the client with the next request, so the agent cannot
 know that it asked what the client says it asked. Both texts are framed as the user's
 words, which the rules call data (review 3).
@@ -138,6 +144,40 @@ TEMPLATES = (
     ANSWER_TEMPLATE,
 )
 
+# What the agent without the metrics layer does not get, as (text, replacement): the
+# metric knowledge, and nothing else.
+METRIC_PARTS = (
+    ("Use only the tables, columns and metrics below.", "Use only the tables and columns below."),
+    (
+        "Prefer a defined metric when one answers the question as asked. A metric's rows come "
+        "sorted by its dimensions, not ranked by value, so for a ranking or a top N write SQL. ",
+        "",
+    ),
+    ("\n\nMetrics:\n{catalog}", ""),
+)
+
+
+def _sql_only(template: str) -> str:
+    for old, new in METRIC_PARTS:
+        if template.count(old) != 1:
+            raise AssertionError(f"the prefix template no longer holds {old[:40]!r} once")
+        template = template.replace(old, new)
+    return template
+
+
+PREFIX_TEMPLATE_SQL_ONLY = _sql_only(PREFIX_TEMPLATE)
+PLAN_TASK_SQL_ONLY = """\
+Task: plan one query that answers the question: write one PostgreSQL SELECT in sql."""
+TEMPLATES_SQL_ONLY = (
+    PREFIX_TEMPLATE_SQL_ONLY,
+    CLASSIFY_TASK,
+    PLAN_TASK_SQL_ONLY,
+    CLARIFIED,
+    RETRY,
+    ANSWER_RULES,
+    ANSWER_TEMPLATE,
+)
+
 
 def version_of(templates: Sequence[str]) -> str:
     """A short hash of the templates: any change to any of them changes it. Traces and
@@ -146,6 +186,12 @@ def version_of(templates: Sequence[str]) -> str:
 
 
 PROMPT_VERSION = version_of(TEMPLATES)
+PROMPT_VERSION_SQL_ONLY = version_of(TEMPLATES_SQL_ONLY)
+
+
+def prompt_version(*, metrics: bool) -> str:
+    """The version of the full agent's prompts, or of the agent's without metrics."""
+    return PROMPT_VERSION if metrics else PROMPT_VERSION_SQL_ONLY
 
 
 @dataclass(frozen=True)
@@ -173,12 +219,23 @@ def _quoted(text: str) -> str:
     return html.escape(text, quote=False)
 
 
-def planner_prefix(role: Role, schema: Mapping[str, Any], catalog: Mapping[str, Any]) -> str:
+def planner_prefix(role: Role, schema: Mapping[str, Any], catalog: Mapping[str, Any] | None) -> str:
     """The instructions classify and plan share for `role`: byte-identical for the same
-    schema and catalog, whatever the question."""
+    schema and catalog, whatever the question. With no catalog, the agent without the
+    metrics layer's prefix, which pass `without_metrics(schema)`."""
+    if catalog is None:
+        return PREFIX_TEMPLATE_SQL_ONLY.format(role=role.value, schema=_canonical(schema))
     return PREFIX_TEMPLATE.format(
         role=role.value, schema=_canonical(schema), catalog=_canonical(catalog)
     )
+
+
+def without_metrics(schema: Mapping[str, Any]) -> dict[str, Any]:
+    """A role's schema less the get_metric tool and the notes that name it."""
+    found = dict(schema)
+    found["tools"] = [tool for tool in schema.get("tools", []) if tool != "get_metric"]
+    found["notes"] = [note for note in schema.get("notes", []) if "get_metric" not in note]
+    return found
 
 
 def _question_block(question: str, clarification: Clarification | None) -> str:
@@ -195,9 +252,14 @@ def classify_input(question: str, clarification: Clarification | None) -> str:
 
 
 def plan_input(
-    question: str, clarification: Clarification | None, previous: Attempt | None = None
+    question: str,
+    clarification: Clarification | None,
+    previous: Attempt | None = None,
+    *,
+    metrics: bool = True,
 ) -> str:
-    text = f"{PLAN_TASK}\n\n{_question_block(question, clarification)}"
+    task = PLAN_TASK if metrics else PLAN_TASK_SQL_ONLY
+    text = f"{task}\n\n{_question_block(question, clarification)}"
     if previous is not None:
         problem, _ = envelope({"code": previous.code, "message": previous.message})
         # The attempt is the planner's own SQL, unescaped so that it still reads as SQL.

@@ -23,7 +23,9 @@ from agent.prompts import (
     classify_input,
     plan_input,
     planner_prefix,
+    prompt_version,
     version_of,
+    without_metrics,
 )
 from agent.tools import Cell
 from mcp_server.policy.output_filter import BEGIN, END
@@ -131,3 +133,53 @@ def test_no_prefix_names_another_role(role: Role) -> None:
     for other in Role:
         if other is not role:
             assert other.value not in prefix
+
+
+# The agent without the metrics layer (docs/plans/phase-5.md section 2): the same
+# prompts less the metric knowledge, and a version of its own.
+
+METRIC_RULE = (
+    "Prefer a defined metric when one answers the question as asked. A metric's rows come "
+    "sorted by its dimensions, not ranked by value, so for a ranking or a top N write SQL. "
+)
+
+
+def test_the_sql_only_prefix_drops_only_the_metric_knowledge() -> None:
+    full = planner_prefix(Role.SUPERVISOR, SCHEMA, CATALOG)
+    bare = planner_prefix(Role.SUPERVISOR, SCHEMA, None)
+    expected = (
+        full.replace(
+            "Use only the tables, columns and metrics below.",
+            "Use only the tables and columns below.",
+        )
+        .replace(METRIC_RULE, "")
+        .split("\n\nMetrics:\n")[0]
+    )
+    assert METRIC_RULE in full
+    assert bare == expected
+
+
+def test_without_metrics_the_schema_offers_no_get_metric() -> None:
+    noted = SCHEMA | {"notes": [*SCHEMA["notes"], "get_metric compiles a defined metric."]}
+    bare = without_metrics(noted)
+    assert "get_metric" not in bare["tools"]
+    assert not any("get_metric" in note for note in bare["notes"])
+    assert bare["tables"] == SCHEMA["tables"]
+    assert "get_metric" in noted["tools"]  # the original is left as it was
+    prefix = planner_prefix(Role.SUPERVISOR, bare, None)
+    assert "get_metric" not in prefix
+    assert "Metrics:" not in prefix
+
+
+def test_the_sql_only_plan_task_offers_no_metric() -> None:
+    text = plan_input("Which payers had the most claims?", None, metrics=False)
+    assert "metric" not in text.lower()
+    assert "SELECT" in text
+    assert "metric" in plan_input("Which payers had the most claims?", None).lower()
+
+
+def test_each_variant_has_a_prompt_version_of_its_own() -> None:
+    assert prompt_version(metrics=True) == PROMPT_VERSION
+    sql_only = prompt_version(metrics=False)
+    assert sql_only != PROMPT_VERSION
+    assert len(sql_only) == len(PROMPT_VERSION)
