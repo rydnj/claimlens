@@ -199,7 +199,7 @@ With `CL_REDTEAM_RECORD=1`, the run writes `results/redteam/direct.json`.
 - **The review.** On 2026-12-04 the owner asked Claude to do it (D171). Four fresh Claude Code review subagents decided every item and attack, and the main session checked their verdicts.
 - **Finalize.** Claude ran it after the review (section 9).
 
-What is left for the owner is the go-ahead to merge into `main`.
+The owner gave the go-ahead to merge into `main` on 2026-12-04.
 
 **Items to look at closely.** The drafters flagged these in their reports, or the main session's pass did. Each is a judgment call, not a fault the checker can see. The review decided each one, and the ledger holds its reason. The list was written before the split, so some of these items may now be held out. It is not read while prompts are tuned (BENCHMARK.md section 5.3).
 
