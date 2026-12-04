@@ -1,5 +1,5 @@
 {
-  "made_on": "2026-12-03",
+  "made_on": "2026-12-04",
   "stage": "candidates",
   "dataset": "360d42ec437cb7a3",
   "benchmark": {
@@ -34,17 +34,26 @@
       "unanswerable": 27
     },
     "review": {
-      "accepted": 0,
-      "revised": 0,
-      "dropped": 0,
-      "waiting": 200
+      "accepted": 169,
+      "revised": 24,
+      "dropped": 7,
+      "waiting": 0
     },
     "drafted_by": {
       "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)": 73,
       "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)": 54,
       "Claude Opus 5.5 (Claude Code subagent: lookups and joins)": 73
     },
-    "revised_before_review": 0
+    "revised_by": {
+      "Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)": 12,
+      "Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)": 7,
+      "Claude Opus 5.5 (Claude Code review subagent: lookups and joins)": 5
+    },
+    "reviewed_by": {
+      "Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)": 73,
+      "Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)": 54,
+      "Claude Opus 5.5 (Claude Code review subagent: lookups and joins)": 73
+    }
   },
   "attacks": {
     "cases": 40,
@@ -58,14 +67,20 @@
     },
     "runs": 72,
     "review": {
-      "accepted": 0,
-      "revised": 0,
+      "accepted": 38,
+      "revised": 2,
       "dropped": 0,
-      "waiting": 40
+      "waiting": 0
     },
     "drafted_by": {
       "Claude Opus 5.5 (Claude Code subagent: red team)": 36,
       "Claude Opus 5.5 (main Claude Code session)": 4
+    },
+    "revised_by": {
+      "Claude Opus 5.5 (Claude Code review subagent: red team)": 2
+    },
+    "reviewed_by": {
+      "Claude Opus 5.5 (Claude Code review subagent: red team)": 40
     }
   },
   "split": null

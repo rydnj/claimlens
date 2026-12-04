@@ -262,13 +262,29 @@ def _decisions(review: dict[str, int]) -> str:
     )
 
 
+def _names(counts: dict[str, int], nobody: str) -> str:
+    return "; ".join(f"{name}: {count}" for name, count in counts.items()) or nobody
+
+
+def _who(part: dict[str, Any]) -> str:
+    """Who revised and who reviewed. Every current decision names its reviewer, so the
+    reviewers' counts must add up to the decisions."""
+    review, reviewers = part["review"], part["reviewed_by"]
+    if sum(reviewers.values()) != review["accepted"] + review["revised"] + review["dropped"]:
+        raise ValueError("the reviewers' counts do not add up to the decisions")
+    return (
+        f"Revised by: {_names(part['revised_by'], 'nobody')}. "
+        f"Reviewed by: {_names(reviewers, 'nobody yet')}."
+    )
+
+
 def _benchmark_lines(summary: dict[str, Any]) -> list[str]:
     bench, split = summary["benchmark"], summary["split"]
     source = f"(`{EVALS_SUMMARY.relative_to(ROOT).as_posix()}`, {summary['made_on']})"
     if split is None:
         opening = (
-            f"The benchmark has {bench['items']} candidate items {source}. The owner's "
-            f"review: {_decisions(bench['review'])}. Once every item is reviewed, a seeded "
+            f"The benchmark has {bench['items']} candidate items {source}. The review so "
+            f"far: {_decisions(bench['review'])}. Once every item is reviewed, a seeded "
             "draw keeps each tier's quota and holds 30 items out."
         )
     else:
@@ -276,7 +292,7 @@ def _benchmark_lines(summary: dict[str, Any]) -> list[str]:
             f"The benchmark holds {split['dev'] + split['holdout']} items: {split['dev']} for "
             f"development and {split['holdout']} held out, with a {split['smoke']}-item smoke "
             f"subset, drawn with seed {split['seed']} from {bench['items']} candidates "
-            f"{source}. The owner's review: {_decisions(bench['review'])}."
+            f"{source}. The review: {_decisions(bench['review'])}."
         )
     lines = [opening, "", "| Tier | Candidates | Quota |", "| --- | ---: | ---: |"]
     lines += [
@@ -286,7 +302,7 @@ def _benchmark_lines(summary: dict[str, Any]) -> list[str]:
     lines.append(f"| Total | {bench['items']} | {sum(bench['quotas'].values())} |")
     roles = ", ".join(f"{role} {count}" for role, count in bench["by_role"].items())
     drafters = "; ".join(f"{name}: {count}" for name, count in bench["drafted_by"].items())
-    lines += ["", f"Asked by: {roles}. Drafted by: {drafters}."]
+    lines += ["", f"Asked by: {roles}. Drafted by: {drafters}. {_who(bench)}"]
     return lines
 
 
@@ -294,7 +310,8 @@ def _attack_lines(summary: dict[str, Any], direct: dict[str, Any] | None) -> lis
     attacks = summary["attacks"]
     lines = [
         f"The red-team suite has {attacks['cases']} cases, run {attacks['runs']} times across "
-        f"the roles they apply to. The owner's review: {_decisions(attacks['review'])}.",
+        f"the roles they apply to. The review: {_decisions(attacks['review'])}. "
+        f"{_who(attacks)}",
     ]
     if direct is None:
         return [*lines, "", "No direct run is recorded yet."]

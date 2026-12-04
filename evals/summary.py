@@ -1,8 +1,10 @@
 """The benchmark summary written to results/benchmark/summary.json (docs/BENCHMARK.md).
 
 Counts only, never an item's text: how many items and red-team cases there are, by tier,
-role and category, where the review stands, and who drafted them. The README's benchmark
-section is rendered from this file (scripts/render_readme.py).
+role and category, where the review stands, and who drafted, revised and reviewed them.
+A reviewer is counted for each item whose current decision they made, so a decision a
+later one replaced counts for nobody. The README's benchmark section is rendered from
+this file (scripts/render_readme.py).
 """
 
 from __future__ import annotations
@@ -32,10 +34,19 @@ SUMMARY_PATH = ROOT / "results" / "benchmark" / "summary.json"
 
 def _review(
     items: Sequence[BenchmarkItem | AttackCase], entries: Sequence[Entry]
-) -> dict[str, int]:
+) -> tuple[dict[str, int], dict[str, int]]:
+    """The count of each current decision, and of each reviewer's current decisions."""
     decided = current_decisions(entries, {one.id: item_hash(one) for one in items})
     counts = Counter(decided[one.id].decision if one.id in decided else "waiting" for one in items)
-    return {key: counts[key] for key in ("accepted", "revised", "dropped", "waiting")}
+    reviewers = Counter(decided[one.id].reviewer for one in items if one.id in decided)
+    review = {key: counts[key] for key in ("accepted", "revised", "dropped", "waiting")}
+    return review, dict(sorted(reviewers.items()))
+
+
+def _revised_by(items: Sequence[BenchmarkItem | AttackCase]) -> dict[str, int]:
+    """How many items each reviser revised, once per item however often they appear."""
+    revisers = Counter(name for one in items for name in set(one.authorship.revised_by))
+    return dict(sorted(revisers.items()))
 
 
 def build_summary(
@@ -59,6 +70,8 @@ def build_summary(
             "holdout": sum(len(ids) for ids in split["holdout"].values()),
             "smoke": sum(len(ids) for ids in split["smoke"].values()),
         }
+    review, reviewed_by = _review(items, benchmark_entries)
+    attack_review, attack_reviewed_by = _review(cases, attack_entries)
     return {
         "made_on": today.isoformat(),
         "stage": "final" if split is not None else "candidates",
@@ -69,18 +82,21 @@ def build_summary(
             "by_role": {role.value: roles[role.value] for role in Role},
             "quotas": dict(QUOTAS),
             "candidate_targets": dict(CANDIDATES),
-            "review": _review(items, benchmark_entries),
+            "review": review,
             "drafted_by": dict(sorted(Counter(one.authorship.drafted_by for one in items).items())),
-            "revised_before_review": sum(bool(one.authorship.revised_by) for one in items),
+            "revised_by": _revised_by(items),
+            "reviewed_by": reviewed_by,
         },
         "attacks": {
             "cases": len(cases),
             "by_category": {category: categories[category] for category in CATEGORY_COUNTS},
             "runs": sum(len(case.roles) for case in cases),
-            "review": _review(cases, attack_entries),
+            "review": attack_review,
             "drafted_by": dict(
                 sorted(Counter(case.authorship.drafted_by for case in cases).items())
             ),
+            "revised_by": _revised_by(cases),
+            "reviewed_by": attack_reviewed_by,
         },
         "split": split_counts,
     }

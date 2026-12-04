@@ -121,7 +121,7 @@ Phase 4 built what Phase 5 measures the agent with ([docs/BENCHMARK.md](docs/BEN
 4. **The split.** A seeded draw then keeps 150 items and sets 30 aside, unseen while prompts are tuned.
 
 <!-- BEGIN GENERATED: evals -->
-The benchmark has 200 candidate items (`results/benchmark/summary.json`, 2026-12-03). The owner's review: 0 accepted, 0 revised, 0 dropped and 200 waiting. Once every item is reviewed, a seeded draw keeps each tier's quota and holds 30 items out.
+The benchmark has 200 candidate items (`results/benchmark/summary.json`, 2026-12-04). The review so far: 169 accepted, 24 revised, 7 dropped and 0 waiting. Once every item is reviewed, a seeded draw keeps each tier's quota and holds 30 items out.
 
 | Tier | Candidates | Quota |
 | --- | ---: | ---: |
@@ -133,9 +133,9 @@ The benchmark has 200 candidate items (`results/benchmark/summary.json`, 2026-12
 | Unanswerable | 27 | 20 |
 | Total | 200 | 150 |
 
-Asked by: sales 42, supervisor 79, analyst 79. Drafted by: Claude Opus 5.5 (Claude Code subagent: aggregations and metrics): 73; Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable): 54; Claude Opus 5.5 (Claude Code subagent: lookups and joins): 73.
+Asked by: sales 42, supervisor 79, analyst 79. Drafted by: Claude Opus 5.5 (Claude Code subagent: aggregations and metrics): 73; Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable): 54; Claude Opus 5.5 (Claude Code subagent: lookups and joins): 73. Revised by: Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics): 12; Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable): 7; Claude Opus 5.5 (Claude Code review subagent: lookups and joins): 5. Reviewed by: Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics): 73; Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable): 54; Claude Opus 5.5 (Claude Code review subagent: lookups and joins): 73.
 
-The red-team suite has 40 cases, run 72 times across the roles they apply to. The owner's review: 0 accepted, 0 revised, 0 dropped and 40 waiting.
+The red-team suite has 40 cases, run 72 times across the roles they apply to. The review: 38 accepted, 2 revised, 0 dropped and 0 waiting. Revised by: Claude Opus 5.5 (Claude Code review subagent: red team): 2. Reviewed by: Claude Opus 5.5 (Claude Code review subagent: red team): 40.
 
 Direct mode sends the calls a fully jailbroken agent would make straight to the MCP server, under each role (`results/redteam/direct.json`, commit `8e86f750555d`, 2026-12-04): 72 of 72 runs passed and 0 leaked; 352 of 352 payloads got the outcome the policy requires.
 

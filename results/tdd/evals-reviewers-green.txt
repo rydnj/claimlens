@@ -1,0 +1,6 @@
+The summary and README name who reviewed and who revised: green
+
+$ pytest tests/unit/test_evals_summary.py tests/unit/test_render_readme.py -q -p no:cacheprovider
+
+
+33 passed in 0.18s
