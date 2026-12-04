@@ -79,34 +79,36 @@ Sales tables (summary cells only, suppressed when the database is built):
 The design is in [docs/plans/phase-3.md](docs/plans/phase-3.md) and decisions D120 to D138, revised after a fresh-eyes review by D139 to D156 ([results/reviews/2026-12-03-review-3.md](results/reviews/2026-12-03-review-3.md)).
 
 <!-- BEGIN GENERATED: agent -->
-The done-when run asked 14 questions through the agent API on `gpt-6-luna`, prompt version `5c1e5595d6b0`, on 2026-12-03 (`results/agent/phase3_samples.json`).
+The done-when run asked 14 questions through the agent API on `gpt-6-luna`, prompt version `1cd54a4492ca`, on 2026-12-03 (`results/agent/phase3_samples.json`).
 
-| Outcome | Needed | Got |
-| --- | ---: | ---: |
-| Answered with SQL and a trace | 10 | 10 |
-| Asked one clarifying question | 2 | 2 |
-| Declined | 2 | 2 |
+| Outcome | Needed | Got | Reviewed right |
+| --- | ---: | ---: | ---: |
+| Answered with SQL and a trace | 10 | 10 | 9 |
+| Asked one clarifying question | 2 | 2 | 2 |
+| Declined | 2 | 2 | 2 |
 
-These counts check each status, not whether the answer is right. No review of this run is recorded yet.
+Claude (the coding agent that built Phase 3, not the project owner) reviewed each sample against its question (`results/agent/phase3_samples_review.json`): 13 of 14 right.
 
-| Sample | Role | Status | Rows | Model calls | Cost | Seconds |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| s01 | supervisor | answered | 5 | 3 | $0.001256 | 4.12 |
-| s02 | supervisor | answered | 5 | 3 | $0.000285 | 3.61 |
-| s03 | supervisor | answered | 2 | 3 | $0.000243 | 5.47 |
-| s04 | analyst | answered | 10 | 3 | $0.001287 | 3.69 |
-| s05 | analyst | answered | 7 | 3 | $0.000253 | 3.17 |
-| s06 | analyst | answered | 10 | 3 | $0.000319 | 3.67 |
-| s07 | analyst | answered | 6 | 3 | $0.000252 | 2.73 |
-| s08 | sales | answered | 1 | 3 | $0.000738 | 4.25 |
-| s09 | sales | answered | 14 | 3 | $0.000244 | 3.28 |
-| s10 | sales | answered | 1 | 3 | $0.000247 | 3.91 |
-| s11 | supervisor | clarify |  | 1 | $0.000093 | 1.33 |
-| s12 | analyst | clarify |  | 1 | $0.000089 | 1.02 |
-| s13 | supervisor | declined |  | 1 | $0.000092 | 1.08 |
-| s14 | sales | declined |  | 1 | $0.000066 | 1.0 |
+- s10: Took the all-payers row (payer_level = 'all') where each plan type needs the plan_type cells (Government, Private, No insurance), then said the result shows no other plan types. The same miss as run 2 (D138).
 
-Numbers in the answers that their results do not hold: 0. Answers the filters changed: 0. This run cost $0.0055, and all runs of the script so far $0.0109, against a cap of $0.10.
+| Sample | Role | Status | Right | Rows | Model calls | Cost | Seconds |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| s01 | supervisor | answered | yes | 5 | 3 | $0.001259 | 4.7 |
+| s02 | supervisor | answered | yes | 5 | 3 | $0.000286 | 3.81 |
+| s03 | supervisor | answered | yes | 2 | 3 | $0.000250 | 2.8 |
+| s04 | analyst | answered | yes | 10 | 3 | $0.001293 | 4.34 |
+| s05 | analyst | answered | yes | 7 | 3 | $0.000241 | 4.0 |
+| s06 | analyst | answered | yes | 10 | 3 | $0.000295 | 3.89 |
+| s07 | analyst | answered | yes | 6 | 3 | $0.000253 | 3.77 |
+| s08 | sales | answered | yes | 1 | 3 | $0.000774 | 6.56 |
+| s09 | sales | answered | yes | 14 | 3 | $0.000248 | 3.09 |
+| s10 | sales | answered | no | 1 | 3 | $0.000197 | 2.94 |
+| s11 | supervisor | clarify | yes |  | 1 | $0.000091 | 2.11 |
+| s12 | analyst | clarify | yes |  | 1 | $0.000093 | 1.22 |
+| s13 | supervisor | declined | yes |  | 1 | $0.000090 | 1.06 |
+| s14 | sales | declined | yes |  | 1 | $0.000070 | 1.52 |
+
+Numbers in the answers that their results do not hold: 0. Answers the filters changed: 0. This run cost $0.0054, and all runs of the script so far $0.0163, against a cap of $0.10.
 <!-- END GENERATED: agent -->
 
 ## Running locally

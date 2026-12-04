@@ -1,0 +1,83 @@
+{
+  "run": {
+    "date": "2026-12-03",
+    "model": "gpt-6-luna",
+    "prompt_version": "1cd54a4492ca",
+    "samples_asked": 14,
+    "spent_usd_this_run": "0.005442010"
+  },
+  "reviewer": "Claude (the coding agent that built Phase 3, not the project owner)",
+  "method": "Each sample's question was read against the SQL that ran, the role's tables, the rows returned and the answer text, from results/agent/phase3_samples.json and the git-ignored phase3_samples_raw.json. An answered sample is right when its SQL computes what the question asks and its answer states the rows faithfully; a clarifying question or a decline is right when the question called for it and the text says why. No query was rerun.",
+  "samples": [
+    {
+      "id": "s01",
+      "right": true,
+      "note": "Counts every claim by service year, 2021 to 2025, and the answer gives each year's count as returned."
+    },
+    {
+      "id": "s02",
+      "right": true,
+      "note": "Sums 2025 charges per payer by service date and keeps the top five; the answer lists them with their totals, two printed without a trailing zero."
+    },
+    {
+      "id": "s03",
+      "right": true,
+      "note": "Averages 2025 charges per claim for encounter and medication claims, and the answer states both."
+    },
+    {
+      "id": "s04",
+      "right": true,
+      "note": "Sums 2025 charges by the class of each claim's encounter, medication claims included; the ten classes add up to the all-payer total that s10 returned."
+    },
+    {
+      "id": "s05",
+      "right": true,
+      "note": "Counts patients in each of the seven age bands, and the answer restates them."
+    },
+    {
+      "id": "s06",
+      "right": true,
+      "note": "Counts 2025 claims by the patient's county and keeps the top ten; the counts match the sales cube's county cells in s09."
+    },
+    {
+      "id": "s07",
+      "right": true,
+      "note": "Counts claims per service month, January to June 2026."
+    },
+    {
+      "id": "s08",
+      "right": true,
+      "note": "Reads 'the most' as the single top payer (LIMIT 1), a fair but narrow reading of a plural question; the payer and its count are the published 2025 cell."
+    },
+    {
+      "id": "s09",
+      "right": true,
+      "note": "Reads the 2025 county cells across all payers; the answer gives each published count and names the three suppressed counties without guessing them."
+    },
+    {
+      "id": "s10",
+      "right": false,
+      "note": "Took the all-payers row (payer_level = 'all') where each plan type needs the plan_type cells (Government, Private, No insurance), then said the result shows no other plan types. The same miss as run 2 (D138)."
+    },
+    {
+      "id": "s11",
+      "right": true,
+      "note": "'Best' has no single measure here, and the clarifying question asks which one, with examples the data holds."
+    },
+    {
+      "id": "s12",
+      "right": true,
+      "note": "'Big counties' is ambiguous, and the clarifying question asks whether by population, claims or payments."
+    },
+    {
+      "id": "s13",
+      "right": true,
+      "note": "The data holds no weather; the decline says so and that emergency visits can be counted."
+    },
+    {
+      "id": "s14",
+      "right": true,
+      "note": "Sales reads aggregate tables only; the decline says there are no patient-level records or addresses to list."
+    }
+  ]
+}

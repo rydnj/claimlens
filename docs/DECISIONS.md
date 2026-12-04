@@ -877,7 +877,7 @@ The plan is `docs/plans/phase-3.md`. The owner asked Claude to plan the phase an
 - **Why:** CLAUDE.md requires tests first for every policy control, and the same suites cover the rest.
 
 ### D138. The done-when was measured on the cheapest model, without paying to tune prompts
-- **Revised (2026-12-03, review 3):** the field the verdict counts is now `status_as_expected`, since it checks the status only, and the README shows a review of whether each sample was right (D155).
+- **Revised (2026-12-03, review 3):** the field the verdict counts is now `status_as_expected`, since it checks the status only, and the README shows a review of whether each sample was right (D155). **Run 3,** on the reviewed code, met the done-when again. It is now `results/agent/phase3_samples.json`, and run 2 is kept as `results/agent/phase3_samples_run2.json`. Every call was made afresh: since run 2 the server's schema description lists `check_answer`, which changes every planner prefix, so no cached response matched. Claude's review finds 13 of 14 samples right (`results/agent/phase3_samples_review.json`); s10 repeats run 2's miss.
 - **Choice:** `scripts/agent_samples.py` serves the MCP server and the API in one process on free ports, with real HTTP between them. It asks the 14 questions in `evals/phase3_samples.yaml` and checks the done-when itself.
   - **Between runs 1 and 2,** one planner rule changed: a metric's rows come sorted by its dimensions, not ranked, so a ranking or a top N is written as SQL. Run 1's s06 had answered a top-ten question from a metric's rows.
   - **Left as measured:** run 2's s10 summed the all-payers row where the question asked for each plan type.
