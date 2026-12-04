@@ -8,6 +8,7 @@ import copy
 from typing import Any
 
 import pytest
+
 from evals.snapshot import (
     MAX_STORED_ROWS,
     canonical_rows,
@@ -15,7 +16,6 @@ from evals.snapshot import (
     result_hash,
     stores_rows,
 )
-
 from mcp_server.policy.roles import Role
 
 pytestmark = pytest.mark.unit
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.unit
 
 def test_the_hash_ignores_row_order_and_number_format() -> None:
     rows: list[list[Any]] = [["Medicare", 12, 1.5], ["Medicaid", 3, 2.0]]
-    same = [["Medicaid", 3, 2], ["Medicare", 12.0, 1.50]]
+    same: list[list[Any]] = [["Medicaid", 3, 2], ["Medicare", 12.0, 1.50]]
     assert result_hash(rows) == result_hash(same)
     assert canonical_rows(rows) == canonical_rows(same)
 

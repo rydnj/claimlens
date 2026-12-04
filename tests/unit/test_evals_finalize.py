@@ -12,11 +12,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from evals.finalize import HOLDOUT, SMOKE, allocate, make_split, readiness_problems, write_split
 from evals.items import QUOTAS, TIERS, AttackCase, BenchmarkItem, Tier, item_hash, load_items
 from evals.review import Entry
 from evals.snapshot import Snapshot, result_hash
-
 from mcp_server.policy.roles import Role
 from tests.unit.test_evals_items import AUTHORSHIP, case
 
@@ -90,8 +90,10 @@ def test_allocation_is_proportional_and_never_exceeds_what_is_there(
     shares = allocate(counts, total)
     assert sum(shares.values()) == total
     assert all(0 <= shares[role] <= counts[role] for role in counts)
-    biggest = max(counts, key=lambda role: counts[role])
-    assert shares[biggest] == max(shares.values())
+    largest = max(counts.values())
+    if list(counts.values()).count(largest) == 1:  # a clear largest role gets the most
+        biggest = max(counts, key=lambda role: counts[role])
+        assert shares[biggest] == max(shares.values())
 
 
 def test_allocation_refuses_more_than_there_is() -> None:
@@ -133,7 +135,7 @@ def entries_for(items: list[Any], decision: str = "accepted") -> list[Entry]:
         Entry(
             id=one.id,
             sha256=item_hash(one),
-            decision=decision,  # type: ignore[arg-type]  # checked at runtime
+            decision=decision,
             reviewer="Owner",
             date=dt.date(2026, 12, 4),
             note="",

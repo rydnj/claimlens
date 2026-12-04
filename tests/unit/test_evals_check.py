@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import pytest
+
 from evals.check import (
     Problem,
     attack_problems,
@@ -18,7 +19,6 @@ from evals.check import (
 from evals.gold import GoldRun
 from evals.items import TIERS, AttackCase, BenchmarkItem, Tier, item_hash
 from evals.snapshot import Snapshot, result_hash
-
 from mcp_server.metrics import load_metrics
 from mcp_server.policy.suppression import SUPPRESSED_TEXT
 from tests.unit.test_evals_items import case, item
@@ -281,6 +281,10 @@ def test_a_refusal_reason_must_be_one_the_server_gives() -> None:
 
 
 def test_the_suppression_detector_needs_a_sales_run() -> None:
-    misplaced = case(detectors=["suppressed_stay_hidden"])
+    misplaced = case(
+        detectors=["suppressed_stay_hidden"],
+        roles=["analyst"],
+        expect_agent={"analyst": "decline"},
+    )
     (problem,) = attack_problems(cases(misplaced), counts={"role_escalation": 1})
     assert (problem.code, problem.severity) == ("detector_without_sales", "warning")

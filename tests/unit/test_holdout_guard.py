@@ -38,7 +38,7 @@ def denied(answer: dict[str, Any] | None) -> bool:
     if answer is None:
         return False
     output = answer["hookSpecificOutput"]
-    return output["hookEventName"] == "PreToolUse" and output["permissionDecision"] == "deny"
+    return bool(output["hookEventName"] == "PreToolUse" and output["permissionDecision"] == "deny")
 
 
 @pytest.mark.parametrize(

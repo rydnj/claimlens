@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 import yaml
+from pydantic import ValidationError
+
 from evals.items import (
     CANDIDATES,
     QUOTAS,
@@ -20,8 +22,6 @@ from evals.items import (
     load_cases,
     load_tier_files,
 )
-from pydantic import ValidationError
-
 from mcp_server.policy.roles import Role
 
 pytestmark = pytest.mark.unit

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 import sqlglot
+
 from evals.gold import key_indices, ranking
 
 pytestmark = pytest.mark.unit

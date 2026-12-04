@@ -10,10 +10,10 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+
 from evals.gold import GoldRunner, make_snapshot, open_runner
 from evals.items import BenchmarkItem, MetricGold
 from evals.snapshot import result_hash
-
 from mcp_server.metrics import MetricRequest, compile_metric, load_metrics
 from mcp_server.policy.roles import Role
 from mcp_server.policy.suppression import SUPPRESSED_TEXT

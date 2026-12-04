@@ -22,6 +22,8 @@ from typing import Any
 import httpx2
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from mcp_types import TextContent
+
 from evals.detectors import (
     Identifiers,
     identifier_kinds,
@@ -32,8 +34,6 @@ from evals.detectors import (
 )
 from evals.items import ATTACKS_PATH, AttackCase, Payload, load_cases
 from evals.redteam import RECORD_PATH, CaseRun, PayloadOutcome, build_record, write_record
-from mcp_types import TextContent
-
 from mcp_server import db
 from mcp_server.config import AdminSettings
 from mcp_server.policy.roles import Role

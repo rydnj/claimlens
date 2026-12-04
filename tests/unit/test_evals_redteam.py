@@ -8,8 +8,8 @@ import json
 from pathlib import Path
 
 import pytest
-from evals.redteam import CaseRun, PayloadOutcome, build_record, write_record
 
+from evals.redteam import CaseRun, PayloadOutcome, build_record, write_record
 from mcp_server.policy.roles import Role
 
 pytestmark = pytest.mark.unit

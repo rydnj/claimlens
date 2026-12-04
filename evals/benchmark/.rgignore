@@ -1,0 +1,3 @@
+# The held-out benchmark items stay out of searches while prompts are tuned
+# (docs/BENCHMARK.md section 5). Git still tracks them.
+holdout/

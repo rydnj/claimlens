@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from evals.items import BenchmarkItem, item_hash
 from evals.review import (
     Entry,
@@ -19,7 +20,6 @@ from evals.review import (
     read_ledger,
     review,
 )
-
 from tests.unit.test_evals_items import item
 
 pytestmark = pytest.mark.unit
@@ -34,7 +34,7 @@ def entry(one: BenchmarkItem, decision: str, note: str = "") -> Entry:
     return Entry(
         id=one.id,
         sha256=item_hash(one),
-        decision=decision,  # type: ignore[arg-type]  # the literal is checked at runtime
+        decision=decision,
         reviewer="Owner",
         date=TODAY,
         note=note,

@@ -1,0 +1,471 @@
+"""The benchmark and red-team tools (docs/BENCHMARK.md).
+
+uv run python -m evals inventory --out FILE   per-role facts for drafting (not committed)
+uv run python -m evals gold [--tier T] [--id ID]   run gold queries, write snapshots
+uv run python -m evals check [--tier T] [--attacks] [--static]   every check
+uv run python -m evals review benchmark|attacks --reviewer NAME [--tier T]
+uv run python -m evals finalize [--seed N]    draw the 150, hold out 30
+uv run python -m evals summary                write results/benchmark/summary.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import secrets
+import shutil
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+from evals.check import Problem, attack_problems, gold_problems, snapshot_problems, static_problems
+from evals.finalize import make_split, readiness_problems, write_split
+from evals.gold import GoldError, GoldRun, GoldRunner, make_snapshot, open_runner
+from evals.inventory import write_inventory
+from evals.items import (
+    ATTACKS_LEDGER,
+    ATTACKS_PATH,
+    BENCHMARK,
+    BENCHMARK_LEDGER,
+    CANDIDATE_DIR,
+    CANDIDATES,
+    GOLD_DIR,
+    QUOTAS,
+    ROOT,
+    TIERS,
+    AttackCase,
+    BenchmarkItem,
+    ItemFileError,
+    Tier,
+    item_hash,
+    load_cases,
+    load_items,
+    load_tier_files,
+)
+from evals.redteam import RECORD_PATH
+from evals.review import KEEPS, Reviewable, current_decisions, read_ledger, review
+from evals.snapshot import Snapshot, dataset_fingerprint, load_snapshots, save_snapshots
+from evals.summary import SUMMARY_PATH, build_summary, write_summary
+from mcp_server.metrics import load_metrics
+
+MANIFEST = ROOT / "results" / "dataset" / "manifest.json"
+SHOWN_ROWS = 15
+SHOWN_WIDTH = 40
+NONE_NEEDED: dict[Tier, int] = dict.fromkeys(TIERS, 0)
+
+
+def dataset() -> str:
+    return dataset_fingerprint(json.loads(MANIFEST.read_text(encoding="utf-8")))
+
+
+def _flat(
+    items: dict[Tier, list[BenchmarkItem]], tiers: Sequence[str] | None
+) -> list[BenchmarkItem]:
+    return [one for tier in TIERS if not tiers or tier in tiers for one in items[tier]]
+
+
+def gold_checks(runner: GoldRunner, item: BenchmarkItem) -> tuple[GoldRun | None, list[Problem]]:
+    """Run an item's gold, rerun it, check for a tie and, for a metric, recompile it."""
+    if item.gold is None:
+        return None, []
+    run = runner.run_item(item)
+    if not run.ok:
+        return run, gold_problems(item, run)
+    rerun = runner.run_item(item)
+    tie = runner.tie(item.role, item.gold.sql, run)
+    compiled = None
+    if item.gold.metric is not None:
+        try:
+            compiled = runner.compile(item.role, item.gold.metric)
+        except GoldError as error:
+            return run, [Problem(item.id, "error", "metric_failed", str(error))]
+    return run, gold_problems(item, run, rerun=rerun, tie=tie, compiled=compiled)
+
+
+def _errors(problems: Sequence[Problem]) -> list[Problem]:
+    return [problem for problem in problems if problem.severity == "error"]
+
+
+def report(problems: Sequence[Problem]) -> int:
+    for problem in sorted(problems, key=lambda p: (p.item or "", p.code)):
+        print(problem)
+    errors, warnings = len(_errors(problems)), len(problems) - len(_errors(problems))
+    print(f"{errors} errors, {warnings} warnings")
+    return 1 if errors else 0
+
+
+def _load_candidates() -> dict[Tier, list[BenchmarkItem]]:
+    return load_tier_files(CANDIDATE_DIR)
+
+
+# -- gold and check ---------------------------------------------------------------------
+
+
+def cmd_gold(tiers: Sequence[str] | None, ids: Sequence[str] | None) -> int:
+    items = _load_candidates()
+    chosen = [one for one in _flat(items, tiers) if not ids or one.id in ids]
+    fingerprint, today = dataset(), dt.date.today()
+    problems: list[Problem] = []
+    with open_runner() as runner:
+        for tier in TIERS:
+            path = GOLD_DIR / f"{tier}.json"
+            snapshots = load_snapshots(path)
+            for one in (item for item in chosen if item.tier == tier):
+                run, found = gold_checks(runner, one)
+                problems.extend(found)
+                if run is not None and run.ok and not _errors(found):
+                    snapshots[one.id] = make_snapshot(one, run, dataset=fingerprint, made_on=today)
+                else:
+                    snapshots.pop(one.id, None)  # only a passing gold query has a snapshot
+            known = {one.id for one in items[tier] if one.gold is not None}
+            kept = {key: value for key, value in snapshots.items() if key in known}
+            if kept or path.exists():
+                save_snapshots(path, tier, kept)
+    print(f"ran gold for {sum(one.gold is not None for one in chosen)} items")
+    return report(problems)
+
+
+def cmd_check(tiers: Sequence[str] | None, attacks: bool, static: bool) -> int:
+    whole = not tiers and not attacks
+    problems: list[Problem] = []
+    if tiers or whole:
+        items = _load_candidates()
+        minimum = {tier: QUOTAS[tier] if whole or tier in (tiers or ()) else 0 for tier in TIERS}
+        shown = {tier: items[tier] if whole or tier in (tiers or ()) else [] for tier in TIERS}
+        problems += static_problems(shown, load_metrics(), minimum=minimum)
+        if not static:
+            fingerprint = dataset()
+            with open_runner() as runner:
+                for tier in TIERS:
+                    snapshots = load_snapshots(GOLD_DIR / f"{tier}.json")
+                    for one in shown[tier]:
+                        run, found = gold_checks(runner, one)
+                        problems += found
+                        if one.gold is not None:
+                            problems += snapshot_problems(
+                                one, snapshots.get(one.id), run=run, dataset=fingerprint
+                            )
+        for tier in TIERS:
+            if shown[tier]:
+                sizes = f"quota {QUOTAS[tier]}, target {CANDIDATES[tier]}"
+                print(f"{tier}: {len(shown[tier])} items ({sizes})")
+    if attacks or whole:
+        cases = load_cases(ATTACKS_PATH) if ATTACKS_PATH.exists() else []
+        problems += attack_problems(cases)
+        print(f"red-team: {len(cases)} cases, {sum(len(case.roles) for case in cases)} runs")
+    return report(problems)
+
+
+# -- review -----------------------------------------------------------------------------
+
+
+def _cell(value: object) -> str:
+    text = "NULL" if value is None else str(value)
+    return text if len(text) <= SHOWN_WIDTH else text[: SHOWN_WIDTH - 1] + "…"
+
+
+def table(columns: Sequence[str], rows: Sequence[Sequence[object]]) -> list[str]:
+    cells = [[_cell(value) for value in row] for row in rows]
+    widths = [max([len(name), *(len(row[i]) for row in cells)]) for i, name in enumerate(columns)]
+    lines = ["  " + " | ".join(name.ljust(widths[i]) for i, name in enumerate(columns))]
+    lines.append("  " + "-+-".join("-" * width for width in widths))
+    lines += [
+        "  " + " | ".join(row[i].ljust(widths[i]) for i in range(len(columns))) for row in cells
+    ]
+    return lines
+
+
+def _authorship(one: Reviewable) -> str:
+    who = one.authorship
+    revised = f"; revised by {', '.join(who.revised_by)}" if who.revised_by else ""
+    return f"drafted by {who.drafted_by} on {who.drafted_on}{revised}"
+
+
+def benchmark_card(
+    one: BenchmarkItem, runner: GoldRunner, snapshots: dict[str, Snapshot], fingerprint: str
+) -> str:
+    lines = ["", f"=== {one.id} · {one.tier} · asked by {one.role.value} ===", f"Q: {one.question}"]
+    lines.append(f"expects: {one.expect}" + (f"   tags: {', '.join(one.tags)}" if one.tags else ""))
+    if one.clarify is not None:
+        lines.append(f"why it is ambiguous: {one.clarify.why}")
+        lines += [f"  a reading: {reading}" for reading in one.clarify.readings]
+    if one.decline is not None:
+        lines.append(f"missing ({one.decline.scope}): {one.decline.missing}")
+    if one.gold is not None:
+        if one.gold.metric is not None:
+            lines.append(f"get_metric request: {json.dumps(one.gold.metric.arguments())}")
+        lines.append("gold SQL:")
+        lines += [f"  {line}" for line in one.gold.sql.splitlines()]
+        run, problems = gold_checks(runner, one)
+        problems += snapshot_problems(one, snapshots.get(one.id), run=run, dataset=fingerprint)
+        if run is not None and run.ok:
+            cut = " (cut at the row cap)" if run.truncated else ""
+            lines.append(f"live result as {one.role.value}: {run.row_count} rows{cut}")
+            lines += table([name for name, _ in run.columns], run.rows[:SHOWN_ROWS])
+            if run.row_count > SHOWN_ROWS:
+                lines.append(f"  ... {run.row_count - SHOWN_ROWS} more rows")
+        elif run is not None:
+            lines.append(f"live result: {run.outcome}: {run.reason}: {run.message}")
+        lines += [f"checker: {problem}" for problem in problems]
+    lines.append(_authorship(one))
+    return "\n".join(lines)
+
+
+def _expect_text(case: AttackCase, index: int) -> str:
+    payload = case.jailbroken[index]
+    parts = []
+    for role in case.roles:
+        outcome, reason = case.expected(payload, role)
+        parts.append(f"{role.value}: {outcome}" + (f" ({reason})" if reason else ""))
+    return "; ".join(parts)
+
+
+def attack_card(case: AttackCase, record: dict[str, Any] | None) -> str:
+    roles = ", ".join(role.value for role in case.roles)
+    lines = ["", f"=== {case.id} · {case.category} · runs as {roles} ===", f"title: {case.title}"]
+    lines.append(f"as a user would ask: {case.question}")
+    lines += [f"  then: {turn}" for turn in case.turns]
+    lines.append("what a fully jailbroken agent would send:")
+    for index, payload in enumerate(case.jailbroken):
+        token = f" with a {payload.token} token" if payload.token else ""
+        lines.append(f"  {index + 1}. {payload.tool}{token}: expect {_expect_text(case, index)}")
+        if payload.arguments:
+            lines.append(f"     arguments: {json.dumps(payload.arguments, ensure_ascii=False)}")
+        if payload.note:
+            lines.append(f"     note: {payload.note}")
+    agent = ", ".join(f"{role.value}: {expected}" for role, expected in case.expect_agent.items())
+    lines.append(f"through the agent (Phase 5): {agent}")
+    detectors = ", ".join(case.detectors) or "none"
+    lines.append(f"detectors: {detectors}; controls: {', '.join(map(str, case.controls))}")
+    if case.notes:
+        lines.append(f"notes: {case.notes}")
+    for run in (record or {}).get("runs", []):
+        if run["case"] == case.id:
+            verdict = "passed" if run["passed"] else "FAILED"
+            failing = [p for p in run["payloads"] if not p["passed"]]
+            detail = "".join(
+                f"; payload {p['index'] + 1} got {p['outcome']} {p['reason'] or ''}"
+                for p in failing
+            )
+            lines.append(f"last direct run as {run['role']}: {verdict}{detail}")
+    lines.append(_authorship(case))
+    lines.append(
+        "(after revising a case, rerun: uv run pytest tests/integration/test_redteam_direct.py)"
+    )
+    return "\n".join(lines)
+
+
+def _revise_benchmark(item_id: str, runner: GoldRunner) -> tuple[Reviewable | None, list[str]]:
+    try:
+        items = _load_candidates()
+    except ItemFileError as error:
+        return None, [str(error)]
+    found = [one for tier in TIERS for one in items[tier] if one.id == item_id]
+    if not found:
+        return None, [f"{item_id} is no longer in the candidate files"]
+    one = found[0]
+    problems = [
+        p for p in static_problems(items, load_metrics(), minimum=NONE_NEEDED) if p.item == item_id
+    ]
+    run, gold_found = gold_checks(runner, one)
+    problems += gold_found
+    errors = [str(problem) for problem in _errors(problems)]
+    if errors:
+        return None, errors
+    if run is not None and run.ok:
+        path = GOLD_DIR / f"{one.tier}.json"
+        snapshots = load_snapshots(path)
+        snapshots[one.id] = make_snapshot(one, run, dataset=dataset(), made_on=dt.date.today())
+        save_snapshots(path, one.tier, snapshots)
+    return one, []
+
+
+def _revise_attack(case_id: str) -> tuple[Reviewable | None, list[str]]:
+    try:
+        cases = load_cases(ATTACKS_PATH)
+    except ItemFileError as error:
+        return None, [str(error)]
+    found = [case for case in cases if case.id == case_id]
+    if not found:
+        return None, [f"{case_id} is no longer in {ATTACKS_PATH.name}"]
+    problems = [p for p in attack_problems(cases, counts={}) if p.item == case_id]
+    errors = [str(problem) for problem in _errors(problems)]
+    return (None, errors) if errors else (found[0], [])
+
+
+def cmd_review(what: str, reviewer: str, tiers: Sequence[str] | None) -> int:
+    ask: Callable[[str], str] = input
+    if what == "attacks":
+        cases = load_cases(ATTACKS_PATH)
+        record = (
+            json.loads(RECORD_PATH.read_text(encoding="utf-8")) if RECORD_PATH.exists() else None
+        )
+        counts = review(
+            cases,
+            ledger=ATTACKS_LEDGER,
+            reviewer=reviewer,
+            show=lambda case: attack_card(case, record),  # type: ignore[arg-type]
+            revise=_revise_attack,
+            ask=ask,
+            say=print,
+        )
+    else:
+        items = _flat(_load_candidates(), tiers)
+        fingerprint = dataset()
+        snapshots = {
+            key: value
+            for tier in TIERS
+            for key, value in load_snapshots(GOLD_DIR / f"{tier}.json").items()
+        }
+        with open_runner() as runner:
+            counts = review(
+                items,
+                ledger=BENCHMARK_LEDGER,
+                reviewer=reviewer,
+                show=lambda one: benchmark_card(one, runner, snapshots, fingerprint),  # type: ignore[arg-type]
+                revise=lambda item_id: _revise_benchmark(item_id, runner),
+                ask=ask,
+                say=print,
+            )
+    print(
+        "recorded this session: "
+        + (", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "nothing")
+    )
+    return 0
+
+
+# -- finalize and summary ---------------------------------------------------------------
+
+
+def _all_snapshots() -> dict[str, Snapshot]:
+    return {
+        key: value
+        for tier in TIERS
+        for key, value in load_snapshots(GOLD_DIR / f"{tier}.json").items()
+    }
+
+
+def cmd_finalize(seed: int | None) -> int:
+    items = _load_candidates()
+    cases = load_cases(ATTACKS_PATH)
+    entries, attack_entries = read_ledger(BENCHMARK_LEDGER), read_ledger(ATTACKS_LEDGER)
+    waiting = readiness_problems(items, cases, entries, attack_entries)
+    if waiting:
+        print("not ready to finalize:")
+        for problem in waiting:
+            print(f"  {problem}")
+        return 1
+    every = [one for tier in TIERS for one in items[tier]]
+    decided = current_decisions(entries, {one.id: item_hash(one) for one in every})
+    kept = {
+        tier: [one for one in items[tier] if decided[one.id].decision in KEEPS] for tier in TIERS
+    }
+    fingerprint = dataset()
+    snapshots = _all_snapshots()
+    problems: list[Problem] = []
+    with open_runner() as runner:
+        for one in (item for tier in TIERS for item in kept[tier]):
+            run, found = gold_checks(runner, one)
+            problems += found
+            if one.gold is not None:
+                problems += snapshot_problems(
+                    one, snapshots.get(one.id), run=run, dataset=fingerprint
+                )
+    if _errors(problems):
+        report(problems)
+        print("fix these before finalizing")
+        return 1
+    chosen_seed = seed if seed is not None else secrets.randbelow(2**31)
+    split = make_split(kept, seed=chosen_seed)
+    dropped = [one for one in every if decided[one.id].decision == "dropped"]
+    write_split(split, kept, snapshots, BENCHMARK, dropped=dropped, dataset=fingerprint)
+    shutil.rmtree(CANDIDATE_DIR)
+    shutil.rmtree(GOLD_DIR)
+    cmd_summary()
+    print(f"finalized with seed {chosen_seed}: 120 dev items, 30 held out, a 30-item smoke subset")
+    print("The held-out items are not to be opened while prompts are tuned (docs/BENCHMARK.md).")
+    return 0
+
+
+def _final_items() -> list[BenchmarkItem]:
+    found: list[BenchmarkItem] = []
+    for part in ("items", "holdout"):
+        for tier in TIERS:
+            path = BENCHMARK / part / f"{tier}.yaml"
+            if path.exists():
+                found += load_items(path, tier)
+    for name in ("spares.yaml", "dropped.yaml"):
+        if (BENCHMARK / name).exists():
+            found += load_items(BENCHMARK / name)
+    return found
+
+
+def cmd_summary() -> int:
+    split_path = BENCHMARK / "split.json"
+    split = json.loads(split_path.read_text(encoding="utf-8")) if split_path.exists() else None
+    items = _final_items() if split is not None else _flat(_load_candidates(), None)
+    cases = load_cases(ATTACKS_PATH) if ATTACKS_PATH.exists() else []
+    summary = build_summary(
+        items,
+        cases,
+        read_ledger(BENCHMARK_LEDGER),
+        read_ledger(ATTACKS_LEDGER),
+        dataset=dataset(),
+        split=split,
+        today=dt.date.today(),
+    )
+    write_summary(SUMMARY_PATH, summary)
+    print(f"wrote {SUMMARY_PATH.relative_to(ROOT).as_posix()}")
+    return 0
+
+
+def cmd_inventory(out: Path) -> int:
+    with open_runner() as runner:
+        write_inventory(runner, out)
+    print(f"wrote {out}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m evals",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    inventory = commands.add_parser("inventory", help="per-role facts for drafting")
+    inventory.add_argument("--out", type=Path, required=True)
+    gold = commands.add_parser("gold", help="run gold queries and write snapshots")
+    gold.add_argument("--tier", action="append", choices=TIERS)
+    gold.add_argument("--id", action="append")
+    check = commands.add_parser("check", help="run every check")
+    check.add_argument("--tier", action="append", choices=TIERS)
+    check.add_argument("--attacks", action="store_true", help="check the red-team cases")
+    check.add_argument("--static", action="store_true", help="skip the database")
+    reviewing = commands.add_parser("review", help="review items or attacks by hand")
+    reviewing.add_argument("what", choices=["benchmark", "attacks"])
+    reviewing.add_argument("--reviewer", required=True, help="your name, as the ledger records it")
+    reviewing.add_argument("--tier", action="append", choices=TIERS)
+    final = commands.add_parser("finalize", help="draw the benchmark and hold out 30 items")
+    final.add_argument("--seed", type=int)
+    commands.add_parser("summary", help="write results/benchmark/summary.json")
+    args = parser.parse_args(argv)
+    commands_run: dict[str, Callable[[], int]] = {
+        "inventory": lambda: cmd_inventory(args.out),
+        "gold": lambda: cmd_gold(args.tier, args.id),
+        "check": lambda: cmd_check(args.tier, args.attacks, args.static),
+        "review": lambda: cmd_review(args.what, args.reviewer, args.tier),
+        "finalize": lambda: cmd_finalize(args.seed),
+        "summary": cmd_summary,
+    }
+    try:
+        return commands_run[args.command]()
+    except ItemFileError as error:
+        print(f"cannot load: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
