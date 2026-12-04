@@ -28,7 +28,7 @@ Only you can do these. They are listed in the order they block the build.
   - **D72:** sales gets no metrics from `get_metric`, only the summary tables, because adding up summary cells silently leaves out suppressed ones. This reverses what D49 first said.
   - **D73:** every suppressed sales cell reads "suppressed to protect small groups", not the spec's "fewer than 11", because complementary cells can cover 11 or more people.
 - [x] **Sign off the tighter rules**, confirmed on 2026-12-03 (D119): D26 to D34, D41, D42, D44, D47, D48, D52 to D60, D62 to D71, D74 to D88, D90 to D97 and D99 to D118. None changes what a role sees.
-- [ ] **Choose the email your commits carry** before anything is pushed to a public repository. They hold the address you gave, and GitHub can give you a private `noreply` address instead.
+- [x] **Choose the email your commits carry:** kept as it is, visible in the public history, your choice on 2026-12-04 (D203).
 
 ### Before Phase 3 (the agent)
 

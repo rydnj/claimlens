@@ -305,3 +305,9 @@ Each of these is a decision in DECISIONS.md.
 - The comparator records a `values` reason when every gold column has a counterpart of its kind but the values differ.
 - After round 1, shared rules were added to all three systems' prompts (section 8's iteration): when to ask, how to match names, no set-returning functions, and suppressed rows kept in lists.
 - `python -m evals report` writes the grid, the spend and the plot, and the README's Evaluation section is generated from them.
+- Round 2 ended the tuning, and the prompts were frozen as they stood.
+- The red team's iteration pass found one false leak. The detector now follows each output column to the columns it is computed from.
+- Outputs under `results/` no longer make the tree dirty, so one held-out run can follow another.
+- A held-out run stopped by its run cap was resumed. A flex run's cap must cover four reservations at once.
+- gpt-5.6-luna failed calibration. The judge assignment is frozen with the rubric, so gpt-6.1-terra judges gpt-5.6-luna's answers and the other models' answers are not judged.
+- The red team ran on gpt-6.1-terra too, since the spend allowed it.
