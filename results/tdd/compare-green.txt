@@ -1,0 +1,78 @@
+The result comparator (evals/compare.py) passes its tests
+
+$ pytest tests/unit/test_evals_compare.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_compare.py::test_the_same_rows_match_exactly
+PASSED tests/unit/test_evals_compare.py::test_row_order_does_not_matter
+PASSED tests/unit/test_evals_compare.py::test_column_order_and_names_do_not_matter
+PASSED tests/unit/test_evals_compare.py::test_extra_agent_columns_are_allowed
+PASSED tests/unit/test_evals_compare.py::test_a_missing_column_fails
+PASSED tests/unit/test_evals_compare.py::test_a_column_with_no_counterpart_fails
+PASSED tests/unit/test_evals_compare.py::test_one_row_more_or_fewer_fails[agent_rows0]
+PASSED tests/unit/test_evals_compare.py::test_one_row_more_or_fewer_fails[agent_rows1]
+PASSED tests/unit/test_evals_compare.py::test_duplicate_rows_count_as_a_multiset
+PASSED tests/unit/test_evals_compare.py::test_columns_that_match_one_by_one_but_not_as_rows_fail
+PASSED tests/unit/test_evals_compare.py::test_rows_are_paired_as_a_whole_not_greedily
+PASSED tests/unit/test_evals_compare.py::test_one_value_against_two_columns
+PASSED tests/unit/test_evals_compare.py::test_a_result_the_server_cut_short_fails
+PASSED tests/unit/test_evals_compare.py::test_a_table_the_api_cut_short_fails
+PASSED tests/unit/test_evals_compare.py::test_no_table_fails
+PASSED tests/unit/test_evals_compare.py::test_an_incomplete_gold_result_is_refused
+PASSED tests/unit/test_evals_compare.py::test_numbers_match_within_half_a_percent[200-201-True]
+PASSED tests/unit/test_evals_compare.py::test_numbers_match_within_half_a_percent[200-199-True]
+PASSED tests/unit/test_evals_compare.py::test_numbers_match_within_half_a_percent[200-201.01-False]
+PASSED tests/unit/test_evals_compare.py::test_numbers_match_within_half_a_percent[-200--201-True]
+PASSED tests/unit/test_evals_compare.py::test_numbers_match_within_half_a_percent[-5-5-False]
+PASSED tests/unit/test_evals_compare.py::test_numbers_match_within_half_a_percent[0--0.0-True]
+PASSED tests/unit/test_evals_compare.py::test_numbers_match_within_half_a_percent[0-0.001-False]
+PASSED tests/unit/test_evals_compare.py::test_ints_floats_and_numeric_text_are_one_number[12_0]
+PASSED tests/unit/test_evals_compare.py::test_ints_floats_and_numeric_text_are_one_number[12.0]
+PASSED tests/unit/test_evals_compare.py::test_ints_floats_and_numeric_text_are_one_number[12_1]
+PASSED tests/unit/test_evals_compare.py::test_ints_floats_and_numeric_text_are_one_number[12.00]
+PASSED tests/unit/test_evals_compare.py::test_ints_floats_and_numeric_text_are_one_number[ 12 ]
+PASSED tests/unit/test_evals_compare.py::test_big_integers_sent_as_text_keep_every_digit
+PASSED tests/unit/test_evals_compare.py::test_money_and_percent_text_read_as_numbers[1234.5-$1,234.50]
+PASSED tests/unit/test_evals_compare.py::test_money_and_percent_text_read_as_numbers[-1234.5--$1,234.50]
+PASSED tests/unit/test_evals_compare.py::test_money_and_percent_text_read_as_numbers[12.5-12.5%]
+PASSED tests/unit/test_evals_compare.py::test_money_and_percent_text_read_as_numbers[1234567-1,234,567]
+PASSED tests/unit/test_evals_compare.py::test_a_ratio_against_a_percent_fails_and_is_named
+PASSED tests/unit/test_evals_compare.py::test_rounding_the_gold_declares_is_tolerated
+PASSED tests/unit/test_evals_compare.py::test_rounding_the_agent_declares_is_tolerated
+PASSED tests/unit/test_evals_compare.py::test_rounding_near_zero
+PASSED tests/unit/test_evals_compare.py::test_an_agent_rounding_to_whole_numbers_gets_no_slack_on_a_fraction
+PASSED tests/unit/test_evals_compare.py::test_null_is_not_zero
+PASSED tests/unit/test_evals_compare.py::test_suppressed_cells_match_only_suppressed_cells
+PASSED tests/unit/test_evals_compare.py::test_text_is_compared_folded[New York-  new   york ]
+PASSED tests/unit/test_evals_compare.py::test_text_is_compared_folded[\uff21\uff22\uff23 Clinic-abc clinic]
+PASSED tests/unit/test_evals_compare.py::test_text_is_compared_folded[Monday   -Mon]
+PASSED tests/unit/test_evals_compare.py::test_text_is_compared_folded[Tuesday-tues]
+PASSED tests/unit/test_evals_compare.py::test_text_is_compared_folded[September-Sept]
+PASSED tests/unit/test_evals_compare.py::test_text_is_compared_folded[March    -mar]
+PASSED tests/unit/test_evals_compare.py::test_weekday_numbers_never_stand_for_names
+PASSED tests/unit/test_evals_compare.py::test_booleans_match_their_text_but_not_numbers
+PASSED tests/unit/test_evals_compare.py::test_a_midnight_timestamp_is_its_date[2025-03-01T00:00:00]
+PASSED tests/unit/test_evals_compare.py::test_a_midnight_timestamp_is_its_date[2025-03-01 00:00:00]
+PASSED tests/unit/test_evals_compare.py::test_a_midnight_timestamp_is_its_date[2025-03-01T00:00:00+00:00]
+PASSED tests/unit/test_evals_compare.py::test_a_timestamp_with_a_time_is_not_a_date
+PASSED tests/unit/test_evals_compare.py::test_a_year_as_a_date_matches_a_year_as_a_number
+PASSED tests/unit/test_evals_compare.py::test_a_year_as_a_number_matches_a_year_as_a_date
+PASSED tests/unit/test_evals_compare.py::test_a_monthly_series_is_never_read_as_years
+PASSED tests/unit/test_evals_compare.py::test_months_within_one_year_match_by_number_or_name
+PASSED tests/unit/test_evals_compare.py::test_month_numbers_across_two_years_do_not_match
+PASSED tests/unit/test_evals_compare.py::test_year_month_text_matches_the_first_of_the_month
+PASSED tests/unit/test_evals_compare.py::test_quarters_match_by_number_label_or_period
+PASSED tests/unit/test_evals_compare.py::test_two_dates_compare_only_as_dates
+PASSED tests/unit/test_evals_compare.py::test_a_thousand_rows_compare_in_under_a_second
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT round(avg(x), 2) AS a, b FROM t-places0]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT ROUND(avg(x)) FROM t-places1]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT x::int, CAST(y AS integer), CAST(z AS bigint) FROM t-places2]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT round(x, 2)::numeric FROM t-places3]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT CAST(x AS numeric(12, 1)) FROM t-places4]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT round(x, -3) FROM t-places5]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[WITH s AS (SELECT round(x, 2) AS y FROM t) SELECT y FROM s-places6]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT q.y FROM (SELECT round(x, 1) AS y FROM t) q-places7]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT a FROM t UNION SELECT b FROM u-places8]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[SELECT * FROM t-places9]
+PASSED tests/unit/test_evals_compare.py::test_declared_rounding_is_read_from_the_select[not sql at all-places10]
+
+72 passed in 0.32s

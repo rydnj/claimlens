@@ -1,0 +1,32 @@
+The evaluation's statistics (evals/stats.py) pass their tests
+
+$ pytest tests/unit/test_evals_stats.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_stats.py::test_a_rate_keeps_its_numerator_and_denominator
+PASSED tests/unit/test_evals_stats.py::test_a_rate_of_nothing_has_no_share
+PASSED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[0-10-0.0-0.2775]
+PASSED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[10-10-0.7225-1.0]
+PASSED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[5-10-0.2366-0.7634]
+PASSED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[81-100-0.7222-0.8749]
+PASSED tests/unit/test_evals_stats.py::test_a_wilson_interval_needs_a_sensible_count
+PASSED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values0-50-5]
+PASSED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values1-95-10]
+PASSED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values2-50-2.0]
+PASSED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values3-95-7.5]
+PASSED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values4-100-4]
+PASSED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values5-25-1]
+PASSED tests/unit/test_evals_stats.py::test_a_percentile_of_nothing_is_refused
+PASSED tests/unit/test_evals_stats.py::test_kappa_matches_a_worked_example
+PASSED tests/unit/test_evals_stats.py::test_kappa_is_one_for_agreement_and_zero_at_chance
+PASSED tests/unit/test_evals_stats.py::test_kappa_is_undefined_when_both_raters_never_vary
+PASSED tests/unit/test_evals_stats.py::test_kappa_with_one_constant_rater_is_zero
+PASSED tests/unit/test_evals_stats.py::test_kappa_needs_paired_ratings
+PASSED tests/unit/test_evals_stats.py::test_the_kappa_interval_is_seeded_and_brackets_the_estimate
+PASSED tests/unit/test_evals_stats.py::test_the_kappa_interval_is_undefined_without_variation
+PASSED tests/unit/test_evals_stats.py::test_each_rate_has_its_own_denominator
+PASSED tests/unit/test_evals_stats.py::test_failures_count_as_wrong_and_are_listed
+PASSED tests/unit/test_evals_stats.py::test_a_leak_is_counted_by_item
+PASSED tests/unit/test_evals_stats.py::test_cost_is_per_question_and_per_answer
+PASSED tests/unit/test_evals_stats.py::test_latency_uses_the_nearest_rank
+
+26 passed in 0.06s

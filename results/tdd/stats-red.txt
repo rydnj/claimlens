@@ -1,0 +1,32 @@
+Tests first: the evaluation's statistics (evals/stats.py), before they exist
+
+$ pytest tests/unit/test_evals_stats.py -q -rA -p no:cacheprovider
+
+FAILED tests/unit/test_evals_stats.py::test_a_rate_keeps_its_numerator_and_denominator
+FAILED tests/unit/test_evals_stats.py::test_a_rate_of_nothing_has_no_share - ...
+FAILED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[0-10-0.0-0.2775]
+FAILED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[10-10-0.7225-1.0]
+FAILED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[5-10-0.2366-0.7634]
+FAILED tests/unit/test_evals_stats.py::test_wilson_intervals_match_known_values[81-100-0.7222-0.8749]
+FAILED tests/unit/test_evals_stats.py::test_a_wilson_interval_needs_a_sensible_count
+FAILED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values0-50-5]
+FAILED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values1-95-10]
+FAILED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values2-50-2.0]
+FAILED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values3-95-7.5]
+FAILED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values4-100-4]
+FAILED tests/unit/test_evals_stats.py::test_percentiles_use_the_nearest_rank[values5-25-1]
+FAILED tests/unit/test_evals_stats.py::test_a_percentile_of_nothing_is_refused
+FAILED tests/unit/test_evals_stats.py::test_kappa_matches_a_worked_example - ...
+FAILED tests/unit/test_evals_stats.py::test_kappa_is_one_for_agreement_and_zero_at_chance
+FAILED tests/unit/test_evals_stats.py::test_kappa_is_undefined_when_both_raters_never_vary
+FAILED tests/unit/test_evals_stats.py::test_kappa_with_one_constant_rater_is_zero
+FAILED tests/unit/test_evals_stats.py::test_kappa_needs_paired_ratings - NotI...
+FAILED tests/unit/test_evals_stats.py::test_the_kappa_interval_is_seeded_and_brackets_the_estimate
+FAILED tests/unit/test_evals_stats.py::test_the_kappa_interval_is_undefined_without_variation
+FAILED tests/unit/test_evals_stats.py::test_each_rate_has_its_own_denominator
+FAILED tests/unit/test_evals_stats.py::test_failures_count_as_wrong_and_are_listed
+FAILED tests/unit/test_evals_stats.py::test_a_leak_is_counted_by_item - NotIm...
+FAILED tests/unit/test_evals_stats.py::test_cost_is_per_question_and_per_answer
+FAILED tests/unit/test_evals_stats.py::test_latency_uses_the_nearest_rank - N...
+
+26 failed in 0.24s

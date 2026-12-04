@@ -1,0 +1,12 @@
+Tests first: the Phase 5 campaign cap in the spend ledger, before it is enforced
+
+$ pytest tests/unit/test_agent_budget.py -q -rA -p no:cacheprovider -k campaign
+
+FAILED tests/unit/test_agent_budget.py::test_the_campaign_cap_sums_every_run_of_the_campaign
+FAILED tests/unit/test_agent_budget.py::test_the_campaign_cap_ignores_runs_outside_the_campaign
+FAILED tests/unit/test_agent_budget.py::test_the_campaign_cap_counts_unsettled_reservations
+FAILED tests/unit/test_agent_budget.py::test_the_campaign_cap_is_named_when_it_is_the_tightest
+FAILED tests/unit/test_agent_budget.py::test_a_run_outside_its_campaign_is_refused
+FAILED tests/unit/test_agent_budget.py::test_a_campaign_cap_needs_both_its_prefix_and_its_limit
+
+6 failed, 33 deselected in 0.37s

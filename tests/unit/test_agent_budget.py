@@ -382,3 +382,66 @@ def test_the_tightest_cap_is_named(tmp_path: Path) -> None:
     book = ledger(tmp_path / "spend.jsonl", total="5", daily="0.50", subject_daily="0.10")
     assert book.tightest(subject="alice") == ("subject_daily", Decimal("0.10"))
     assert book.tightest() == ("daily", Decimal("0.50"))
+
+
+# The campaign cap (docs/plans/phase-5.md section 3). Every run of the Phase 5
+# evaluation has a run id that starts with one prefix, and together those runs may not
+# spend past the campaign's limit, whatever the day or the run.
+
+
+def campaign_ledger(
+    path: Path, *, run_id: str, campaign: str = "0.10", total: str = "5"
+) -> SpendLedger:
+    caps = Caps(total_usd=Decimal(total), campaign_prefix="p5_", campaign_usd=Decimal(campaign))
+    book = SpendLedger(path, caps, run_id=run_id, now=lambda: NOW)
+    if not path.exists():
+        book.start(spent_before=Decimal(0))
+    return book
+
+
+async def test_the_campaign_cap_sums_every_run_of_the_campaign(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    await spend(campaign_ledger(path, run_id="p5_pilot"), "0.06")
+    later = campaign_ledger(path, run_id="p5_dev_agent")
+    await spend(later, "0.03")
+    with pytest.raises(BudgetExceededError) as refused:
+        await later.reserve(worst_case=Decimal("0.02"), model="m", purpose="plan")
+    assert refused.value.cap == "campaign"
+
+
+async def test_the_campaign_cap_ignores_runs_outside_the_campaign(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    for other in ("phase3-samples", "api-123", "p5", "xp5_pilot"):
+        await spend(ledger(path, total="5", run_id=other), "0.50")
+    book = campaign_ledger(path, run_id="p5_pilot")
+    await book.reserve(worst_case=Decimal("0.10"), model="m", purpose="plan")  # fits exactly
+    assert book.totals().campaign == Decimal("0.10")
+
+
+async def test_the_campaign_cap_counts_unsettled_reservations(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    first = campaign_ledger(path, run_id="p5_a")
+    await first.reserve(worst_case=Decimal("0.08"), model="m", purpose="plan")
+    with pytest.raises(BudgetExceededError) as refused:
+        await campaign_ledger(path, run_id="p5_b").reserve(
+            worst_case=Decimal("0.03"), model="m", purpose="plan"
+        )
+    assert refused.value.cap == "campaign"
+
+
+def test_the_campaign_cap_is_named_when_it_is_the_tightest(tmp_path: Path) -> None:
+    book = campaign_ledger(tmp_path / "spend.jsonl", run_id="p5_a", campaign="0.30")
+    assert book.tightest() == ("campaign", Decimal("0.30"))
+
+
+def test_a_run_outside_its_campaign_is_refused(tmp_path: Path) -> None:
+    # A campaign ledger whose run id lacks the prefix would spend without being counted.
+    with pytest.raises(ValueError, match="campaign"):
+        campaign_ledger(tmp_path / "spend.jsonl", run_id="pilot")
+
+
+def test_a_campaign_cap_needs_both_its_prefix_and_its_limit() -> None:
+    with pytest.raises(ValueError, match="campaign"):
+        Caps(total_usd=Decimal(5), campaign_prefix="p5_")
+    with pytest.raises(ValueError, match="campaign"):
+        Caps(total_usd=Decimal(5), campaign_usd=Decimal(1))

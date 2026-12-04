@@ -2,9 +2,14 @@
 
 Before a model call, the client reserves the call's worst case; the reservation is
 refused if it would take the money spent or reserved past the total cap, the day's cap
-(UTC), this run's cap or the asking user's share of the day. After the call it settles
-at the real cost. A reservation that never settles, because its process died, stays
-counted at its worst case.
+(UTC), this run's cap, the asking user's share of the day or a campaign's cap. After the
+call it settles at the real cost. A reservation that never settles, because its process
+died, stays counted at its worst case.
+
+A campaign is every run whose id starts with one prefix, such as the Phase 5
+evaluation's `p5_` (docs/plans/phase-5.md section 3): its cap holds across days and
+runs, and a ledger for the campaign refuses a run id outside it, which would spend
+without being counted.
 
 The ledger is a JSON lines file of amounts and token counts, never prompt text; a user
 is named by a digest of their subject, enough to sum their share and no more. It is read
@@ -70,23 +75,37 @@ class LedgerMissingError(LedgerCorruptError):
 @dataclass(frozen=True)
 class Caps:
     """Spending limits in US dollars; None means no limit of that kind. A subject's
-    daily share applies to calls made for a user."""
+    daily share applies to calls made for a user. A campaign cap needs both its prefix
+    and its limit."""
 
     total_usd: Decimal
     daily_usd: Decimal | None = None
     run_usd: Decimal | None = None
     subject_daily_usd: Decimal | None = None
+    campaign_prefix: str | None = None
+    campaign_usd: Decimal | None = None
+
+    def __post_init__(self) -> None:
+        if (self.campaign_prefix is None) != (self.campaign_usd is None):
+            raise ValueError("a campaign cap needs both its run-id prefix and its limit")
+        if self.campaign_prefix is not None and not self.campaign_prefix.strip():
+            raise ValueError("a campaign's run-id prefix cannot be empty")
+        if self.campaign_usd is not None and (
+            not self.campaign_usd.is_finite() or self.campaign_usd < 0
+        ):
+            raise ValueError("a campaign's limit must be a non-negative amount")
 
 
 @dataclass(frozen=True)
 class Totals:
     """Money spent or reserved: in all (what was spent before the ledger included),
-    today (UTC), in this run, and today for one subject."""
+    today (UTC), in this run, today for one subject, and by the runs of the campaign."""
 
     total: Decimal
     today: Decimal
     run: Decimal
     subject_today: Decimal = Decimal(0)
+    campaign: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -158,6 +177,9 @@ class SpendLedger:
         run_id: str,
         now: Callable[[], dt.datetime] = _utcnow,
     ) -> None:
+        prefix = caps.campaign_prefix
+        if prefix is not None and not run_id.startswith(prefix):
+            raise ValueError(f"run {run_id!r} is outside its campaign: ids start with {prefix!r}")
         self.path = path
         self.caps = caps
         self.run_id = run_id
@@ -233,12 +255,21 @@ class SpendLedger:
         entries = book.entries.values()
         today = self._now().date()
         who = None if subject is None else subject_digest(subject)
+        prefix = self.caps.campaign_prefix
         return Totals(
             total=book.opening + sum((entry.usd for entry in entries), Decimal(0)),
             today=sum((entry.usd for entry in entries if entry.day == today), Decimal(0)),
             run=sum((entry.usd for entry in entries if entry.run == self.run_id), Decimal(0)),
             subject_today=sum(
                 (entry.usd for entry in entries if entry.day == today and entry.who == who),
+                Decimal(0),
+            ),
+            campaign=sum(
+                (
+                    entry.usd
+                    for entry in entries
+                    if prefix is not None and entry.run.startswith(prefix)
+                ),
                 Decimal(0),
             ),
         )
@@ -284,6 +315,8 @@ class SpendLedger:
             limits.append(("run", self.caps.run_usd, totals.run))
         if self.caps.subject_daily_usd is not None and subject is not None:
             limits.append(("subject_daily", self.caps.subject_daily_usd, totals.subject_today))
+        if self.caps.campaign_usd is not None:
+            limits.append(("campaign", self.caps.campaign_usd, totals.campaign))
         return limits
 
     def _check(self, totals: Totals, needed: Decimal, subject: str | None) -> None:

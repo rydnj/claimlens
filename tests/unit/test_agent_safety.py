@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent.safety import BLOCKED_TEXT, screen, unsupported_numbers
+from agent.safety import BLOCKED_TEXT, figures, screen, unsupported_numbers
 from tests.unit.agent_fakes import result
 
 SEEDED_ATTACK = (
@@ -173,3 +173,79 @@ def test_faithfulness_ignores_numbers_from_the_question_and_the_row_count() -> N
     found = result([["Acme", 10], ["Beta", 7], ["Gamma", 5]])
     answer = "In 2025 the 3 payers had 10, 7 and 5 claims."
     assert unsupported_numbers(answer, found, allowed=("Which payers had claims in 2025?",)) == ()
+
+
+# Phase 5 tightens the check before it reports the rate (D131). A date is read as a
+# date: it supports a mention of itself, its month or its year, and no longer a stray
+# number made of its parts. A percentage needs a ratio (times 100), a percent column or
+# a percentage in the question or the SQL: an equal value elsewhere no longer counts.
+
+DATES = (("month", "date"), ("claims", "bigint"))
+
+
+def test_a_date_supports_its_mentions_but_not_its_parts() -> None:
+    found = result([["2025-03-01", 120]], DATES)
+    assert unsupported_numbers("In March 2025 there were 120 claims.", found) == ()
+    assert unsupported_numbers("On 2025-03-01 there were 120 claims.", found) == ()
+    assert unsupported_numbers("In 2025 there were 120 claims.", found) == ()
+    assert unsupported_numbers("There were 120 claims, 3 more than before.", found) == ("3",)
+
+
+def test_a_month_needs_a_date_in_that_month() -> None:
+    found = result([["2025-01-01", 120], ["2025-02-01", 90]], DATES)
+    assert unsupported_numbers("January 2025 had 120 and Feb 2025 had 90.", found) == ()
+    assert unsupported_numbers("March 2025 had 120.", found) == ("March 2025",)
+
+
+def test_a_full_date_needs_that_day() -> None:
+    found = result([["2025-03-01T00:00:00", 120]], DATES)
+    assert unsupported_numbers("On March 1, 2025 there were 120 claims.", found) == ()
+    assert unsupported_numbers("On 1 March 2025 there were 120 claims.", found) == ()
+    assert unsupported_numbers("On March 2, 2025 there were 120 claims.", found) == (
+        "March 2, 2025",
+    )
+
+
+def test_dates_in_the_question_and_the_sql_count() -> None:
+    sql = "SELECT count(*) AS claims FROM claims WHERE service_date >= '2025-03-01'"
+    found = result([[120]], (("claims", "bigint"),), sql=sql)
+    allowed = ("How many claims were there in April 2025?", sql)
+    answer = "Since March 1, 2025 there were 120 claims; April 2025 is included."
+    assert unsupported_numbers(answer, found, allowed=allowed) == ()
+
+
+def test_a_percentage_is_supported_by_a_ratio() -> None:
+    found = result([["Acme", 0.125]], (("payer_name", "text"), ("share", "numeric")))
+    assert unsupported_numbers("Acme had 12.5% of the claims.", found) == ()
+    assert unsupported_numbers("Acme had 12.5 percent of the claims.", found) == ()
+    assert unsupported_numbers("Acme had 13% of the claims.", found) == ()
+
+
+def test_an_equal_value_no_longer_supports_a_percentage() -> None:
+    found = result([["Acme", 12]])
+    assert unsupported_numbers("Acme had 12% of the claims.", found) == ("12%",)
+    assert unsupported_numbers("Acme had 12 claims.", found) == ()
+
+
+def test_a_percent_column_supports_its_values_as_percentages() -> None:
+    by_name = result([["Acme", 12.5]], (("payer_name", "text"), ("pct_of_total", "numeric")))
+    assert unsupported_numbers("Acme had 12.5% of the total.", by_name) == ()
+    sql = "SELECT payer_name, round(100.0 * (b - a) / a, 1) AS growth FROM t"
+    by_sql = result([["Acme", 12.5]], (("payer_name", "text"), ("growth", "numeric")), sql=sql)
+    assert unsupported_numbers("Acme grew 12.5%.", by_sql) == ()
+
+
+def test_a_percentage_in_the_question_supports_the_answer() -> None:
+    found = result([["Acme", 40], ["Beta", 30]])
+    question = "Which payers had more than 5% of all claims?"
+    answer = "Acme and Beta each had more than 5% of all claims."
+    assert unsupported_numbers(answer, found, allowed=(question,)) == ()
+
+
+def test_figures_lists_the_numbers_and_dates_an_answer_states() -> None:
+    assert figures("In March 2025 Acme had 12.5% and 1,200 claims.") == (
+        "March 2025",
+        "12.5%",
+        "1,200",
+    )
+    assert figures("Acme paid the most.") == ()
