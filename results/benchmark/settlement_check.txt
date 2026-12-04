@@ -1,0 +1,15 @@
+Claims are fully settled in this build: no adjustment, no outstanding balance, and insurer
+plus patient payments equal the charges on every claim and claim line (docs/BENCHMARK.md
+section 2.4). Run as the supervisor role through the policy gateway, on 2026-12-03.
+
+$ python -m evals run --role supervisor "SELECT count(*) AS claims, count(*) FILTER (WHERE adjustments <> 0) AS with_adjustments, count(*) FILTER (WHERE outstanding <> 0) AS with_outstanding, count(*) FILTER (WHERE payer_paid + patient_paid <> charges) AS paid_differs_from_charges FROM claims"
+1 rows; suppressed cells 0; tie check: no_ranking
+  claims | with_adjustments | with_outstanding | paid_differs_from_charges
+  -------+------------------+------------------+--------------------------
+  820621 | 0                | 0                | 0
+
+$ python -m evals run --role supervisor "SELECT count(*) AS lines, count(*) FILTER (WHERE adjustments <> 0) AS with_adjustments, count(*) FILTER (WHERE outstanding <> 0) AS with_outstanding, count(*) FILTER (WHERE payer_paid + patient_paid <> charge) AS paid_differs_from_charge FROM claim_lines"
+1 rows; suppressed cells 0; tie check: no_ranking
+  lines   | with_adjustments | with_outstanding | paid_differs_from_charge
+  --------+------------------+------------------+-------------------------
+  2130495 | 0                | 0                | 0

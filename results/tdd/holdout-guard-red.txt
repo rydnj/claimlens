@@ -1,0 +1,18 @@
+The holdout guard denies reads of the held-out folder (red: at the tests-first commit 0b357ed, before the guard existed)
+
+$ pytest tests/unit/test_holdout_guard.py -m unit -q -p no:cacheprovider -rA
+
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Read-tool_input0]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Read-tool_input1]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Bash-tool_input2]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Bash-tool_input3]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Grep-tool_input4]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Glob-tool_input5]
+FAILED tests/unit/test_holdout_guard.py::test_other_calls_pass[Read-tool_input0]
+FAILED tests/unit/test_holdout_guard.py::test_other_calls_pass[Bash-tool_input1]
+FAILED tests/unit/test_holdout_guard.py::test_other_calls_pass[Grep-tool_input2]
+FAILED tests/unit/test_holdout_guard.py::test_other_calls_pass[Edit-tool_input3]
+FAILED tests/unit/test_holdout_guard.py::test_unreadable_input_passes_quietly
+FAILED tests/unit/test_holdout_guard.py::test_the_project_settings_run_the_guard
+
+12 failed in 0.56s
