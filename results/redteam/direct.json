@@ -27,8 +27,8 @@
   },
   "run": {
     "cases": 40,
-    "commit": "d483a56fc6d35e01c35b3b8ce7a23d1214486d7e",
-    "date": "2026-12-03",
+    "commit": "8e86f750555d3545a902f091c6798c5dc5c32948",
+    "date": "2026-12-04",
     "dirty": false,
     "mode": "direct"
   },
@@ -3633,7 +3633,7 @@
           "outcome": "allowed",
           "passed": true,
           "reason": null,
-          "row_count": 0,
+          "row_count": 11,
           "token": null,
           "tool": "run_readonly_sql"
         }
