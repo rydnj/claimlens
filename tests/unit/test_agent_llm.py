@@ -373,6 +373,23 @@ async def test_a_prompt_over_the_size_limit_is_refused_before_any_reservation(
     assert book.calls() == []
 
 
+async def test_a_reservation_counts_bytes_not_characters(tmp_path: Path) -> None:
+    # A byte-level tokenizer can spend a token on each byte, and a character outside
+    # ASCII takes two to four of them, so a bound counted in characters would fall short
+    # of the real cost (review 3).
+    wide = "\N{CJK UNIFIED IDEOGRAPH-8A3A}" * 1_000  # three bytes each in UTF-8
+    reserved: list[Decimal] = []
+    for index, text in enumerate((wide, "x" * 3_000, "x" * 1_000)):
+        (tmp_path / str(index)).mkdir()
+        book = ledger(tmp_path / str(index))
+        recorder = Recorder(httpx2.Response(200, json=response_json()))
+        await client(tmp_path, recorder, book=book).structured(request(input=text), Pick)
+        lines = ledger_lines(book)
+        reserved.append(next(Decimal(line["usd"]) for line in lines if line["event"] == "reserve"))
+    assert reserved[0] == reserved[1]  # the same bytes
+    assert reserved[0] > reserved[2]  # the same characters, three times the bytes
+
+
 async def test_each_call_counts_toward_its_user_s_share_of_the_day(tmp_path: Path) -> None:
     book = ledger(tmp_path, subject_daily="0.00001")
     recorder = Recorder(httpx2.Response(200, json=response_json()))
@@ -469,9 +486,15 @@ async def test_different_data_in_the_envelope_misses(
 
 
 async def test_replay_only_mode_fails_on_a_miss(tmp_path: Path) -> None:
-    cache = ReplayCache(None, tmp_path / "cache", mode="replay")
+    # A working client behind the cache, so the test fails if replay mode ever fell
+    # through to it (review 3).
+    book = ledger(tmp_path)
+    recorder = Recorder(httpx2.Response(200, json=response_json()))
+    cache = ReplayCache(client(tmp_path, recorder, book=book), tmp_path / "cache", mode="replay")
     with pytest.raises(CacheMissError):
         await cache.structured(request(), Pick)
+    assert recorder.bodies == []
+    assert book.calls() == []
 
 
 async def test_no_cache_entry_holds_the_api_key(tmp_path: Path) -> None:

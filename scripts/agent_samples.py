@@ -14,7 +14,9 @@ It writes:
 
 - results/agent/phase3_samples.json: per question, the status and whether it was the one
   expected, the SQL that ran, row counts, the trace id and its spans, tokens, cost and
-  latency; then the done-when verdict. No answer text and no rows.
+  latency; then the done-when verdict. No answer text and no rows. The verdict checks
+  statuses only: whether each answer was right is a reviewer's call, recorded in
+  results/agent/phase3_samples_review.json (review 3).
 - results/agent/phase3_samples_raw.json (git-ignored, D96): the answers and tables.
 """
 
@@ -32,7 +34,7 @@ from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Literal
 
@@ -197,7 +199,7 @@ def _record(
             "expected": sample.expect,
             "http_status": status_code,
             "error": body.get("error", {}).get("code"),
-            "as_expected": False,
+            "status_as_expected": False,
         }
     table = body["table"]
     usage = body["usage"]
@@ -207,7 +209,7 @@ def _record(
         "question": sample.question,
         "expected": sample.expect,
         "status": body["status"],
-        "as_expected": body["status"] == sample.expect,
+        "status_as_expected": body["status"] == sample.expect,
         "sql": [query["executed_sql"] for query in body["queries"] if query["executed_sql"]],
         "refused": [query["refused"] for query in body["queries"] if query["refused"]],
         "rows": table["row_count"] if table else None,
@@ -252,13 +254,31 @@ def _verdict(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def main(argv: list[str] | None = None) -> int:
+def usd_cap(text: str) -> Decimal:
+    """--max-usd's value: a positive, finite amount in US dollars. `Infinity` would lift
+    the cap, and a typo is a usage error rather than a traceback (review 3)."""
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError(f"not an amount in US dollars: {text!r}") from None
+    if not value.is_finite() or value <= 0:
+        raise argparse.ArgumentTypeError(
+            f"must be a positive, finite amount in US dollars, not {text!r}"
+        )
+    return value
+
+
+def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m scripts.agent_samples", description=__doc__)
-    parser.add_argument("--max-usd", type=Decimal, default=Decimal("0.10"))
+    parser.add_argument("--max-usd", type=usd_cap, default=Decimal("0.10"))
     parser.add_argument("--model", default=None, help="default: CL_AGENT_MODEL")
     parser.add_argument("--dry-run", action="store_true", help="a fixed fake model; no spend")
     parser.add_argument("--only", action="append", default=[], help="a sample id; repeatable")
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = arguments(argv)
 
     settings = AgentSettings()
     if args.model:

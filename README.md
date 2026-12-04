@@ -87,6 +87,8 @@ The done-when run asked 14 questions through the agent API on `gpt-6-luna`, prom
 | Asked one clarifying question | 2 | 2 |
 | Declined | 2 | 2 |
 
+These counts check each status, not whether the answer is right. No review of this run is recorded yet.
+
 | Sample | Role | Status | Rows | Model calls | Cost | Seconds |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | s01 | supervisor | answered | 5 | 3 | $0.001256 | 4.12 |

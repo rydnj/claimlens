@@ -27,7 +27,6 @@ what the role sees.
 
 from __future__ import annotations
 
-import json
 import operator
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -577,11 +576,3 @@ def usage_of(state: AgentState) -> dict[str, Any]:
         "replayed_calls": sum(call.replayed for call in calls),
         "cost_usd": str(sum((call.cost_usd for call in calls), Decimal(0))),
     }
-
-
-def metric_call_json(state: AgentState) -> str | None:
-    """The plan's metric call as JSON, if it made one."""
-    plan = state.get("plan")
-    if plan is None or plan.metric is None:
-        return None
-    return json.dumps(plan.metric.model_dump(), sort_keys=True)

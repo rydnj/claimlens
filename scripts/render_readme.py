@@ -1,10 +1,13 @@
 """Render the README's generated sections: the dataset, from
 results/dataset/manifest.json, and the agent's done-when run, from
-results/agent/phase3_samples.json.
+results/agent/phase3_samples.json and, once one is written, its review in
+results/agent/phase3_samples_review.json.
 
 Every number in them comes from those files, which `python -m datagen report` and
 `python -m scripts.agent_samples` write, so no figure in the README is typed by hand
-(CLAUDE.md). `--check` exits with status 1 when the README is out of date.
+(CLAUDE.md). The samples script checks statuses only; the review records, per sample,
+whether the answer was right, and is refused unless it covers exactly the run shown
+(review 3). `--check` exits with status 1 when the README is out of date.
 """
 
 from __future__ import annotations
@@ -22,6 +25,9 @@ MANIFEST = ROOT / "results" / "dataset" / "manifest.json"
 BEGIN = "<!-- BEGIN GENERATED: dataset -->"
 END = "<!-- END GENERATED: dataset -->"
 SAMPLES = ROOT / "results" / "agent" / "phase3_samples.json"
+REVIEW = ROOT / "results" / "agent" / "phase3_samples_review.json"
+# The fields of a run that its review must name, so a review cannot outlive its run.
+REVIEW_RUN_FIELDS = ("date", "model", "prompt_version", "samples_asked", "spent_usd_this_run")
 AGENT_BEGIN = "<!-- BEGIN GENERATED: agent -->"
 AGENT_END = "<!-- END GENERATED: agent -->"
 # The done-when's outcomes: the status, its label and the summary's count of it.
@@ -129,30 +135,64 @@ def _usd(value: str, places: int) -> str:
     return f"${Decimal(value):.{places}f}"
 
 
-def render_agent(summary: dict[str, Any]) -> str:
-    """The markdown between the README's agent markers."""
+def render_agent(summary: dict[str, Any], review: dict[str, Any] | None = None) -> str:
+    """The markdown between the README's agent markers: the run, and its review if one is
+    given, which must be of exactly this run (ValueError otherwise)."""
     run, done, samples = summary["run"], summary["done_when"], summary["samples"]
     lines = [
         f"The done-when run asked {run['samples_asked']} questions through the agent API on "
         f"`{run['model']}`, prompt version `{run['prompt_version']}`, on {run['date']} "
         "(`results/agent/phase3_samples.json`).",
         "",
-        "| Outcome | Needed | Got |",
-        "| --- | ---: | ---: |",
     ]
-    lines += [
-        f"| {label} | {done['needed'][status]} | {done[count]} |"
-        for status, label, count in OUTCOMES
-    ]
+    right: dict[str, bool] | None = None
+    if review is None:
+        lines += ["| Outcome | Needed | Got |", "| --- | ---: | ---: |"]
+        lines += [
+            f"| {label} | {done['needed'][status]} | {done[count]} |"
+            for status, label, count in OUTCOMES
+        ]
+        lines += [
+            "",
+            "These counts check each status, not whether the answer is right. No review of "
+            "this run is recorded yet.",
+        ]
+    else:
+        verdicts = right = _verdicts(summary, review)
+        lines += ["| Outcome | Needed | Got | Reviewed right |", "| --- | ---: | ---: | ---: |"]
+        for status, label, count in OUTCOMES:
+            reviewed = sum(
+                1
+                for sample in samples
+                if sample.get("status") == status
+                and sample["expected"] == status
+                and verdicts[sample["id"]]
+            )
+            lines.append(f"| {label} | {done['needed'][status]} | {done[count]} | {reviewed} |")
+        notes = {item["id"]: item["note"] for item in review["samples"]}
+        wrong = [sample["id"] for sample in samples if not verdicts[sample["id"]]]
+        lines += [
+            "",
+            f"{review['reviewer']} reviewed each sample against its question "
+            f"(`{REVIEW.relative_to(ROOT).as_posix()}`): "
+            f"{len(samples) - len(wrong)} of {len(samples)} right.",
+        ]
+        if wrong:
+            lines += ["", *(f"- {sample_id}: {notes[sample_id]}" for sample_id in wrong)]
     lines += [
         "",
-        "| Sample | Role | Status | Rows | Model calls | Cost | Seconds |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+        "| Sample | Role | Status | Rows | Model calls | Cost | Seconds |"
+        if right is None
+        else "| Sample | Role | Status | Right | Rows | Model calls | Cost | Seconds |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: |"
+        if right is None
+        else "| --- | --- | --- | --- | ---: | ---: | ---: | ---: |",
     ]
     for sample in samples:
         rows = "" if sample["rows"] is None else f"{sample['rows']:,}"
+        verdict = "" if right is None else f"{'yes' if right[sample['id']] else 'no'} | "
         lines.append(
-            f"| {sample['id']} | {sample['role']} | {sample['status']} | {rows} | "
+            f"| {sample['id']} | {sample['role']} | {sample['status']} | {verdict}{rows} | "
             f"{sample['model_calls']} | {_usd(sample['cost_usd'], 6)} | {sample['latency_s']} |"
         )
     unsupported = sum(sample["unsupported_numbers"] for sample in samples)
@@ -165,6 +205,32 @@ def render_agent(summary: dict[str, Any]) -> str:
         f"cap of {_usd(run['max_usd_for_all_runs_of_this_script'], 2)}.",
     ]
     return "\n".join(lines)
+
+
+def load_review(path: Path = REVIEW) -> dict[str, Any] | None:
+    """The samples run's review, or None while there is none."""
+    if not path.exists():
+        return None
+    review: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return review
+
+
+def _verdicts(summary: dict[str, Any], review: dict[str, Any]) -> dict[str, bool]:
+    """Each sample's reviewed verdict, by id. The review must name the run shown and
+    give one true-or-false verdict, with a note, for each of its samples and no other."""
+    run = summary["run"]
+    named = review.get("run", {})
+    if any(named.get(field) != run.get(field) for field in REVIEW_RUN_FIELDS):
+        raise ValueError("the review is of another run than results/agent/phase3_samples.json")
+    items = review.get("samples", [])
+    ids = [item.get("id") for item in items]
+    if sorted(ids) != sorted(sample["id"] for sample in summary["samples"]):
+        raise ValueError("the review must cover each sample of the run once, and no other")
+    if not all(isinstance(item.get("right"), bool) for item in items):
+        raise ValueError("each verdict in the review must be true or false")
+    if not all(isinstance(item.get("note"), str) and item["note"] for item in items):
+        raise ValueError("each verdict in the review needs a note saying why")
+    return {item["id"]: item["right"] for item in items}
 
 
 def updated_readme(readme: str, section: str, begin: str = BEGIN, end: str = END) -> str:
@@ -180,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     samples = json.loads(SAMPLES.read_text(encoding="utf-8"))
     readme = README.read_text(encoding="utf-8")
     new = updated_readme(readme, render(manifest))
-    new = updated_readme(new, render_agent(samples), AGENT_BEGIN, AGENT_END)
+    new = updated_readme(new, render_agent(samples, load_review()), AGENT_BEGIN, AGENT_END)
     if args.check:
         if new != readme:
             print("README.md's generated sections are stale; run scripts/render_readme.py")

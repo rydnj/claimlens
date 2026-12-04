@@ -7,6 +7,8 @@ spend ledger refuse what the wallet cannot afford. Errors never carry a stack tr
 
 from __future__ import annotations
 
+import asyncio
+import dataclasses
 import threading
 import time
 from collections.abc import AsyncIterator
@@ -17,9 +19,11 @@ from typing import Any
 import httpx2
 import jwt
 import pytest
+from pydantic import BaseModel
 
-from agent.api import AgentServices, create_app
+from agent.api import AgentServices, ApiLimits, create_app
 from agent.graph import LOCKED_TEXT
+from agent.llm.client import LlmClient, LlmRequest, LlmResult
 from agent.llm.fake import ScriptedLlm
 from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, Plan, Route
@@ -313,6 +317,41 @@ async def test_a_question_log_that_does_not_answer_in_time_runs_nothing(
     assert response.json()["error"]["code"] == "audit_unavailable"
     assert waited < 5  # refused at the deadline, not when the write finally returns
     assert llm.requests == []
+
+
+class StallsOnce:
+    """A model whose first call never returns, as a hung provider's would; the calls
+    after it go to `then`."""
+
+    def __init__(self, then: LlmClient) -> None:
+        self.then = then
+        self.calls = 0
+
+    async def structured[T: BaseModel](self, request: LlmRequest, schema: type[T]) -> LlmResult[T]:
+        self.calls += 1
+        if self.calls == 1:
+            await asyncio.Event().wait()  # until the API's deadline cancels it
+        return await self.then.structured(request, schema)
+
+
+async def test_a_question_that_runs_out_of_time_gives_back_its_slot(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    # One slot: had the question that timed out kept it, the next would wait for it and
+    # be refused as busy (review 3).
+    agent = dataclasses.replace(
+        services(issuer, tmp_path),
+        llm=StallsOnce(decline_script()),
+        limits=ApiLimits(timeout_s=0.2, max_concurrent=1, queue_wait_s=0.2),
+    )
+    headers = bearer_header(token(issuer))
+    async with client(agent) as api:
+        first = await api.post("/v1/ask", json=QUESTION, headers=headers)
+        second = await api.post("/v1/ask", json=QUESTION, headers=headers)
+    assert first.status_code == 504
+    assert first.json()["error"]["code"] == "timeout"
+    assert second.status_code == 200
+    assert second.json()["status"] == "declined"
 
 
 async def test_a_question_the_quota_refuses_is_still_logged(

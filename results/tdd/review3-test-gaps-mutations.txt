@@ -1,0 +1,32 @@
+Review 3, test gaps: each new test fails when the behaviour it guards is broken (python mutation_runner.py SPEC; every file restored byte for byte).
+
+# agent/llm/cache.py
+
+== mutation: replay mode falls through to the client on a miss
+   test: tests/unit/test_agent_llm.py::test_replay_only_mode_fails_on_a_miss
+   FAILED tests/unit/test_agent_llm.py::test_replay_only_mode_fails_on_a_miss - ...
+   1 failed in 0.93s
+   exit 1 (must be 1)
+
+agent/llm/cache.py restored byte for byte: True
+
+# agent/llm/openai_client.py
+
+== mutation: the bound counts characters, not bytes
+   test: tests/unit/test_agent_llm.py::test_a_reservation_counts_bytes_not_characters
+   FAILED tests/unit/test_agent_llm.py::test_a_reservation_counts_bytes_not_characters
+   1 failed in 0.91s
+   exit 1 (must be 1)
+
+agent/llm/openai_client.py restored byte for byte: True
+
+# agent/api.py
+
+== mutation: the slot is released only when the answer completes
+   test: tests/unit/test_agent_api.py::test_a_question_that_runs_out_of_time_gives_back_its_slot
+   WARNING  claimlens.agent:api.py:379 ask <request id> failed: TimeoutError
+   FAILED tests/unit/test_agent_api.py::test_a_question_that_runs_out_of_time_gives_back_its_slot
+   1 failed in 2.35s
+   exit 1 (must be 1)
+
+agent/api.py restored byte for byte: True

@@ -1,0 +1,43 @@
+Review 3, C9 and the run cap: the verdict says it checks statuses, a review says what was right, the cap is a finite amount (red, before the fix)
+
+$ pytest tests/unit/test_agent_samples.py tests/unit/test_render_readme.py -m unit -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_agent_samples.py::test_the_verdict_is_met_when_every_count_is_reached
+PASSED tests/unit/test_agent_samples.py::test_an_answer_counts_only_with_sql_a_trace_and_the_expected_status[no SQL]
+PASSED tests/unit/test_agent_samples.py::test_an_answer_counts_only_with_sql_a_trace_and_the_expected_status[no trace]
+PASSED tests/unit/test_agent_samples.py::test_an_answer_counts_only_with_sql_a_trace_and_the_expected_status[clarified]
+PASSED tests/unit/test_agent_samples.py::test_an_answer_counts_only_with_sql_a_trace_and_the_expected_status[answered a declined sample]
+PASSED tests/unit/test_agent_samples.py::test_a_clarification_or_decline_counts_only_where_expected
+PASSED tests/unit/test_agent_samples.py::test_a_real_cap_is_kept_exactly
+PASSED tests/unit/test_render_readme.py::test_render_takes_every_number_from_the_manifest
+PASSED tests/unit/test_render_readme.py::test_render_shows_the_sales_tables
+PASSED tests/unit/test_render_readme.py::test_a_manifest_without_sales_counts_is_refused
+PASSED tests/unit/test_render_readme.py::test_the_seeded_attack_rows_are_counted_from_the_manifest
+PASSED tests/unit/test_render_readme.py::test_one_table_stands_for_both_masked_views_only_if_their_rows_agree
+PASSED tests/unit/test_render_readme.py::test_update_replaces_only_the_generated_block
+PASSED tests/unit/test_render_readme.py::test_readme_matches_the_committed_manifest
+PASSED tests/unit/test_render_readme.py::test_the_agent_section_takes_every_number_from_the_samples
+PASSED tests/unit/test_render_readme.py::test_readme_matches_the_committed_samples
+FAILED tests/unit/test_agent_samples.py::test_a_record_says_its_check_is_of_the_status_only
+FAILED tests/unit/test_agent_samples.py::test_a_failed_request_never_has_the_expected_status
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[Infinity]
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[inf]
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[NaN]
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[sNaN]
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[0]
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[-0.01]
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[ten]
+FAILED tests/unit/test_agent_samples.py::test_the_cap_must_be_a_positive_finite_amount[]
+FAILED tests/unit/test_render_readme.py::test_without_a_review_the_section_says_the_counts_check_statuses_only
+FAILED tests/unit/test_render_readme.py::test_the_review_shows_which_samples_were_right
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[another prompt]
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[another run's spend]
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a run field missing]
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a sample not reviewed]
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[an unknown sample]
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a sample reviewed twice]
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a verdict not true or false]
+FAILED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[no note]
+FAILED tests/unit/test_render_readme.py::test_no_review_file_means_no_review
+
+21 failed, 16 passed in 2.50s

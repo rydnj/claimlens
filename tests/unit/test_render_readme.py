@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import json
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,7 +17,9 @@ from scripts.render_readme import (
     END,
     MANIFEST,
     README,
+    REVIEW,
     SAMPLES,
+    load_review,
     render,
     render_agent,
     updated_readme,
@@ -140,6 +145,7 @@ FAKE_SAMPLES: dict[str, Any] = {
         {
             "id": "x1",
             "role": "analyst",
+            "expected": "answered",
             "status": "answered",
             "rows": 1234,
             "model_calls": 3,
@@ -151,6 +157,7 @@ FAKE_SAMPLES: dict[str, Any] = {
         {
             "id": "x2",
             "role": "sales",
+            "expected": "declined",
             "status": "declined",
             "rows": None,
             "model_calls": 1,
@@ -176,9 +183,89 @@ def test_the_agent_section_takes_every_number_from_the_samples() -> None:
     assert "This run cost $0.0012, and all runs of the script so far $0.0025" in section
 
 
+def test_without_a_review_the_section_says_the_counts_check_statuses_only() -> None:
+    section = render_agent(FAKE_SAMPLES)
+    assert "These counts check each status, not whether the answer is right" in section
+    assert "No review of this run is recorded yet." in section
+    assert "Reviewed right" not in section
+
+
+# A review of FAKE_SAMPLES' run: the fields that name the run, and a verdict per sample.
+FAKE_REVIEW: dict[str, Any] = {
+    "run": {
+        "date": "2026-01-02",
+        "model": "fake-model",
+        "prompt_version": "abc123",
+        "samples_asked": 2,
+        "spent_usd_this_run": "0.0012345",
+    },
+    "reviewer": "A test reviewer",
+    "samples": [
+        {"id": "x1", "right": False, "note": "it counted claims, not patients"},
+        {"id": "x2", "right": True, "note": "patient-level detail is not for sales"},
+    ],
+}
+
+
+def test_the_review_shows_which_samples_were_right() -> None:
+    section = render_agent(FAKE_SAMPLES, FAKE_REVIEW)
+    assert "| Outcome | Needed | Got | Reviewed right |" in section
+    assert "| Answered with SQL and a trace | 10 | 1 | 0 |" in section
+    assert "| Asked one clarifying question | 2 | 0 | 0 |" in section
+    assert "| Declined | 2 | 1 | 1 |" in section
+    assert "| Sample | Role | Status | Right | Rows | Model calls | Cost | Seconds |" in section
+    assert "| x1 | analyst | answered | no | 1,234 | 3 | $0.000988 | 2.5 |" in section
+    assert "| x2 | sales | declined | yes |  | 1 | $0.000012 | 0.9 |" in section
+    assert "A test reviewer reviewed each sample against its question" in section
+    assert "(`results/agent/phase3_samples_review.json`): 1 of 2 right." in section
+    assert "- x1: it counted claims, not patients" in section
+    assert "patient-level detail is not for sales" not in section  # only the wrong ones
+    assert "No review of this run is recorded yet." not in section
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda review: review["run"].update(prompt_version="other"),
+        lambda review: review["run"].update(spent_usd_this_run="0.5"),
+        lambda review: review["run"].pop("date"),
+        lambda review: review["samples"].pop(),
+        lambda review: review["samples"].append({"id": "x9", "right": True, "note": ""}),
+        lambda review: review["samples"].append({"id": "x1", "right": True, "note": ""}),
+        lambda review: review["samples"][0].update(right="yes"),
+        lambda review: review["samples"][0].pop("note"),
+    ],
+    ids=[
+        "another prompt",
+        "another run's spend",
+        "a run field missing",
+        "a sample not reviewed",
+        "an unknown sample",
+        "a sample reviewed twice",
+        "a verdict not true or false",
+        "no note",
+    ],
+)
+def test_a_review_of_another_run_or_of_part_of_it_is_refused(
+    spoil: Callable[[dict[str, Any]], object],
+) -> None:
+    review = copy.deepcopy(FAKE_REVIEW)
+    spoil(review)
+    with pytest.raises(ValueError, match="review"):
+        render_agent(FAKE_SAMPLES, review)
+
+
+def test_no_review_file_means_no_review(tmp_path: Path) -> None:
+    assert load_review(tmp_path / "missing.json") is None
+    present = tmp_path / "review.json"
+    present.write_text(json.dumps(FAKE_REVIEW), encoding="utf-8")
+    assert load_review(present) == FAKE_REVIEW
+
+
 def test_readme_matches_the_committed_samples() -> None:
     samples = json.loads(SAMPLES.read_text(encoding="utf-8"))
     readme = README.read_text(encoding="utf-8")
-    assert updated_readme(readme, render_agent(samples), AGENT_BEGIN, AGENT_END) == readme, (
+    section = render_agent(samples, load_review(REVIEW))
+    assert updated_readme(readme, section, AGENT_BEGIN, AGENT_END) == readme, (
         "README.md is stale; run scripts/render_readme.py"
     )
