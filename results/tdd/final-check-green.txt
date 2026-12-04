@@ -1,0 +1,6 @@
+After finalize the check reads the final files: green
+
+$ pytest tests/unit/test_evals_check.py -q -p no:cacheprovider
+
+
+32 passed in 0.82s

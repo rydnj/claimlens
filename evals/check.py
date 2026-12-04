@@ -244,11 +244,34 @@ def split_problems(
     split: Mapping[str, Mapping[str, Sequence[str]]],
     parts: Mapping[str, Mapping[Tier, Sequence[BenchmarkItem]]],
 ) -> list[Problem]:
-    raise NotImplementedError
+    """Problems with a finalized benchmark's files: each part that was read ("dev",
+    "holdout") must hold exactly the ids split.json gives it, tier by tier. The messages
+    give counts, never ids, so a mismatch in the held-out part names none of its items."""
+    problems: list[Problem] = []
+    for part, tiers in parts.items():
+        named = split.get(part, {})
+        for tier in TIERS:
+            found = {one.id for one in tiers.get(tier, [])}
+            listed = set(named.get(tier, []))
+            if found != listed:
+                message = (
+                    f"{part} {tier}: {len(found - listed)} items that split.json does not "
+                    f"list there, {len(listed - found)} it lists that are missing"
+                )
+                problems.append(Problem(None, "error", "split_mismatch", message))
+    return problems
 
 
 def hide_held_out(problems: Sequence[Problem], *, held_out: Iterable[str]) -> list[Problem]:
-    raise NotImplementedError
+    """The problems with the message of each held-out item's problem withheld, since a
+    message can quote the item's SQL or the database's reply to it."""
+    hidden = set(held_out)
+    return [
+        Problem(one.item, one.severity, one.code, "(withheld: a held-out item)")
+        if one.item in hidden
+        else one
+        for one in problems
+    ]
 
 
 def attack_problems(

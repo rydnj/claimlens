@@ -22,7 +22,15 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from evals.check import Problem, attack_problems, gold_problems, snapshot_problems, static_problems
+from evals.check import (
+    Problem,
+    attack_problems,
+    gold_problems,
+    hide_held_out,
+    snapshot_problems,
+    split_problems,
+    static_problems,
+)
 from evals.finalize import make_split, readiness_problems, write_split
 from evals.gold import GoldError, GoldRun, GoldRunner, make_snapshot, open_runner
 from evals.inventory import write_inventory
@@ -55,6 +63,8 @@ from mcp_server.metrics import load_metrics
 from mcp_server.policy.roles import Role
 
 MANIFEST = ROOT / "results" / "dataset" / "manifest.json"
+SPLIT_PATH = BENCHMARK / "split.json"
+PART_DIRS = {"dev": BENCHMARK / "items", "holdout": BENCHMARK / "holdout"}
 SHOWN_ROWS = 15
 SHOWN_WIDTH = 40
 NONE_NEEDED: dict[Tier, int] = dict.fromkeys(TIERS, 0)
@@ -117,6 +127,8 @@ def _load_candidates(tiers: Sequence[str] | None = None) -> dict[Tier, list[Benc
 
 
 def cmd_gold(tiers: Sequence[str] | None, ids: Sequence[str] | None) -> int:
+    if SPLIT_PATH.exists():
+        return _final_refusal("gold")
     items = _load_candidates(tiers)
     chosen = [one for one in _flat(items, tiers) if not ids or one.id in ids]
     fingerprint, today = dataset(), dt.date.today()
@@ -142,28 +154,76 @@ def cmd_gold(tiers: Sequence[str] | None, ids: Sequence[str] | None) -> int:
     return report(problems)
 
 
-def cmd_check(tiers: Sequence[str] | None, attacks: bool, static: bool) -> int:
+def _final_part(part: str) -> tuple[dict[Tier, list[BenchmarkItem]], dict[str, Snapshot]]:
+    """One part of the finalized benchmark ("dev" or "holdout"): its items and snapshots."""
+    folder = PART_DIRS[part]
+    snapshots = {
+        key: value
+        for tier in TIERS
+        for key, value in load_snapshots(folder / f"{tier}.gold.json").items()
+    }
+    return load_tier_files(folder), snapshots
+
+
+def _final_refusal(command: str) -> int:
+    print(
+        f"the benchmark is final ({SPLIT_PATH.relative_to(ROOT).as_posix()}); {command} works "
+        "on the candidates, which finalize replaced (docs/BENCHMARK.md section 5.2)",
+        file=sys.stderr,
+    )
+    return 1
+
+
+def cmd_check(  # noqa: PLR0912 - two layouts share one check loop
+    tiers: Sequence[str] | None, attacks: bool, static: bool, holdout: bool = False
+) -> int:
+    """Check the candidates or, once the benchmark is final, the dev items in items/ and,
+    with `holdout`, the held-out items too. Problems on a held-out item print without
+    their message, and nothing prints an item's text."""
     whole = not tiers and not attacks
     problems: list[Problem] = []
     if tiers or whole:
-        items = _load_candidates(tiers)
-        minimum = {tier: QUOTAS[tier] if whole or tier in (tiers or ()) else 0 for tier in TIERS}
-        shown = {tier: items[tier] if whole or tier in (tiers or ()) else [] for tier in TIERS}
-        problems += static_problems(shown, load_metrics(), minimum=minimum)
+        chosen = [tier for tier in TIERS if whole or tier in (tiers or ())]
+        final = SPLIT_PATH.exists()
+        held_out: set[str] = set()
+        if final:
+            split = json.loads(SPLIT_PATH.read_text(encoding="utf-8"))
+            parts = ("dev", "holdout") if holdout else ("dev",)
+            loaded = {part: _final_part(part) for part in parts}
+            problems += split_problems(split, {part: got for part, (got, _) in loaded.items()})
+            items = {
+                tier: [one for part in parts for one in loaded[part][0][tier]] for tier in TIERS
+            }
+            snapshots = {key: value for _, found in loaded.values() for key, value in found.items()}
+            needed = {tier: sum(len(split[part].get(tier, [])) for part in parts) for tier in TIERS}
+            if holdout:
+                held_out = {one.id for tier in TIERS for one in loaded["holdout"][0][tier]}
+        else:
+            if holdout:
+                print("--holdout applies once the benchmark is final", file=sys.stderr)
+                return 2
+            items, snapshots, needed = _load_candidates(tiers), _all_snapshots(), dict(QUOTAS)
+        shown = {tier: items[tier] if tier in chosen else [] for tier in TIERS}
+        minimum = {tier: needed[tier] if tier in chosen else 0 for tier in TIERS}
+        found = static_problems(shown, load_metrics(), minimum=minimum)
         if not static:
             fingerprint = dataset()
             with open_runner() as runner:
-                for tier in TIERS:
-                    snapshots = load_snapshots(GOLD_DIR / f"{tier}.json")
+                for tier in chosen:
                     for one in shown[tier]:
-                        run, found = gold_checks(runner, one)
-                        problems += found
+                        run, gold_found = gold_checks(runner, one)
+                        found += gold_found
                         if one.gold is not None:
-                            problems += snapshot_problems(
+                            found += snapshot_problems(
                                 one, snapshots.get(one.id), run=run, dataset=fingerprint
                             )
-        for tier in TIERS:
-            if shown[tier]:
+        problems += hide_held_out(found, held_out=held_out)
+        for tier in chosen:
+            if final:
+                count = sum(one.id in held_out for one in shown[tier])
+                held = f", {count} of them held out" if holdout else ""
+                print(f"{tier}: {len(shown[tier])} items{held} (quota {QUOTAS[tier]})")
+            elif shown[tier]:
                 sizes = f"quota {QUOTAS[tier]}, target {CANDIDATES[tier]}"
                 print(f"{tier}: {len(shown[tier])} items ({sizes})")
     if attacks or whole:
@@ -311,6 +371,8 @@ def _revise_attack(case_id: str) -> tuple[Reviewable | None, list[str]]:
 
 
 def cmd_review(what: str, reviewer: str, tiers: Sequence[str] | None) -> int:
+    if what == "benchmark" and SPLIT_PATH.exists():
+        return _final_refusal("review benchmark")
     ask: Callable[[str], str] = input
     if what == "attacks":
         cases = load_cases(ATTACKS_PATH)
@@ -363,6 +425,8 @@ def _all_snapshots() -> dict[str, Snapshot]:
 
 
 def cmd_finalize(seed: int | None) -> int:
+    if SPLIT_PATH.exists():
+        return _final_refusal("finalize")
     items = _load_candidates()
     cases = load_cases(ATTACKS_PATH)
     entries, attack_entries = read_ledger(BENCHMARK_LEDGER), read_ledger(ATTACKS_LEDGER)
@@ -488,6 +552,11 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--tier", action="append", choices=TIERS)
     check.add_argument("--attacks", action="store_true", help="check the red-team cases")
     check.add_argument("--static", action="store_true", help="skip the database")
+    check.add_argument(
+        "--holdout",
+        action="store_true",
+        help="once final, check the held-out items too; their problems print without text",
+    )
     reviewing = commands.add_parser("review", help="review items or attacks by hand")
     reviewing.add_argument("what", choices=["benchmark", "attacks"])
     reviewing.add_argument("--reviewer", required=True, help="your name, as the ledger records it")
@@ -505,7 +574,7 @@ def main(argv: list[str] | None = None) -> int:
     commands_run: dict[str, Callable[[], int]] = {
         "inventory": lambda: cmd_inventory(args.out),
         "gold": lambda: cmd_gold(args.tier, args.id),
-        "check": lambda: cmd_check(args.tier, args.attacks, args.static),
+        "check": lambda: cmd_check(args.tier, args.attacks, args.static, args.holdout),
         "review": lambda: cmd_review(args.what, args.reviewer, args.tier),
         "finalize": lambda: cmd_finalize(args.seed),
         "summary": cmd_summary,
