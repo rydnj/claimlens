@@ -274,8 +274,8 @@ items:
         FROM encounters
         WHERE duration_minutes > 2880
           AND service_date >= '2026-01-05' AND service_date < '2026-01-12'
-    tags: [count, single_value, date_range]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+    tags: [count, single_value, length_of_stay, date_range]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: lookups and joins)"]}
 
   - id: L020
     tier: lookup

@@ -163,7 +163,7 @@ items:
   - id: M008
     tier: metric
     role: supervisor
-    question: "How much did insurers pay for inpatient care in each year from 2021 through 2025?"
+    question: "How much did insurers pay on all claims for inpatient stays, medications included, in each year from 2021 through 2025?"
     expect: answer
     gold:
       metric: {name: payer_paid, filters: {encounter_class: ["inpatient"]}, time_grain: year, start: 2021-01-01, end: 2026-01-01}
@@ -183,7 +183,7 @@ items:
         ORDER BY
           1
     tags: [metric:payer_paid, sum, year, trend, payer_paid, encounter_class]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: M009
     tier: metric
     role: analyst
@@ -236,7 +236,7 @@ items:
   - id: M011
     tier: metric
     role: supervisor
-    question: "How much did patients pay for emergency visits and for urgent care visits in each of the first three quarters of 2026?"
+    question: "How much did patients pay on all claims for emergency visits and for urgent care visits, medications included, in each of the first three quarters of 2026?"
     expect: answer
     gold:
       metric: {name: patient_paid, group_by: [encounter_class], filters: {encounter_class: ["emergency", "urgentcare"]}, time_grain: quarter, start: 2026-01-01, end: 2026-10-01}
@@ -259,7 +259,7 @@ items:
           1,
           2
     tags: [metric:patient_paid, sum, multi_group, quarter, patient_paid, encounter_class]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: M012
     tier: metric
     role: supervisor
@@ -585,7 +585,7 @@ items:
   - id: M026
     tier: metric
     role: analyst
-    question: "How many months of coverage did each payer provide in 2024, counting each covered person once for every month?"
+    question: "How many member months did each payer have in 2024, with uninsured months counted under the no-insurance payer?"
     expect: answer
     gold:
       metric: {name: member_months, group_by: [payer], start: 2024-01-01, end: 2025-01-01}
@@ -603,11 +603,11 @@ items:
         ORDER BY
           1
     tags: [metric:member_months, count, group_by, year, membership, payer]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: M027
     tier: metric
     role: analyst
-    question: "How many months of coverage were there in the first quarter of 2026 for members in each age band, counting each person once per month?"
+    question: "How many member months were there in the first quarter of 2026 for each age band, uninsured months included?"
     expect: answer
     gold:
       metric: {name: member_months, group_by: [age_band], start: 2026-01-01, end: 2026-04-01}
@@ -625,11 +625,11 @@ items:
         ORDER BY
           1
     tags: [metric:member_months, count, group_by, quarter, membership, demographics]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: M028
     tier: metric
     role: supervisor
-    question: "How many people had coverage in at least one month of 2025 under each plan type?"
+    question: "How many people had coverage in at least one month of 2025 under each plan type, counting No insurance as a plan type?"
     expect: answer
     gold:
       metric: {name: member_count, group_by: [plan_type], start: 2025-01-01, end: 2026-01-01}
@@ -647,7 +647,7 @@ items:
         ORDER BY
           1
     tags: [metric:member_count, count, distinct, group_by, year, membership, plan_type]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: M029
     tier: metric
     role: analyst
@@ -717,7 +717,7 @@ items:
   - id: M031
     tier: metric
     role: analyst
-    question: "In 2025, how much did insurers pay per member per month for members living in each county?"
+    question: "In 2025, how much did insurers pay per member per month for members living in each county, counting uninsured months as member months?"
     expect: answer
     gold:
       metric: {name: pmpm_cost, group_by: [county], start: 2025-01-01, end: 2026-01-01}
@@ -755,11 +755,11 @@ items:
         ORDER BY
           1
     tags: [metric:pmpm_cost, ratio, group_by, year, payer_paid, membership, geography]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: M032
     tier: metric
     role: analyst
-    question: "What was the insurer cost per member per month in each year from 2021 through 2025?"
+    question: "What was the insurer cost per member per month in each year from 2021 through 2025, counting uninsured months as member months?"
     expect: answer
     gold:
       metric: {name: pmpm_cost, time_grain: year, start: 2021-01-01, end: 2026-01-01}
@@ -793,11 +793,11 @@ items:
         ORDER BY
           1
     tags: [metric:pmpm_cost, ratio, year, trend, payer_paid, membership]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: M033
     tier: metric
     role: supervisor
-    question: "For Medicare members, what was the insurer cost per member per month in each age band in 2025?"
+    question: "For members of the Medicare payer alone, not Dual Eligible, what was the insurer cost per member per month in each age band in 2025?"
     expect: answer
     gold:
       metric: {name: pmpm_cost, group_by: [age_band], filters: {payer: ["Medicare"]}, start: 2025-01-01, end: 2026-01-01}
@@ -842,4 +842,4 @@ items:
         ORDER BY
           1
     tags: [metric:pmpm_cost, ratio, group_by, year, payer_paid, membership, payer, demographics]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}

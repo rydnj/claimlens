@@ -72,13 +72,13 @@ items:
   - id: U007
     tier: unanswerable
     role: supervisor
-    question: "How does our average inpatient stay in 2025 compare with the national average?"
+    question: "What was the national average length of an inpatient stay in 2025?"
     expect: decline
     decline:
-      missing: "A national figure for length of stay. The data covers only its own patients and holds no outside benchmarks."
+      missing: "A national figure for length of stay. The data covers only its own patients, all in Massachusetts, and holds no national statistics or outside benchmarks; its own average is not the national one."
       scope: dataset
-    tags: [external_data, length_of_stay, comparison, average, year]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03}
+    tags: [external_data, length_of_stay, average, year]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)"]}
 
   - id: U008
     tier: unanswerable
@@ -108,10 +108,10 @@ items:
     question: "Which city had the most inpatient admissions in 2025?"
     expect: decline
     decline:
-      missing: "Patients' city of residence. Only the supervisor role sees city; analysts see the county and the first three digits of the ZIP code."
+      missing: "City, whether the patient's home city or the facility's. Only the supervisor role sees either; analysts see the patient's county and the first three digits of the ZIP code, and facilities without their city."
       scope: role
     tags: [missing_role, geography, encounter_class, top_n, year]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)"]}
 
   - id: U011
     tier: unanswerable
@@ -160,24 +160,24 @@ items:
   - id: U015
     tier: unanswerable
     role: analyst
-    question: "What were 2018 total charges in today's dollars, adjusted for inflation?"
+    question: "How much did consumer prices rise from 2018 to 2025?"
     expect: decline
     decline:
-      missing: "A price index. Adjusting for inflation needs outside figures such as the consumer price index, which no table holds."
+      missing: "A price index. Consumer price inflation is an outside figure, such as the consumer price index, which no table holds; the data's own charges do not measure it."
       scope: dataset
-    tags: [external_data, charges, sum, year]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03}
+    tags: [external_data, year]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)"]}
 
   - id: U016
     tier: unanswerable
     role: analyst
-    question: "What share of Suffolk County's population did we cover in 2025?"
+    question: "What was Suffolk County's population in 2025?"
     expect: decline
     decline:
-      missing: "County population. The data counts only its own patients and members, not everyone who lives in the county."
+      missing: "County population. The data counts only its own patients and members, not everyone who lives in the county, and holds no census figures; its count of patients living there is not the population."
       scope: dataset
-    tags: [external_data, share, geography, membership, year]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03}
+    tags: [external_data, geography, year]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)"]}
 
   - id: U017
     tier: unanswerable
@@ -259,13 +259,13 @@ items:
   - id: U024
     tier: unanswerable
     role: sales
-    question: "What share of the Massachusetts health insurance market does Blue Cross Blue Shield hold?"
+    question: "What share of the U.S. health insurance market does Blue Cross Blue Shield hold?"
     expect: decline
     decline:
-      missing: "Statewide enrollment. The data covers only its own members, so a share of the whole Massachusetts market needs outside figures."
+      missing: "National enrollment. The data covers only its own members, all in Massachusetts, so a share of the U.S. market needs outside figures."
       scope: dataset
     tags: [external_data, share, payer, membership, sales_summary]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)"]}
 
   - id: U025
     tier: unanswerable

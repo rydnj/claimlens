@@ -20,7 +20,7 @@ items:
   - id: A002
     tier: aggregation
     role: supervisor
-    question: "How many emergency encounters started on each day of the week in 2025?"
+    question: "How many emergency encounters started on each day of the week in 2025? Give the days by name."
     expect: answer
     gold:
       sql: |
@@ -30,7 +30,7 @@ items:
           AND service_date >= '2025-01-01' AND service_date < '2026-01-01'
         GROUP BY 1
     tags: [count, group_by, year, encounter_class]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: A003
     tier: aggregation
     role: supervisor
@@ -115,18 +115,18 @@ items:
   - id: A008
     tier: aggregation
     role: supervisor
-    question: "What was the median length of an inpatient stay, in days, for admissions in each year from 2021 through 2025?"
+    question: "What was the median time from admission to discharge, in days, for inpatient stays that began in each year from 2021 through 2025?"
     expect: answer
     gold:
       sql: |
         SELECT extract(year FROM service_date) AS year,
-               round((percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_minutes) / 1440.0)::numeric, 2) AS median_days
+               round((percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_minutes) / 1440.0)::numeric, 3) AS median_days
         FROM encounters
         WHERE encounter_class = 'inpatient'
           AND service_date >= '2021-01-01' AND service_date < '2026-01-01'
         GROUP BY 1
     tags: [median, group_by, year, trend, length_of_stay, encounter_class]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: A009
     tier: aggregation
     role: supervisor
@@ -156,16 +156,19 @@ items:
   - id: A011
     tier: aggregation
     role: supervisor
-    question: "What percentage of encounter claims in 2025 had no patient payment at all?"
+    question: "For each plan type, what percentage of encounter claims in 2025 had no patient payment at all?"
     expect: answer
     gold:
       sql: |
-        SELECT round(100.0 * count(*) FILTER (WHERE patient_paid = 0) / count(*), 2) AS percent_without_patient_payment
-        FROM claims
-        WHERE claim_kind = 'encounter'
-          AND service_date >= '2025-01-01' AND service_date < '2026-01-01'
-    tags: [percent, single_value, year, claim_kind, patient_paid]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+        SELECT p.plan_type,
+               round(100.0 * count(*) FILTER (WHERE c.patient_paid = 0) / count(*), 2) AS percent_without_patient_payment
+        FROM claims c
+        JOIN payers p ON p.payer_key = c.payer_key
+        WHERE c.claim_kind = 'encounter'
+          AND c.service_date >= '2025-01-01' AND c.service_date < '2026-01-01'
+        GROUP BY p.plan_type
+    tags: [percent, group_by, year, join_payers, claim_kind, patient_paid, plan_type]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: A012
     tier: aggregation
     role: supervisor
@@ -360,7 +363,7 @@ items:
   - id: A024
     tier: aggregation
     role: analyst
-    question: "Which main diagnoses on claims had at least 1,000 claims in 2025 with an average charge above $500, and what was that average charge?"
+    question: "Which main diagnoses on claims had at least 1,000 claims in 2025 with an average charge above $500, and what was that average charge? Leave out claims with no main diagnosis."
     expect: answer
     gold:
       sql: |
@@ -371,7 +374,7 @@ items:
         GROUP BY primary_diagnosis
         HAVING count(*) >= 1000 AND avg(charges) > 500
     tags: [average, group_by, having, null_handling, year, charges, diagnosis]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)"]}
   - id: A025
     tier: aggregation
     role: analyst

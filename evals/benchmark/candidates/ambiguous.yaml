@@ -33,15 +33,15 @@ items:
   - id: Q003
     tier: ambiguous
     role: supervisor
-    question: "What did wellness visits cost in 2025?"
+    question: "What did wellness visits cost in total in 2025?"
     expect: clarify
     clarify:
-      why: "'Cost' can mean the amount billed or what insurers paid, and the metric catalog uses the word both ways: cost per encounter counts charges, per-member-per-month cost counts insurer payments. For wellness visits in 2025 the charges are about twice the insurer payments. (Charges equal insurer and patient payments together, since no claim has adjustments.)"
+      why: "'Cost' can mean the amount billed or what insurers paid, and the metric catalog uses the word both ways: cost per encounter counts charges, per-member-per-month cost counts insurer payments. For wellness visits in 2025 the charges are about twice the insurer payments. (Charges equal insurer and patient payments together, since no claim has adjustments.) 'In total' rules out a cost per visit."
       readings:
         - "What were the total charges on all claims for wellness encounters in 2025?"
         - "How much did insurers pay on all claims for wellness encounters in 2025?"
     tags: [ambiguous_measure, sum, charges, payer_paid, encounter_class, year]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)"]}
 
   - id: Q004
     tier: ambiguous
@@ -218,16 +218,16 @@ items:
   - id: Q017
     tier: ambiguous
     role: analyst
-    question: "How many services were billed in 2025?"
+    question: "How many services did patients receive in 2025?"
     expect: clarify
     clarify:
-      why: "'Services' can be counted at three grains: visits, claims (one per visit plus one per medication order) or the individual items billed on those claims. Each count is roughly twice the one before it or more."
+      why: "'Services' has no single grain, and no table or metric counts services: it can mean visits, the procedures performed during them, or every item billed on claims (visits, procedures, immunizations, tests and medications). In 2025 there were over twice as many procedures as visits, and nearly twice as many billed items as procedures."
       readings:
         - "How many encounters started in 2025?"
-        - "How many claims had a 2025 service month?"
+        - "How many procedures were performed in 2025?"
         - "How many billed line items were on claims with a 2025 service month?"
-    tags: [ambiguous_grain, count, year]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03}
+    tags: [ambiguous_grain, count, procedure, year]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)"]}
 
   - id: Q018
     tier: ambiguous

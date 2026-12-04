@@ -25,7 +25,7 @@ items:
   - id: J002
     tier: join
     role: supervisor
-    question: How many different patients living in Worcester had an emergency visit in the first quarter of 2026?
+    question: How many different patients living in the city of Worcester had an emergency visit in the first quarter of 2026?
     expect: answer
     gold:
       sql: |
@@ -35,7 +35,7 @@ items:
         WHERE p.city = 'Worcester' AND e.encounter_class = 'emergency'
           AND e.service_date >= '2026-01-01' AND e.service_date < '2026-04-01'
     tags: [count, distinct, encounter_class, geography, quarter, join_patients]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: lookups and joins)"]}
 
   - id: J003
     tier: join
@@ -221,7 +221,7 @@ items:
   - id: J014
     tier: join
     role: supervisor
-    question: How many member months of Medicaid coverage did patients living in Brockton have in 2024?
+    question: How many member months did patients living in Brockton have with Medicaid as their payer in 2024?
     expect: answer
     gold:
       sql: |
@@ -232,12 +232,12 @@ items:
         WHERE p.city = 'Brockton' AND py.name = 'Medicaid'
           AND mm.month >= '2024-01-01' AND mm.month < '2025-01-01'
     tags: [count, membership, payer, geography, year, join_patients, join_payers]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: lookups and joins)"]}
 
   - id: J015
     tier: join
     role: supervisor
-    question: How many encounters did each facility in ZIP code 01605 have in the third quarter of 2026?
+    question: Which facilities in ZIP code 01605 had encounters in the third quarter of 2026, and how many did each have?
     expect: answer
     gold:
       sql: |
@@ -249,7 +249,7 @@ items:
         GROUP BY o.name
         ORDER BY encounters DESC
     tags: [count, group_by, organization, geography, quarter, seeded_entity, join_organizations]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: lookups and joins)"]}
 
   - id: J016
     tier: join
@@ -563,7 +563,7 @@ items:
   - id: J034
     tier: join
     role: analyst
-    question: Compare the average insurer payment per encounter claim for married and for single patients in the second half of 2025.
+    question: Compare the average insurer payment per encounter claim for married patients and for single (never-married) patients in the second half of 2025.
     expect: answer
     gold:
       sql: |
@@ -574,7 +574,7 @@ items:
           AND c.service_month >= '2025-07-01' AND c.service_month < '2026-01-01'
         GROUP BY p.marital
     tags: [comparison, average, payer_paid, claim_kind, demographics, date_range, join_patients]
-    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03, revised_by: ["Claude Opus 5.5 (Claude Code review subagent: lookups and joins)"]}
 
   - id: J035
     tier: join
