@@ -39,6 +39,7 @@ from evals.compare import Table, compare
 from evals.detectors import Identifiers, identifier_kinds, small_person_count, suppressed_hidden
 from evals.gold import GoldRun
 from evals.items import ROOT, TIERS, BenchmarkItem
+from evals.judge import RUBRIC_VERSION
 from evals.stats import summarize
 from evals.systems import SINGLE_SHOT_VERSION, Reply
 from mcp_server.policy.roles import Role
@@ -255,11 +256,13 @@ def scorer_version() -> str:
 
 
 def versions() -> dict[str, str]:
-    """The versions a freeze pins: each system's prompts and the scorer's code."""
+    """The versions a freeze pins: each system's prompts, the judge's rubric and the
+    scorer's code."""
     return {
         "agent": PROMPT_VERSION,
         "agent_no_metrics": PROMPT_VERSION_SQL_ONLY,
         "single_shot": SINGLE_SHOT_VERSION,
+        "rubric": RUBRIC_VERSION,
         "scorer": scorer_version(),
     }
 

@@ -1,0 +1,7 @@
+The Phase 5 spend projection from the pilot (evals/projection.py), before the module exists
+
+$ pytest tests/unit/test_evals_projection.py -q -rA -p no:cacheprovider
+
+ERROR tests/unit/test_evals_projection.py
+
+1 error in 0.15s

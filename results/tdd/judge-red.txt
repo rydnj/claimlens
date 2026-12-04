@@ -1,0 +1,7 @@
+The answer judge (evals/judge.py): rubric, cross-judging, blind labels and the kappa gate, before the module exists
+
+$ pytest tests/unit/test_evals_judge.py -q -rA -p no:cacheprovider
+
+ERROR tests/unit/test_evals_judge.py
+
+1 error in 0.16s

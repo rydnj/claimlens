@@ -28,7 +28,11 @@ order-insensitive, numbers within 0.5%. These rules were fixed before any paid r
    average to a whole number does not buy itself room.
 
 A comparison returns whether it matched, why not, and how it matched (column order,
-extra columns, a view, tolerance or rounding), so the README can count each.
+extra columns, a view, tolerance or rounding), so the README can count each. Why not is
+one of: `no_table`, `truncated`, `cut`, `row_count`; `missing_column` when a gold
+column has no agent column of its kind; `values` when it has one, but not with its
+values (an empty column, all NULL, counts as any kind); `rows` when every column maps
+but the rows do not pair; and `ratio_vs_percent`.
 """
 
 from __future__ import annotations
@@ -62,6 +66,7 @@ Reason = Literal[
     "cut",
     "row_count",
     "missing_column",
+    "values",
     "rows",
     "ratio_vs_percent",
 ]
@@ -605,11 +610,29 @@ def _candidates(
     return found
 
 
+def _stands_for(column: _Column, theirs: _Column, views: Sequence[_View]) -> bool:
+    """Whether `theirs` could be `column`'s counterpart by its kind, under some view,
+    whatever its values: an empty column could be any."""
+    if theirs.kind in (column.kind, "empty"):
+        return True
+    return any(
+        view is not SAME
+        and view.scale is None
+        and _applies(view, column, theirs)
+        and view.keys(column) is not None
+        and view.keys(theirs) is not None
+        for view in views
+    )
+
+
 def _search(
     gold: Sequence[_Column], agent: Sequence[_Column], rows: int, views: Sequence[_View]
 ) -> tuple[Reason, list[_Mapped], set[str]]:
     candidates = _candidates(gold, agent, views)
-    if any(not options for options in candidates):
+    lacking = [gold[index] for index, options in enumerate(candidates) if not options]
+    if lacking:
+        if all(any(_stands_for(one, theirs, views) for theirs in agent) for one in lacking):
+            return "values", [], set()
         return "missing_column", [], set()
     order = sorted(range(len(gold)), key=lambda index: len(candidates[index]))
     tried = 0

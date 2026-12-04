@@ -1,0 +1,11 @@
+The Phase 5 spend projection from the pilot (evals/projection.py), after the change
+
+$ pytest tests/unit/test_evals_projection.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_projection.py::test_pilot_costs_need_all_nine_complete_runs
+PASSED tests/unit/test_evals_projection.py::test_each_step_is_projected_from_the_cost_per_question
+PASSED tests/unit/test_evals_projection.py::test_the_judge_is_projected_for_its_answered_items_by_each_cross_judge
+PASSED tests/unit/test_evals_projection.py::test_past_270_the_plan_s_cuts_apply_in_order_and_the_dev_grid_never
+PASSED tests/unit/test_evals_projection.py::test_a_projection_past_the_cap_after_every_cut_says_so
+
+5 passed in 0.75s

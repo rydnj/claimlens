@@ -76,8 +76,17 @@ def test_a_missing_column_fails() -> None:
     assert found.reason == "missing_column"
 
 
-def test_a_column_with_no_counterpart_fails() -> None:
+def test_a_column_of_the_right_kind_with_other_values_fails_on_values() -> None:
     found = compare(table([("a", 1)]), table([("a", 7)]))
+    assert not found.match
+    assert found.reason == "values"
+    assert compare(table([(588598.28,)]), table([(0,)])).reason == "values"
+    assert compare(table([(588598.28,)]), table([(None,)])).reason == "values"
+    assert compare(table([("a", 1)]), table([("b", 1)])).reason == "values"
+
+
+def test_a_column_with_no_counterpart_of_its_kind_fails_as_missing() -> None:
+    found = compare(table([("a", 1)]), table([("a", "b")]))
     assert not found.match
     assert found.reason == "missing_column"
 

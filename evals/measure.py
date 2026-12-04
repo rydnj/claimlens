@@ -363,29 +363,75 @@ class RunWriter:
         return state
 
 
-def open_ledger(
-    options: MeasureOptions, settings: AgentSettings, question_cap: Decimal, stack: ExitStack
+def campaign_ledger(
+    path: Path,
+    run_id: str,
+    *,
+    total_usd: Decimal,
+    max_usd: Decimal,
+    question_cap: Decimal,
 ) -> SpendLedger:
-    """The shared ledger with the harness's caps; for the oracle, an empty one that is
-    thrown away."""
-    path = settings.cl_llm_ledger_path
-    if options.oracle:
-        path = Path(stack.enter_context(tempfile.TemporaryDirectory())) / "spend.jsonl"
-    ledger = SpendLedger(
+    """A ledger with the harness's caps: the total, the Phase 5 campaign's, the day's,
+    the run's, and each question's own (its subject's share of the day)."""
+    return SpendLedger(
         path,
         Caps(
-            total_usd=settings.cl_llm_budget_usd,
+            total_usd=total_usd,
             daily_usd=DAILY_USD,
-            run_usd=options.max_usd,
+            run_usd=max_usd,
             subject_daily_usd=question_cap,
             campaign_prefix=CAMPAIGN_PREFIX,
             campaign_usd=CAMPAIGN_USD,
         ),
-        run_id=options.run_id,
+        run_id=run_id,
+    )
+
+
+def campaign_spent() -> Decimal:
+    """What the Phase 5 campaign has spent or reserved so far, from the shared ledger."""
+    settings = AgentSettings()
+    ledger = campaign_ledger(
+        settings.cl_llm_ledger_path,
+        f"{CAMPAIGN_PREFIX}reading",
+        total_usd=settings.cl_llm_budget_usd,
+        max_usd=CAMPAIGN_USD,
+        question_cap=CAMPAIGN_USD,
+    )
+    return ledger.totals().campaign
+
+
+def open_ledger(
+    options: MeasureOptions, settings: AgentSettings, question_cap: Decimal, stack: ExitStack
+) -> SpendLedger:
+    """The shared ledger; for the oracle, an empty one that is thrown away."""
+    path = settings.cl_llm_ledger_path
+    if options.oracle:
+        path = Path(stack.enter_context(tempfile.TemporaryDirectory())) / "spend.jsonl"
+    ledger = campaign_ledger(
+        path,
+        options.run_id,
+        total_usd=settings.cl_llm_budget_usd,
+        max_usd=options.max_usd,
+        question_cap=question_cap,
     )
     if options.oracle:
         ledger.start(spent_before=Decimal(0))
     return ledger
+
+
+def openai_model(
+    settings: AgentSettings, ledger: SpendLedger, *, model: str, tier: str, cache_dir: Path
+) -> LlmClient:
+    """OpenAI for `model` at `tier`, behind the ledger and a fresh cache in `cache_dir`."""
+    for_run = settings.model_copy(
+        update={
+            "cl_agent_model": model,
+            "cl_llm_tier": tier,
+            "cl_llm_cache": "readwrite",
+            "cl_llm_cache_dir": cache_dir,
+        }
+    )
+    return build_llm(for_run, ledger)
 
 
 def model_client(
@@ -399,15 +445,13 @@ def model_client(
     """The oracle, or OpenAI at the part's tier behind a fresh cache of the session's own."""
     if options.oracle:
         return OracleLlm(items)
-    for_run = settings.model_copy(
-        update={
-            "cl_agent_model": options.model,
-            "cl_llm_tier": TIER_OF_PART[options.part],
-            "cl_llm_cache": "readwrite",
-            "cl_llm_cache_dir": cache_dir,
-        }
+    return openai_model(
+        settings,
+        ledger,
+        model=options.model,
+        tier=TIER_OF_PART[options.part],
+        cache_dir=cache_dir,
     )
-    return build_llm(for_run, ledger)
 
 
 @dataclass(frozen=True)

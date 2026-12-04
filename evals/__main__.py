@@ -11,6 +11,7 @@ uv run python -m evals compile --role R --request JSON   SQL that get_metric com
 uv run python -m evals measure --system S --model M --part P [--max-usd X]   one run
     (docs/EVALUATION.md); also --round N for --part iter, --resume, --oracle, --id ID
 uv run python -m evals freeze                 pin the versions before the held-out part
+uv run python -m evals project               project Phase 5's spend from the pilot
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ from evals.finalize import (
     write_split,
 )
 from evals.gold import GoldError, GoldRun, GoldRunner, make_snapshot, open_runner
-from evals.harness import MODELS, PARTS
+from evals.harness import MODELS, PARTS, RUNS_DIR
 from evals.inventory import write_inventory
 from evals.items import (
     ATTACKS_LEDGER,
@@ -67,7 +68,8 @@ from evals.items import (
     load_items,
     load_tier_files,
 )
-from evals.measure import MeasureOptions, freeze, measure
+from evals.measure import MeasureOptions, campaign_spent, freeze, measure
+from evals.projection import PROJECTION_PATH, pilot_costs, project, write_projection
 from evals.redteam import RECORD_PATH
 from evals.review import KEEPS, Reviewable, current_decisions, read_ledger, review
 from evals.snapshot import Snapshot, load_snapshots, save_snapshots
@@ -548,6 +550,27 @@ def cmd_measure(args: argparse.Namespace) -> int:
     return measure(options)
 
 
+def cmd_project() -> int:
+    """Project the rest of Phase 5's spend from the nine pilot runs."""
+    runs = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(RUNS_DIR.glob("p5_pilot_*.json"))
+    ]
+    cases = load_cases(ATTACKS_PATH)
+    found = project(
+        pilot_costs(runs),
+        spent=campaign_spent(),
+        red_team_runs=sum(len(case.roles) for case in cases),
+    )
+    write_projection(found)
+    for name, value in found["steps"].items():
+        print(f"{name:<10} ${Decimal(value):.4f}")
+    print(f"spent ${Decimal(found['spent_usd']):.4f}; projected ${Decimal(found['total_usd']):.4f}")
+    print(f"cuts: {', '.join(found['cuts']) or 'none'}; over the cap: {found['over']}")
+    print(f"wrote {PROJECTION_PATH.relative_to(ROOT).as_posix()}")
+    return 0
+
+
 def cmd_inventory(out: Path) -> int:
     with open_runner() as runner:
         write_inventory(runner, out)
@@ -603,6 +626,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     measuring.add_argument("--id", action="append", default=[], help="only this item")
     commands.add_parser("freeze", help="write results/eval/freeze.json")
+    commands.add_parser("project", help="project the spend from the pilot")
     args = parser.parse_args(argv)
     commands_run: dict[str, Callable[[], int]] = {
         "inventory": lambda: cmd_inventory(args.out),
@@ -615,6 +639,7 @@ def main(argv: list[str] | None = None) -> int:
         "run": lambda: cmd_run(args.role, args.sql),
         "measure": lambda: cmd_measure(args),
         "freeze": freeze,
+        "project": cmd_project,
     }
     try:
         return commands_run[args.command]()

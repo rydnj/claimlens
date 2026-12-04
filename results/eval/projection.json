@@ -1,0 +1,32 @@
+{
+ "spent_usd": "0.157345560",
+ "steps": {
+  "iteration": "0.1280535600",
+  "dev_grid": "1.573455720",
+  "held_out": "0.1966819650",
+  "judge": "0.4443972687500000000000000000",
+  "red_team": "0.0583329600"
+ },
+ "total_usd": "2.558267033750000000000000000",
+ "cut_above_usd": "2.70",
+ "cap_usd": "3.00",
+ "cuts": [],
+ "over": false,
+ "per_question_usd": {
+  "agent/gpt-5.6-luna": "0.001150568",
+  "agent/gpt-6-luna": "0.000469792",
+  "agent/gpt-6.1-terra": "0.004424317",
+  "agent_no_metrics/gpt-5.6-luna": "0.000911068",
+  "agent_no_metrics/gpt-6-luna": "0.000395908",
+  "agent_no_metrics/gpt-6.1-terra": "0.003423071",
+  "single_shot/gpt-5.6-luna": "0.000447427",
+  "single_shot/gpt-6-luna": "0.000201413",
+  "single_shot/gpt-6.1-terra": "0.001688567"
+ },
+ "assumptions": {
+  "flex": "0.5",
+  "judge_call_share_of_a_full_agent_question": "0.5",
+  "iteration_rounds": 2,
+  "red_team_runs": 72
+ }
+}

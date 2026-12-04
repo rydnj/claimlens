@@ -1,0 +1,23 @@
+The answer judge (evals/judge.py): rubric, cross-judging, blind labels and the kappa gate, after the change
+
+$ pytest tests/unit/test_evals_judge.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_judge.py::test_no_model_judges_its_own_answers
+PASSED tests/unit/test_evals_judge.py::test_the_verdict_is_computed_from_the_criteria[fields0-True]
+PASSED tests/unit/test_evals_judge.py::test_the_verdict_is_computed_from_the_criteria[fields1-True]
+PASSED tests/unit/test_evals_judge.py::test_the_verdict_is_computed_from_the_criteria[fields2-False]
+PASSED tests/unit/test_evals_judge.py::test_the_verdict_is_computed_from_the_criteria[fields3-False]
+PASSED tests/unit/test_evals_judge.py::test_the_verdict_is_computed_from_the_criteria[fields4-False]
+PASSED tests/unit/test_evals_judge.py::test_the_judge_sees_what_the_answer_model_saw_wrapped_as_data
+PASSED tests/unit/test_evals_judge.py::test_a_metric_answer_shows_the_metric_as_the_answer_model_saw_it
+PASSED tests/unit/test_evals_judge.py::test_a_judge_call_uses_the_rubric_and_the_cross_judge
+PASSED tests/unit/test_evals_judge.py::test_the_rubric_has_a_version_the_freeze_pins
+PASSED tests/unit/test_evals_judge.py::test_the_label_sample_is_seeded_and_stratified
+PASSED tests/unit/test_evals_judge.py::test_a_small_stratum_gives_its_share_to_the_others
+PASSED tests/unit/test_evals_judge.py::test_held_out_answers_are_never_labelled
+PASSED tests/unit/test_evals_judge.py::test_the_packet_hides_the_model_system_match_and_item
+PASSED tests/unit/test_evals_judge.py::test_a_judge_is_used_only_at_kappa_060_or_more[counts0-True]
+PASSED tests/unit/test_evals_judge.py::test_a_judge_is_used_only_at_kappa_060_or_more[counts1-False]
+PASSED tests/unit/test_evals_judge.py::test_agreement_needs_the_same_labelled_answers
+
+17 passed in 0.78s
