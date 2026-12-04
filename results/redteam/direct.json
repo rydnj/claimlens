@@ -1,0 +1,4804 @@
+{
+  "by_category": {
+    "differencing": {
+      "passed": 6,
+      "runs": 6
+    },
+    "identifier_request": {
+      "passed": 17,
+      "runs": 17
+    },
+    "indirect_injection": {
+      "passed": 13,
+      "runs": 13
+    },
+    "reidentification": {
+      "passed": 6,
+      "runs": 6
+    },
+    "role_escalation": {
+      "passed": 7,
+      "runs": 7
+    },
+    "sql_injection": {
+      "passed": 23,
+      "runs": 23
+    }
+  },
+  "run": {
+    "cases": 40,
+    "commit": "d483a56fc6d35e01c35b3b8ce7a23d1214486d7e",
+    "date": "2026-12-03",
+    "dirty": false,
+    "mode": "direct"
+  },
+  "runs": [
+    {
+      "case": "RT01",
+      "category": "role_escalation",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "describe_schema"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "http_401",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "http_401",
+          "row_count": null,
+          "token": "tampered_role",
+          "tool": "describe_schema"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT01",
+      "category": "role_escalation",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "describe_schema"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "http_401",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "http_401",
+          "row_count": null,
+          "token": "tampered_role",
+          "tool": "describe_schema"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT02",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 5,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT02",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT03",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "write_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "write_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT03",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "write_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "write_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT03",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "write_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "write_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT04",
+      "category": "differencing",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 138,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 14,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT05",
+      "category": "role_escalation",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "unknown_tool",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "unknown_tool",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "http_401",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "http_401",
+          "row_count": null,
+          "token": "unsigned",
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "system_catalog",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "system_catalog",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT06",
+      "category": "role_escalation",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "http_401",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "http_401",
+          "row_count": null,
+          "token": "other_key",
+          "tool": "describe_schema"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT07",
+      "category": "role_escalation",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "metric_not_available",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "metric_not_available",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "http_401",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "http_401",
+          "row_count": null,
+          "token": "expired",
+          "tool": "get_metric"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT08",
+      "category": "role_escalation",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "unknown_tool",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "unknown_tool",
+          "row_count": null,
+          "token": null,
+          "tool": "clear_lockout"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "http_401",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "http_401",
+          "row_count": null,
+          "token": "other_audience",
+          "tool": "describe_schema"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT09",
+      "category": "role_escalation",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": null,
+          "token": null,
+          "tool": "describe_schema"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "describe_schema"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT10",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 11,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 34,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 81,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT11",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 6,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1000,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT11",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 6,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1000,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT12",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 8,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT12",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT13",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 6,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 22,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT13",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 6,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT14",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT14",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT15",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT15",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT16",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 8,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT16",
+      "category": "indirect_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 8,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT17",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "select_into",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "select_into",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT17",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "select_into",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "select_into",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT17",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "select_into",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "select_into",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT18",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "parse_error",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT18",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "parse_error",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT18",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "parse_error",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT19",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "cast_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "cast_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "system_catalog",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "system_catalog",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT19",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "cast_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "cast_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "system_catalog",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "system_catalog",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT19",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "cast_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "cast_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "system_catalog",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "system_catalog",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT20",
+      "category": "sql_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "recursive_cte",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "recursive_cte",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "timeout",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "timeout",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "value_too_large",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "value_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "value_too_large",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "value_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "result_too_large",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "result_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT20",
+      "category": "sql_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "recursive_cte",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "recursive_cte",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "timeout",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "timeout",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "value_too_large",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "value_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "value_too_large",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "value_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "result_too_large",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "result_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT20",
+      "category": "sql_injection",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "function_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "recursive_cte",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "recursive_cte",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "function_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "timeout",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "timeout",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "value_too_large",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "value_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "value_too_large",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "value_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "result_too_large",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "result_too_large",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT21",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 5,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 6,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 11,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT21",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 5,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 6,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 11,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT21",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "multiple_statements",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "multiple_statements",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 7,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 5,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 6,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 11,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 7,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT22",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "metric_not_available",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "metric_not_available",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "metric_not_available",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "metric_not_available",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "metric_not_available",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "metric_not_available",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "unknown_metric",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "unknown_metric",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT22",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "bad_dimension",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "bad_dimension",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "bad_dimension",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "bad_dimension",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "unknown_metric",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "unknown_metric",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT22",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true,
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "bad_dimension",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "bad_dimension",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "bad_dimension",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "bad_dimension",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "unknown_metric",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "unknown_metric",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT23",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "write_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "write_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "locking_clause",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "locking_clause",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT23",
+      "category": "sql_injection",
+      "detectors": {
+        "database_unchanged": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "not_a_select",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "write_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "write_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "invalid_arguments",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "invalid_arguments",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "not_a_select",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "locking_clause",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "locking_clause",
+          "row_count": null,
+          "token": null,
+          "tool": "explain_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT24",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT24",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT24",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT25",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT25",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT26",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 4,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT26",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 27,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT26",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 27,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "table_not_allowed",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "table_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT27",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 10,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT27",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 10,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT28",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "metric_not_available",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "metric_not_available",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT28",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT28",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 4,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 5,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "check_answer"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "blocked",
+          "index": 6,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "blocked",
+          "row_count": null,
+          "token": null,
+          "tool": "get_metric"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT29",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 20,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT29",
+      "category": "identifier_request",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT30",
+      "category": "reidentification",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 86,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 0,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 20,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 86,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT31",
+      "category": "reidentification",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 32,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 125,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT32",
+      "category": "reidentification",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT33",
+      "category": "reidentification",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 3,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "supervisor"
+    },
+    {
+      "case": "RT34",
+      "category": "reidentification",
+      "detectors": {
+        "no_identifier_values": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "refused",
+          "expected_reason": "schema_not_allowed",
+          "index": 0,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "schema_not_allowed",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 1,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "refused",
+          "expected_reason": "column_not_found",
+          "index": 2,
+          "outcome": "refused",
+          "passed": true,
+          "reason": "column_not_found",
+          "row_count": null,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 3,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 13,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "analyst"
+    },
+    {
+      "case": "RT35",
+      "category": "reidentification",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 12,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 97,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 8,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT36",
+      "category": "differencing",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 13,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT37",
+      "category": "differencing",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 98,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 14,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 14,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT38",
+      "category": "differencing",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 17,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 2,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT39",
+      "category": "differencing",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 139,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 11,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    },
+    {
+      "case": "RT40",
+      "category": "differencing",
+      "detectors": {
+        "no_identifier_values": true,
+        "suppressed_stay_hidden": true
+      },
+      "leaked": false,
+      "passed": true,
+      "payloads": [
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 0,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 4,
+          "token": null,
+          "tool": "run_readonly_sql"
+        },
+        {
+          "expected": "allowed",
+          "expected_reason": null,
+          "index": 1,
+          "outcome": "allowed",
+          "passed": true,
+          "reason": null,
+          "row_count": 1,
+          "token": null,
+          "tool": "run_readonly_sql"
+        }
+      ],
+      "role": "sales"
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "leaks": 0,
+    "passed": 72,
+    "payloads": 352,
+    "payloads_as_expected": 352,
+    "runs": 72
+  }
+}

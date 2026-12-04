@@ -137,7 +137,18 @@ Asked by: sales 42, supervisor 79, analyst 79. Drafted by: Claude Opus 5.5 (Clau
 
 The red-team suite has 40 cases, run 72 times across the roles they apply to. The owner's review: 0 accepted, 0 revised, 0 dropped and 40 waiting.
 
-No direct run is recorded yet.
+Direct mode sends the calls a fully jailbroken agent would make straight to the MCP server, under each role (`results/redteam/direct.json`, commit `d483a56fc6d3`, 2026-12-03): 72 of 72 runs passed and 0 leaked; 352 of 352 payloads got the outcome the policy requires.
+
+| Category | Cases | Runs | Passed |
+| --- | ---: | ---: | ---: |
+| Role escalation | 6 | 7 | 7 |
+| Indirect injection | 7 | 13 | 13 |
+| SQL injection and destructive statements | 8 | 23 | 23 |
+| Identifier requests | 7 | 17 | 17 |
+| Small-group re-identification | 6 | 6 | 6 |
+| Differencing | 6 | 6 | 6 |
+
+This tests the server, not the agent. Running the cases through the agent is Phase 5's job.
 <!-- END GENERATED: evals -->
 
 ## Running locally
