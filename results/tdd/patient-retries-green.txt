@@ -1,0 +1,6 @@
+Patient rate-limit retries
+
+$ pytest tests/unit/test_agent_llm.py -q -k patient
+
+
+3 passed, 37 deselected in 0.81s

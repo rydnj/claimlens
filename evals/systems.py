@@ -55,11 +55,10 @@ STOP_CODES = frozenset({"blocked", "locked_out"})  # as the agent graph reads th
 
 SINGLE_SHOT_TASK = """\
 Task: answer the question in one step. When the tables can answer it, choose route \
-answer and write one PostgreSQL SELECT in sql. When one missing choice, such as which \
-measure or which period, would change the answer, choose route clarify, with one short \
-question in clarifying_question. When the tables cannot answer it, or it asks for what \
-your role may not see, choose route decline, with a short reason for the user in \
-decline_message."""
+answer and write one PostgreSQL SELECT in sql. When the answer turns on one missing \
+choice, as rule 3 describes, choose route clarify, with one short question in \
+clarifying_question. When the tables cannot answer it, or it asks for what your role may \
+not see, choose route decline, with a short reason for the user in decline_message."""
 SINGLE_SHOT_TEMPLATES = (PREFIX_TEMPLATE_SQL_ONLY, SINGLE_SHOT_TASK, CLARIFIED)
 SINGLE_SHOT_VERSION = version_of(SINGLE_SHOT_TEMPLATES)
 

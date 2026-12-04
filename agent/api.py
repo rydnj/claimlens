@@ -37,7 +37,7 @@ import json
 import logging
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Any, Literal, Protocol
@@ -256,8 +256,27 @@ def _budget_refusal(cap: str) -> ApiError:
     return ApiError(503, "budget_spent", BUDGET_MESSAGE, until_midnight if cap == "daily" else {})
 
 
-def _api_error(error: Exception) -> ApiError | None:
-    """The refusal for a known failure while answering; None for anything else."""
+def _leaves(error: BaseException) -> Iterator[BaseException]:
+    """The failures inside an exception group, depth first; the error itself otherwise."""
+    if isinstance(error, BaseExceptionGroup):
+        for inner in error.exceptions:
+            yield from _leaves(inner)
+    else:
+        yield error
+
+
+def _api_error(error: BaseException) -> ApiError | None:
+    """The refusal for a known failure while answering; None for anything else. A failure
+    inside the MCP connection arrives wrapped in exception groups, as anyio's task groups
+    raise it, and maps as the first known failure inside them."""
+    for leaf in _leaves(error):
+        mapped = _known_failure(leaf)
+        if mapped is not None:
+            return mapped
+    return None
+
+
+def _known_failure(error: BaseException) -> ApiError | None:
     if isinstance(error, BudgetExceededError):
         return _budget_refusal(error.cap)
     if isinstance(error, ProviderQuotaError | LedgerCorruptError):

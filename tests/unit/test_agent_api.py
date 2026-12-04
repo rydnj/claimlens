@@ -13,6 +13,7 @@ import threading
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -21,13 +22,14 @@ import jwt
 import pytest
 from pydantic import BaseModel
 
-from agent.api import AgentServices, ApiLimits, create_app
+from agent.api import AgentServices, ApiLimits, _api_error, create_app
 from agent.graph import LOCKED_TEXT
-from agent.llm.client import LlmClient, LlmRequest, LlmResult
+from agent.llm.client import LlmClient, LlmRequest, LlmResult, ProviderUnavailableError
 from agent.llm.fake import ScriptedLlm
+from agent.llm.ledger import BudgetExceededError
 from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, Plan, Route, SqlPlan
-from agent.tools import ToolRefusal
+from agent.tools import ToolRefusal, ToolUnavailable
 from mcp_server.db import AuditUnavailableError
 from mcp_server.policy.auth import SCOPE
 from mcp_server.policy.roles import Role
@@ -571,3 +573,38 @@ async def test_the_agent_without_metrics_never_reads_the_catalog(
 
 def test_the_services_build_the_full_agent_by_default(issuer: DevIssuer, tmp_path: Path) -> None:
     assert services(issuer, tmp_path).metrics is True
+
+
+# A failure inside the MCP connection reaches the API wrapped in an exception group, as
+# anyio's task groups raise it (found in Phase 5's first iteration round): it must map
+# as the failure inside it does.
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "code"),
+    [
+        (ProviderUnavailableError("rate limited"), 502, "model_failed"),
+        (BudgetExceededError("total", Decimal(9), Decimal(9), Decimal(1)), 503, "budget_spent"),
+        (
+            BudgetExceededError("subject_daily", Decimal(1), Decimal(1), Decimal(1)),
+            429,
+            "daily_share_used",
+        ),
+        (ToolUnavailable("down"), 502, "data_unavailable"),
+    ],
+)
+def test_a_failure_wrapped_in_exception_groups_maps_as_the_failure_inside(
+    error: Exception, status: int, code: str
+) -> None:
+    for wrapped in (
+        ExceptionGroup("task group", [error]),
+        ExceptionGroup("outer", [ExceptionGroup("inner", [error])]),
+        ExceptionGroup("several", [RuntimeError("a cancelled sibling"), error]),
+    ):
+        mapped = _api_error(wrapped)
+        assert mapped is not None
+        assert (mapped.status, mapped.code) == (status, code)
+
+
+def test_a_group_of_unknown_failures_maps_to_nothing() -> None:
+    assert _api_error(ExceptionGroup("task group", [RuntimeError("x")])) is None

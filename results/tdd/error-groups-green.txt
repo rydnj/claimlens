@@ -1,0 +1,6 @@
+Failures wrapped in exception groups map as the failure inside
+
+$ pytest tests/unit/test_agent_api.py -q -k exception_groups or group_of_unknown
+
+
+5 passed, 34 deselected in 1.45s

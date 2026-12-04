@@ -1,0 +1,10 @@
+Failures wrapped in exception groups map as the failure inside, before the fix
+
+$ pytest tests/unit/test_agent_api.py -q -k exception_groups or group_of_unknown
+
+FAILED tests/unit/test_agent_api.py::test_a_failure_wrapped_in_exception_groups_maps_as_the_failure_inside[error0-502-model_failed]
+FAILED tests/unit/test_agent_api.py::test_a_failure_wrapped_in_exception_groups_maps_as_the_failure_inside[error1-503-budget_spent]
+FAILED tests/unit/test_agent_api.py::test_a_failure_wrapped_in_exception_groups_maps_as_the_failure_inside[error2-429-daily_share_used]
+FAILED tests/unit/test_agent_api.py::test_a_failure_wrapped_in_exception_groups_maps_as_the_failure_inside[error3-502-data_unavailable]
+
+4 failed, 1 passed, 34 deselected in 1.69s

@@ -22,7 +22,7 @@ from agent.graph import ModelChoice
 from agent.llm.cache import ReplayCache
 from agent.llm.client import LlmClient
 from agent.llm.ledger import Caps, SpendLedger
-from agent.llm.openai_client import OpenAiClient
+from agent.llm.openai_client import MAX_ATTEMPTS, OpenAiClient
 from agent.llm.pricing import UnknownModelError, load_prices
 from agent.quotas import SubjectQuotas
 from agent.tools import McpToolsFactory
@@ -58,7 +58,9 @@ class StartupError(RuntimeError):
     """The agent cannot start as configured."""
 
 
-def build_llm(settings: AgentSettings, ledger: SpendLedger) -> LlmClient:
+def build_llm(
+    settings: AgentSettings, ledger: SpendLedger, *, rate_limit_attempts: int = MAX_ATTEMPTS
+) -> LlmClient:
     """The model client: OpenAI behind the ledger, behind the replay cache unless the
     cache is off. In replay mode no key is needed and nothing is ever sent."""
     if settings.cl_llm_cache == "replay":
@@ -73,7 +75,11 @@ def build_llm(settings: AgentSettings, ledger: SpendLedger) -> LlmClient:
             f"{settings.cl_agent_model} has no {settings.cl_llm_tier} price in agent/pricing.yaml"
         ) from None
     client = OpenAiClient(
-        api_key=settings.openai_api_key, prices=prices, ledger=ledger, tier=settings.cl_llm_tier
+        api_key=settings.openai_api_key,
+        prices=prices,
+        ledger=ledger,
+        tier=settings.cl_llm_tier,
+        rate_limit_attempts=rate_limit_attempts,
     )
     if settings.cl_llm_cache == "off":
         return client

@@ -1,0 +1,7 @@
+The report's grid, spend and judge, before evals/report.py exists
+
+$ pytest tests/unit/test_evals_report.py -q
+
+ERROR tests/unit/test_evals_report.py
+
+1 error in 0.17s

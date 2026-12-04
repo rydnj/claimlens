@@ -48,7 +48,7 @@ from agent.config import AgentSettings
 from agent.graph import ModelChoice
 from agent.llm.client import LlmClient
 from agent.llm.ledger import Caps, SpendLedger
-from agent.llm.openai_client import UNPRICED_TIER_FACTOR
+from agent.llm.openai_client import MAX_ATTEMPTS, UNPRICED_TIER_FACTOR
 from agent.llm.pricing import load_prices, worst_case
 from agent.prompts import planner_prefix, without_metrics
 from agent.quotas import SubjectQuotas
@@ -105,6 +105,7 @@ LOCAL = "127.0.0.1"
 # Items asked at once in a flex run, where answers are slow and latency is not
 # measured; a standard run asks one at a time. The agent API serves as many.
 FLEX_CONCURRENCY = 4
+FLEX_RATE_LIMIT_ATTEMPTS = 6  # flex capacity runs short; a rate-limited call costs nothing
 
 
 class RunRefusedError(Exception):
@@ -433,7 +434,8 @@ def openai_model(
             "cl_llm_cache_dir": cache_dir,
         }
     )
-    return build_llm(for_run, ledger)
+    attempts = FLEX_RATE_LIMIT_ATTEMPTS if tier == "flex" else MAX_ATTEMPTS
+    return build_llm(for_run, ledger, rate_limit_attempts=attempts)
 
 
 def model_client(
@@ -613,6 +615,7 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
             "daily_cap_usd": str(DAILY_USD),
             "campaign_cap_usd": str(CAMPAIGN_USD),
             "run_cap_usd": str(options.max_usd),
+            "rate_limit_attempts": FLEX_RATE_LIMIT_ATTEMPTS if tier == "flex" else MAX_ATTEMPTS,
             "models": asdict(models),
         },
         "sessions": [*earlier.sessions, session],
@@ -690,6 +693,7 @@ def freeze_record() -> dict[str, Any]:
             "daily_cap_usd": str(DAILY_USD),
             "campaign_cap_usd": str(CAMPAIGN_USD),
             "question_cap_factor": str(QUESTION_CAP_FACTOR),
+            "flex_rate_limit_attempts": FLEX_RATE_LIMIT_ATTEMPTS,
             "models": asdict(ModelChoice()),
         },
     }

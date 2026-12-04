@@ -1,0 +1,6 @@
+The accuracy-versus-cost plot
+
+$ pytest tests/unit/test_evals_plot.py -q
+
+
+12 passed in 0.77s

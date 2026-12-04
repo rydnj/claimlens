@@ -14,7 +14,9 @@ Each call:
 
 Retries and failures (review 3):
 
-- a rate limit settles at nothing and is retried once; a spent balance is not retried;
+- a rate limit settles at nothing and is retried once, or up to `rate_limit_attempts`
+  times with longer waits each time when the client is built with more (the
+  evaluation harness at the flex tier); a spent balance is not retried;
 - a request that never left (no connection, or none free in the pool) settles at
   nothing and is retried once;
 - a request that may have reached OpenAI (a timeout or a connection lost after it was
@@ -102,6 +104,7 @@ class OpenAiClient:
         http_client: httpx2.AsyncClient | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         clock: Callable[[], float] = time.monotonic,
+        rate_limit_attempts: int = MAX_ATTEMPTS,
     ) -> None:
         if tier not in REQUEST_TIER:
             raise ValueError(f"unknown service tier {tier!r}; use one of {sorted(REQUEST_TIER)}")
@@ -116,6 +119,7 @@ class OpenAiClient:
         self._tier = tier
         self._sleep = sleep
         self._clock = clock
+        self._rate_limit_attempts = max(1, rate_limit_attempts)
 
     async def structured[T: BaseModel](self, request: LlmRequest, schema: type[T]) -> LlmResult[T]:
         size = _input_bytes(request, schema)
@@ -126,7 +130,7 @@ class OpenAiClient:
         price = self._prices.price(request.model, self._tier)
         bound = worst_case(price, input_bytes=size, max_output_tokens=request.max_output_tokens)
         call = _Call(request, schema, self._effort(request.model, request.effort), bound)
-        for attempt in range(1, MAX_ATTEMPTS + 1):
+        for attempt in range(1, max(MAX_ATTEMPTS, self._rate_limit_attempts) + 1):
             reservation = await self._ledger.reserve(
                 worst_case=call.reserved,
                 model=request.model,
@@ -134,15 +138,16 @@ class OpenAiClient:
                 subject=request.subject,
             )
             started = self._clock()
-            raw = await self._send(call, reservation, last=attempt == MAX_ATTEMPTS)
+            raw = await self._send(call, reservation, attempt=attempt)
             if raw is not None:
                 return await self._finish(call, reservation, raw, self._clock() - started)
         raise AssertionError("unreachable: every attempt returns, raises or retries")
 
-    async def _send(self, call: _Call, reservation: Reservation, *, last: bool) -> Any:
-        """One attempt: the raw response, or None after settling a failure worth one
-        retry. Raises once there is nothing left to try."""
+    async def _send(self, call: _Call, reservation: Reservation, *, attempt: int) -> Any:
+        """One attempt: the raw response, or None after settling a failure worth
+        another try. Raises once there is nothing left to try."""
         request = call.request
+        last = attempt >= MAX_ATTEMPTS
         try:
             return await self._client.responses.with_raw_response.parse(
                 model=request.model,
@@ -158,9 +163,9 @@ class OpenAiClient:
             await self._ledger.settle(reservation, cost=Decimal(0), usage=None)
             if _is_quota(error):
                 raise ProviderQuotaError("the OpenAI balance is spent") from None
-            if last:
+            if attempt >= self._rate_limit_attempts:
                 raise ProviderUnavailableError("OpenAI kept rate limiting the call") from None
-            await self._sleep(_retry_after(error))
+            await self._sleep(_rate_limit_wait(error, attempt))
         except openai.APIConnectionError as error:
             if not isinstance(error.__cause__, _NEVER_SENT):
                 # Sent, then cut off or timed out: it may have run and been billed.
@@ -270,6 +275,13 @@ def _usage(found: object) -> Usage | None:
 
 def _is_quota(error: openai.APIStatusError) -> bool:
     return error.code in QUOTA_CODES or error.type in QUOTA_CODES
+
+
+def _rate_limit_wait(error: openai.APIStatusError, attempt: int) -> float:
+    """The wait after the `attempt`-th rate limit: what OpenAI asks for, and from the
+    second on at least twice the last floor, up to MAX_RETRY_WAIT_S."""
+    floor = DEFAULT_RETRY_WAIT_S * 2 ** (attempt - 2) if attempt > 1 else 0.0
+    return min(max(_retry_after(error), floor), MAX_RETRY_WAIT_S)
 
 
 def _retry_after(error: openai.APIStatusError) -> float:

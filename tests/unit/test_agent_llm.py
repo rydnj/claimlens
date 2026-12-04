@@ -518,3 +518,64 @@ async def test_the_fake_answers_in_order_and_records_every_request() -> None:
     assert [r.input for r in fake.requests] == ["Which payer had the most claims?", "again"]
     with pytest.raises(AssertionError):
         await fake.structured(request(), Pick)
+
+
+# Patient rate-limit retries (Phase 5): a rate-limited call costs nothing, so a client
+# built with more rate-limit attempts (the evaluation harness at the flex tier, whose
+# capacity runs short) retries more, waiting longer each time. Every other failure is
+# still retried once.
+
+
+def patient(
+    tmp_path: Path, recorder: Recorder, waits: list[float], *, book: SpendLedger | None = None
+) -> OpenAiClient:
+    async def wait(seconds: float) -> None:
+        waits.append(seconds)
+
+    return OpenAiClient(
+        api_key=SecretStr(FAKE_KEY),
+        prices=load_prices(),
+        ledger=book or ledger(tmp_path),
+        http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(recorder)),
+        sleep=wait,
+        rate_limit_attempts=4,
+    )
+
+
+async def test_patient_rate_limit_retries_wait_longer_each_time_and_cost_nothing(
+    tmp_path: Path,
+) -> None:
+    book = ledger(tmp_path)
+    waits: list[float] = []
+    recorder = Recorder(
+        *(error_json(429, "rate_limit_exceeded", kind="requests") for _ in range(3)),
+        httpx2.Response(200, json=response_json()),
+    )
+    result = await patient(tmp_path, recorder, waits, book=book).structured(request(), Pick)
+    assert result.output.choice == "a"
+    assert len(recorder.bodies) == 4
+    assert waits == sorted(waits)
+    assert waits[0] < waits[-1]
+    *limited, answered = book.calls()
+    assert [call.usd for call in limited] == [0, 0, 0]
+    assert answered.usd == result.cost_usd
+
+
+async def test_patient_retries_still_give_up(tmp_path: Path) -> None:
+    recorder = Recorder(
+        *(error_json(429, "rate_limit_exceeded", kind="requests") for _ in range(4))
+    )
+    with pytest.raises(ProviderUnavailableError):
+        await patient(tmp_path, recorder, []).structured(request(), Pick)
+    assert len(recorder.bodies) == 4
+
+
+async def test_patient_retries_still_retry_a_server_error_only_once(tmp_path: Path) -> None:
+    recorder = Recorder(
+        error_json(500, "server_error", kind="server_error"),
+        error_json(500, "server_error", kind="server_error"),
+        httpx2.Response(200, json=response_json()),
+    )
+    with pytest.raises(ProviderUnavailableError):
+        await patient(tmp_path, recorder, []).structured(request(), Pick)
+    assert len(recorder.bodies) == 2

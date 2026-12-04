@@ -1,0 +1,9 @@
+Patient rate-limit retries, before the client has them
+
+$ pytest tests/unit/test_agent_llm.py -q -k patient
+
+FAILED tests/unit/test_agent_llm.py::test_patient_rate_limit_retries_wait_longer_each_time_and_cost_nothing
+FAILED tests/unit/test_agent_llm.py::test_patient_retries_still_give_up - Typ...
+FAILED tests/unit/test_agent_llm.py::test_patient_retries_still_retry_a_server_error_only_once
+
+3 failed, 37 deselected in 0.80s

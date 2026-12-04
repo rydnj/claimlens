@@ -1,0 +1,6 @@
+The round 2 prompt rules
+
+$ pytest tests/unit/test_agent_prompts.py tests/unit/test_evals_systems.py -q
+
+
+30 passed in 1.51s

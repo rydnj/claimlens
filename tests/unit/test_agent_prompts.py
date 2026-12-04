@@ -140,7 +140,8 @@ def test_no_prefix_names_another_role(role: Role) -> None:
 
 METRIC_RULE = (
     "Prefer a defined metric when one answers the question as asked. A metric's rows come "
-    "sorted by its dimensions, not ranked by value, so for a ranking or a top N write SQL. "
+    "sorted by its dimensions, not ranked by value, and its filters match values exactly, so "
+    "for a ranking, a top N or a name the user typed write SQL. "
 )
 
 
@@ -183,3 +184,21 @@ def test_each_variant_has_a_prompt_version_of_its_own() -> None:
     sql_only = prompt_version(metrics=False)
     assert sql_only != PROMPT_VERSION
     assert len(sql_only) == len(PROMPT_VERSION)
+
+
+# Iteration round 2 (docs/plans/phase-5.md section 8): the rules added after round 1,
+# shared by the full agent, the agent without metrics and single-shot.
+
+ROUND_TWO_RULES = (
+    "which measure, which period or grain (such as per month or per year), or who is counted",
+    "Match a name the user typed with ILIKE on the whole name as typed",
+    "Set-returning functions such as generate_series are refused",
+    "Leave suppressed cells out of sums, but keep their rows in a list",
+)
+
+
+def test_the_round_two_rules_reach_both_prefixes() -> None:
+    for catalog in (CATALOG, None):
+        prefix = planner_prefix(Role.SALES, SCHEMA, catalog)
+        for rule in ROUND_TWO_RULES:
+            assert rule in prefix, rule

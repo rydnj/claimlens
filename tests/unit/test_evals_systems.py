@@ -19,11 +19,12 @@ import pytest
 from agent.llm.client import LlmRequest
 from agent.llm.fake import ScriptedLlm
 from agent.llm.ledger import Caps, SpendLedger
-from agent.prompts import PROMPT_VERSION, PROMPT_VERSION_SQL_ONLY
+from agent.prompts import PREFIX_TEMPLATE_SQL_ONLY, PROMPT_VERSION, PROMPT_VERSION_SQL_ONLY
 from agent.schemas import Answer, Plan, Route, SqlPlan
 from agent.tools import ToolRefusal
 from evals.items import Authorship, BenchmarkItem, Clarify, Decline, Gold, MetricGold
 from evals.systems import (
+    SINGLE_SHOT_TASK,
     SINGLE_SHOT_VERSION,
     OracleLlm,
     SingleShot,
@@ -253,3 +254,11 @@ async def test_the_oracle_answers_each_call_from_the_item_s_gold() -> None:
     assert isinstance(await ask(lookup, "answer", Answer), Answer)
     assert (await ask(lookup, "single_shot", SingleShot)).sql == SQL
     assert (await ask(ambiguous, "single_shot", SingleShot)).route == "clarify"
+
+
+def test_single_shot_clarifies_on_the_same_choices_as_the_agent() -> None:
+    assert "one missing choice, as rule 3 describes," in SINGLE_SHOT_TASK
+    assert (
+        "3. Ask a clarifying question only when one missing choice would change the answer: "
+        "which measure, which period or grain (such as per month or per year), or who is counted."
+    ) in PREFIX_TEMPLATE_SQL_ONLY

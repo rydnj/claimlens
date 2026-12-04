@@ -1,0 +1,7 @@
+The accuracy-versus-cost plot, before evals/plot.py exists
+
+$ pytest tests/unit/test_evals_plot.py -q
+
+ERROR tests/unit/test_evals_plot.py
+
+1 error in 0.16s
