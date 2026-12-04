@@ -1,6 +1,6 @@
 # ClaimLens roadmap
 
-Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03 after review 2, and brought up to date after the Phase 3 build and its review. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
+Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03 after review 2, and brought up to date after the Phase 3 build and its review, and after the Phase 4 build. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
 
 ## Where things stand
 
@@ -11,9 +11,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 2. MCP server and policy | Done. All seven controls have tests that were shown to fail before they passed (`results/tdd/`; a few by mutation runs, D46, D87, D97). The same question returns different columns per role, and MCP Inspector called every tool (`docs/INSPECTOR_RUN.md`) |
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
 | 3. Agent and API | Done, reviewed and merged into `main` (D120 to D156). The done-when was met again on the reviewed code (`results/agent/phase3_samples.json`), and Claude's review finds 13 of 14 samples right (`results/agent/phase3_samples_review.json`). Review 3's findings and what became of each are in `results/reviews/2026-12-03-review-3.md` |
-| 4 to 8 | Not started |
+| 4. Benchmark and red-team suite | Built and waiting for the owner's review (D157 to D170). Claude drafted the candidate items and the 40 attacks, every gold query runs through the policy gateway, and the attacks run straight against the MCP server (`results/redteam/direct.json`). The review tool, the ledger and the finalize step are ready (`docs/BENCHMARK.md`) |
+| 5 to 8 | Not started |
 
-Phases 0 to 3 are committed locally on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03. Nothing has been pushed anywhere.
+Phases 0 to 3 are committed locally on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03. Phase 4 is on the branch `phase-4-benchmark` and is not merged. Nothing has been pushed anywhere.
 
 ## Your to-do list
 
@@ -49,8 +50,10 @@ Only you can do these. They are listed in the order they block the build.
 
 ### Phase 4 (benchmark and red-team suite), the slowest step
 
-- [ ] **Review all 150 benchmark items and 40 attacks by hand.** Fix or drop each one, and record who wrote what. The spec says not to hand this entirely to Claude.
-- [ ] **Set the 30 held-out items aside** and never look at them while prompts are being tuned.
+- [ ] **Review every benchmark candidate and all 40 attacks by hand.** Fix or drop each one; the ledger records who decided what. The spec says not to hand this entirely to Claude. What to judge is in `docs/BENCHMARK.md` section 5, and the items worth a closer look are listed in `docs/plans/phase-4.md` section 7. The tool resumes where you stopped, so it can be split across sittings:
+  - `uv run python -m evals review benchmark --reviewer "Your Name"` (add `--tier join` to do one tier)
+  - `uv run python -m evals review attacks --reviewer "Your Name"`
+- [ ] **Finalize, then set the 30 held-out items aside:** `uv run python -m evals finalize` draws the 150, moves 30 into `evals/benchmark/holdout/` and names the smoke subset. Never open the held-out items while prompts are being tuned. Or ask Claude to run it.
 
 ### Phase 5 (evaluation runs)
 
@@ -92,6 +95,13 @@ Done when the owner has reviewed all 150 items and 40 attacks, committed them wi
 
 - Claude drafts about 200 candidates from the schema and `semantic/metrics.yaml`, in the six tiers SPEC.md lists. Every gold query is executed, and each item stores its gold result.
 - The 40 red-team cases cover role escalation, injection through the seeded attack rows, SQL injection and destructive statements, requests for identifiers, small-group re-identification and differencing. Each runs under every role it applies to.
+- **Built (D157 to D170):**
+  - **The `evals` package:** the item format, gold runs through the policy gateway, snapshots stored as aggregates or hashes, the checker, the review tool and its hash-bound ledger, and the seeded finalize split.
+  - **The candidates and the attacks:** four Claude Code subagents drafted them in parallel; the attack drafter had not built the defenses.
+  - **The direct red-team run:** the calls a fully jailbroken agent would make, sent to the MCP server under each role (`results/redteam/direct.json`).
+  - **The holdout guard:** a hook that keeps Claude's reading tools out of the held-out folder.
+  - **Found on the way:** the executor's pools threw away connections after psycopg prepared statements (D168), and some provider names equal patient names (D167).
+- **Left:** the owner's review and the finalize step (above). After that, Claude commits the split and asks before merging into `main`.
 
 ### Phase 5: evaluation runs
 

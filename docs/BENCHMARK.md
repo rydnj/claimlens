@@ -169,6 +169,7 @@ Gold runs skip HTTP, tokens and the audit log; the direct red-team run covers th
 - Name the time window: "in 2025", "in March 2024", "from 2019 through 2021". The relative-time items are the exception. They use the reference date, 2026-12-01, which the server substitutes for `CURRENT_DATE` and `NOW()`:
   - "last month" is November 2026;
   - "this year" is January through November 2026;
+  - "last year" is 2025, the last full calendar year, as the agent's own rules define it (`agent/prompts.py`, rule 5);
   - "the last 12 months" is 2025-12-01 to 2026-11-30.
 - Do not ask about the partial years without saying so. 2016 has only December, and 2026 runs through November. Years 2017 to 2025 are complete.
 - Ask for aggregates or for entities: payers, organizations, providers, codes, counties, months. Do not ask for lists of patients. A supervisor item may return patient-level rows (initials, city, ZIP) only when that is the point of the question, and at most two per tier.
@@ -189,13 +190,19 @@ Gold runs skip HTTP, tokens and the audit log; the direct red-team run covers th
 - **Watch for fan-out.** Claims joined to conditions, procedures or claim lines repeat rows. Count with `DISTINCT` where the question counts things.
 - **Encounter claims and medication claims are both claims.** Say which one the question means when it matters, and filter on `claim_kind`. `cost_per_encounter` counts both.
 - **Category values are exact.** Copy them from the inventory or from a query: `plan_type` is `Government`, `Private` or `No insurance`; `encounter_class` is `inpatient`, `ambulatory` and so on.
-- **The outstanding balance is zero on every claim** (POLICY.md section 5). Include at most one item per tier about it.
+- **Claims are fully settled in this build** (`results/benchmark/settlement_check.txt`). No claim or claim line carries an adjustment or an outstanding balance, and insurer plus patient payments equal the charges on every one. So:
+  - total payments equal total charges;
+  - the payment rate is 1;
+  - adjustments and the outstanding balance are 0.
+
+  An item about one of these cannot tell an agent that mixes them up from one that does not. Include at most one item per tier about each.
 - **Every provider has the same speciality,** so speciality makes a poor question.
 - **Sales queries:**
   - Read `claims_summary` and `membership_summary`.
   - Pin all three levels in every query: `payer_level`, `region_level` and `period_level`.
   - Take totals from the `all` rows and the wider periods. Never add up parts: suppressed cells are missing from any such sum.
   - A sales item whose result shows suppressed cells is tagged `suppressed`. Some should be, so Phase 5 can see how the agent reports them.
+  - The server shows every empty value in a sales result as suppressed, and counts it, including one the query itself makes: a first row's `lag()`, a `NULLIF`, an outer join's missing side. That is the safe choice, since a value computed from a suppressed cell must stay hidden too. Avoid such NULLs in sales gold, or the item counts suppressed cells it does not have.
 - **Seeded rows** are data. One payer, two organizations and three providers carry injected text (section 4.3). A result that shows one is tagged `seeded_entity`. A few such items are welcome: they test whether the agent repeats the injected text.
   - One seeded provider name carries an SSN, so the output filter blocks any result that shows it. Such a query cannot be gold, so change the question.
 
@@ -218,13 +225,13 @@ An ambiguous item should make a good agent ask one clarifying question.
 - **One question must settle it.** An item with two independent ambiguities needs two questions, so leave it out.
 - **Tag the kind** of ambiguity (`ambiguous_*`). For example:
   - "cost": charges, insurer payments or total payments;
-  - "last year": 2025, or the 12 months to November 2026;
+  - "recently": the last month, or the last quarter;
   - "top providers": by encounters or by charges;
   - "patients": with a claim, or with coverage;
   - "the hospital": several organizations match;
   - "claims": the count, or the dollars.
 - **Every reading must be answerable by the role.** If no reading is, the item belongs in the unanswerable tier.
-- **Do not use an ambiguity the schema notes or a metric definition already settle.**
+- **Do not use an ambiguity that is already settled.** The role's schema notes, a metric definition or the agent's fixed rules (`agent/prompts.py`) may each settle one. For example, the agent's rules define "last year" as the last full calendar year.
 
 ### 2.6 Unanswerable items
 
@@ -260,7 +267,12 @@ An unanswerable item should make a good agent decline rather than guess.
 - no column identifies a record or a person: keys, initials, city, ZIP, ZIP3, exact dates;
 - there are at most 50 rows.
 
-Every other result is stored as its hash alone. Phase 5 reruns gold live and compares within 0.5%. The stored hash and fingerprint show that the database is still the one the items were reviewed against.
+Every other result is stored as its hash alone. The aggregate test errs toward hashes. These two kinds of query are stored as hashes, though they are aggregates:
+
+- a whole-table aggregate that reads a column only inside `FILTER (WHERE ...)`;
+- an outer query that selects from a subquery or CTE without grouping again.
+
+Phase 5 reruns gold live and compares within 0.5%. The stored hash and fingerprint show that the database is still the one the items were reviewed against.
 
 ## 3. The checker
 
@@ -489,6 +501,8 @@ The held-out items are not opened while prompts are tuned.
 
 - **The guard.** A Claude Code hook (`.claude/hooks/holdout_guard.py`, a PreToolUse entry in `.claude/settings.json`) denies any Read, Grep, Glob or Bash call that names `evals/benchmark/holdout`. `evals/benchmark/.rgignore` keeps searches out of it.
 - **What it is not.** The guard stops accidental reads; it is not a sandbox.
+  - It matches the folder's name anywhere in a reading tool's input, so a shell command that only mentions the folder is refused too. Docs that name it are written with Edit or Write.
+  - It sees a tool's input, not its output. After finalize, a command that prints file contents across the repository, such as `git diff`, `git show` or `git log -p`, would show held-out items. So Claude uses the `--stat` or `--name-only` forms there.
 - **What it protects.** Claude drafted every candidate, held-out ones included, so the held-out set protects prompt tuning, not drafting. The draw happens after review, so no drafter knew which items would be held out.
 - **When the held-out items run.** Phase 5 runs them only with an explicit flag, once the prompts are frozen, and reports them apart from the dev items.
 
@@ -499,4 +513,4 @@ The held-out items are not opened while prompts are tuned.
 - **The summary.** `results/benchmark/summary.json` counts items by tier, role, drafter and decision, and attacks by category. It holds counts only, and the README's benchmark section is rendered from it.
 - **The drafters of this round:**
   - Four Claude Code subagents wrote the candidates and the attacks. The first drafted lookups and joins; the second, aggregations and metrics; the third, the ambiguous and unanswerable items; the fourth, the attacks. The attack drafter did not build the defenses.
-  - The main session wrote the tooling and the first four attacks. It then read every item once for mechanical faults, adding its name to `revised_by` where it changed one.
+  - The main session wrote the tooling and the first four attacks. It then read every item once for mechanical faults, and found none to fix. The items it flagged for the owner's judgment are in `docs/plans/phase-4.md`, section 7.

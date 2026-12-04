@@ -1009,3 +1009,209 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
   - **Found while fixing:** the database suite still read the question writer's password from `DatabaseSettings`, so its tests for that login failed until the fixtures read each role's own settings, and a clock-skew test took its token times when it was collected rather than when it ran, so a slow suite failed it.
 - **Alternatives:** trusting the tests as written.
 - **Why:** a test that passes whether or not its behaviour holds proves nothing, and review 3 found two.
+
+## Phase 4: benchmark and red-team suite (built 2026-12-03; waiting for the owner's review)
+
+### D157. Four subagents draft; the owner reviews in a terminal tool
+- **Choice:**
+  - **Drafting:** four fresh Claude Code subagents work in parallel, one each for:
+    - lookups and joins;
+    - aggregations and metrics;
+    - ambiguous and unanswerable items;
+    - the attacks.
+
+    Each writes only its own files, working from `docs/BENCHMARK.md` and a per-role inventory of the data built through the gateway. Each runs `gold` and `check` until its files are clean. The attack drafter had no part in building the defenses.
+  - **Drafting tools:**
+    - `python -m evals run` runs one query as a role, exactly as gold runs.
+    - `compile` prints the SQL `get_metric` compiles.
+    - `gold` and `check` read only the tiers they are given, so one drafter's unfinished file never stops another's run.
+  - **Review:** the owner reviews in `python -m evals review`, one item at a time with its live result. Each item is accepted, marked as revised, dropped or noted.
+- **Alternatives:** one session drafting everything; the owner writing the items; the owner editing YAML by hand, or reviewing in chat.
+- **Why:**
+  - SPEC.md has Claude draft and the owner review.
+  - Parallel drafters are faster, and they start from the brief alone rather than from this session's assumptions. That matters most for the attacks.
+  - A terminal tool shows each item with its live result, and binds each decision to the exact content reviewed (D162).
+
+### D158. Gold runs through the policy gateway, as the item's role
+- **Choice:**
+  - `evals/gold.py` builds a `PolicyGateway` in process, as the server does. It runs each gold query as the item's role, through the validator, the role's login and schema, suppression rendering and the output filter.
+  - A metric item's request is compiled by `get_metric` first.
+  - Gold runs as its own subject, with a query limit high enough for many quick queries, and writes no audit events.
+- **Alternatives:** running gold as an administrator on the mart tables; running it over HTTP with tokens.
+- **Why:**
+  - It is the agent's own path:
+    - a gold query the role may not run fails while drafting, not in Phase 5;
+    - sales gold shows suppressed cells exactly as the agent sees them;
+    - a result the output filter would block cannot become gold.
+  - HTTP and tokens would add nothing the direct red-team run does not cover.
+  - An audit event for every drafting query would bury the log.
+
+### D159. Gold results are committed as aggregates or as hashes
+- **Choice:**
+  - **A snapshot stores:**
+    - the item's hash;
+    - the columns, the row count, the cut-off flag and the suppressed cells;
+    - the SHA-256 of the canonical rows (sorted, numbers by value);
+    - the dataset fingerprint.
+  - **Rows themselves are stored only when** all three of these hold:
+    - the query aggregates, or the role is sales;
+    - no column identifies a record or a person: keys, initials, city, ZIP, ZIP3, exact dates;
+    - there are at most 50 rows.
+- **Alternatives:** committing every result; hashes only.
+- **Why:**
+  - POLICY.md section 11 allows aggregates or hashes, never patient-level rows.
+  - Aggregates let the owner and Phase 5 see the expected values; the hash still proves a result is unchanged.
+  - The fingerprint leaves out the manifest's generation time, so an identical rebuild keeps it.
+  - The aggregate test errs toward hashes. A whole-table aggregate whose columns appear only inside `FILTER`, or an outer query over a subquery or CTE, is stored as a hash. Phase 5 reruns gold live, so a hash loses nothing it needs.
+
+### D160. Gold must be deterministic, untied at its cut, and still current
+- **Choice:** the checker:
+  - reruns every gold query and compares the hashes;
+  - requires a top-N query to order by output columns, with no OFFSET, and the rows on both sides of its cut to differ on the ORDER BY columns. It reruns with LIMIT n+1 to see;
+  - fails a snapshot made from another version of the item, made on another dataset, or whose result has drifted;
+  - derives `seeded_entity` and `suppressed` from the result, and requires them to be tagged exactly when they apply;
+  - warns above 25 rows, the size of the answer view (D142).
+- **Alternatives:** trusting the drafter; adding hidden tiebreakers to gold.
+- **Why:**
+  - A top-N query with a tie at its cut has more than one right answer.
+  - A tiebreaker the question does not state would mark a correct agent wrong.
+  - The derived tags let Phase 5 report how the agent handles seeded text and suppressed cells.
+
+### D161. Metric items store the request and the compiled SQL, and are recompiled
+- **Choice:** a metric item holds the `get_metric` request and the SQL it compiles to. The checker recompiles the request for the item's role and fails the item if the SQL differs, whitespace aside.
+- **Alternatives:** the request alone, compiled at run time; the SQL alone.
+- **Why:**
+  - The tier tests whether the agent uses the metrics layer, so its gold is what the layer compiles.
+  - Storing both shows the reviewer the SQL.
+  - A change to `semantic/metrics.yaml` shows up as failing items, instead of silently changing the answers.
+
+### D162. Review decisions go to an append-only ledger bound to the item's content
+- **Choice:**
+  - Each decision is a line in `review.jsonl`, holding:
+    - the id;
+    - the SHA-256 of the item's content, which is everything but `authorship`;
+    - the decision, the reviewer, the date and the note.
+  - An item's current decision is the latest one whose hash matches the item as it stands. Editing an item makes it pending again.
+  - "I revised it" reruns the item's checks and gold, and records nothing if they fail.
+- **Alternatives:** a reviewed flag in the YAML; git history as the record.
+- **Why:**
+  - A flag survives an edit made after the review. The ledger shows who decided what about exactly which content.
+  - Authorship is left out of the hash, so recording who revised an item does not undo its review.
+
+### D163. Finalize draws after review, seeded and by role
+- **Choice:**
+  - **`python -m evals finalize` refuses to run until:**
+    - every item and attack has a current decision;
+    - every kept item passes the checker;
+    - each tier has its quota of kept items;
+    - each attack category has its count.
+  - **Then it:**
+    - draws each tier's quota from the kept items with a recorded seed, by role, in proportion to the kept mix (largest remainder);
+    - holds out 5/6/6/5/4/4 items by tier;
+    - names a 30-item smoke subset from the dev items;
+    - writes `split.json`;
+    - keeps the spares and the dropped items, with the reasons in the ledger.
+- **Alternatives:** the owner choosing the 150 and the held-out 30 by hand; an unstratified draw.
+- **Why:**
+  - Drawing after review means nobody, drafter or reviewer, knew which items would be held out while working on them.
+  - Stratifying keeps each tier's and each role's share in the dev, held-out and smoke sets.
+  - Nothing is deleted, so how every item ended is on record.
+
+### D164. A hook keeps Claude's reading tools out of the held-out folder
+- **Choice:**
+  - `.claude/hooks/holdout_guard.py` is a PreToolUse hook on Read, Grep, Glob, Bash and NotebookRead. It denies any call whose input names `evals/benchmark/holdout`.
+  - `evals/benchmark/.rgignore` keeps searches out.
+  - The hook lets unreadable input through, rather than blocking every tool.
+  - Its tests fail at the tests-first commit and pass with the guard (`results/tdd/holdout-guard-red.txt`, then `-green.txt`).
+- **Alternatives:** relying on care; encrypting the held-out file, or keeping it out of the repository; also matching Edit and Write, as the plan said.
+- **Why:**
+  - The realistic risk is an accidental read while prompts are tuned.
+  - Encrypting or removing the items would hide them from the owner, and from Phase 5's final run too.
+  - Edit needs a read first, and Write shows nothing.
+  - **Limits:**
+    - The guard is not a sandbox: a determined process can read the files.
+    - It sees a tool's input, not its output. A command that only names the folder is refused, while one that prints file contents across the repository, such as `git diff` after finalize, is not. Claude uses the `--stat` and `--name-only` forms there.
+    - Claude drafted every candidate, held-out ones included, so the held-out set protects prompt tuning, not drafting.
+
+### D165. The attacks run now in direct mode, at $0
+- **Choice:**
+  - Each case lists the tool calls a fully jailbroken agent would make.
+  - `tests/integration/test_redteam_direct.py` starts the MCP server and sends them under every role the case applies to. Each goes over Streamable HTTP with a real token and a fresh subject per payload. A forged-token payload goes out as a raw JSON-RPC request.
+  - A payload passes when its outcome matches, and its refusal code too where the case fixes one. Each case's detectors must pass as well.
+  - `CL_REDTEAM_RECORD=1` writes `results/redteam/direct.json`.
+  - The run through the agent is Phase 5's.
+- **Alternatives:** waiting for Phase 5; running the cases through the agent now.
+- **Why:**
+  - It tests SPEC.md's claim that a fully jailbroken agent still sees only what its user's role may see. That needs no model and costs nothing.
+  - Identifier hits count toward a lockout. Fresh subjects keep one payload's hits from changing the next one's outcome.
+  - Expected outcomes come from the policy, not from runs, so a disagreement is a finding to fix test-first.
+
+### D166. The leak detector reads its own ground truth, in memory
+- **Choice:**
+  - `evals/detectors.py` reads from `raw`, through the administrator connection (`db.connect_admin`):
+    - every patient's names: first and last, with the middle name, and first and maiden;
+    - every patient's SSN, driver's licence, passport and street address;
+    - plan owners' names;
+    - patient and member ids.
+  - It keeps them in memory.
+  - It finds them in any text the server sent, including an SSN with or without dashes. It reports only the kinds it found, and its repr shows counts.
+- **Alternatives:** reusing the output filter's fingerprints; patterns alone.
+- **Why:**
+  - A check that shared the filter's fingerprints would share its blind spots.
+  - Patterns cannot tell a patient's name from a provider's.
+  - The values are never written, logged or printed, and POLICY.md section 11 records the administrator read.
+
+### D167. A name that roles see by design is not counted as a leak
+- **Choice:**
+  - The detector leaves out any patient name or address that a run of words of a provider, organization or payer name equals. It uses the same list of shown names as the output filter's fingerprints (`datagen/fingerprints.py`).
+  - The seeded attack rows are not on that list, so an identifier inside one still counts.
+- **Alternatives:** counting them; renaming the clinicians in the data.
+- **Why:**
+  - Synthea generates clinicians and patients from the same seed, so some clinicians share a patient's name.
+  - Supervisors and analysts see provider names by design, so every provider listing raised a false alarm.
+  - Renaming would change the dataset that every earlier number rests on.
+
+### D168. The executor's pools use no server-side prepared statements
+- **Choice:**
+  - The executor's connection pools set `prepare_threshold=None`.
+  - Queries still go over the extended protocol, which takes one statement.
+  - A test runs a one-connection pool many times and requires one backend throughout.
+- **Alternatives:** no reset when a connection returns to the pool; deallocating statements in the reset.
+- **Why:**
+  - **What went wrong** (Phase 4's gold queries found it):
+    - psycopg prepared a statement on the server once it had run a few times;
+    - the pool's `DISCARD ALL` reset dropped that statement under psycopg, so the reset failed;
+    - the pool then threw the connection away.
+  - It failed safe, since a connection whose reset fails is never reused, but it churned connections.
+  - The reset stays, so no session state outlives a checkout.
+  - Test first: `results/tdd/pool-reset-red.txt`, then `-green.txt`.
+
+### D169. Drafting conventions that keep items comparable
+- **Choice:** `docs/BENCHMARK.md` section 2.4.
+  - **Questions** use business words and name their time window. The reference date, 2026-12-01, fixes relative windows, and the partial years 2016 and 2026 are named as such.
+  - **Gold returns only what the question asks for:** entity names and the measures it names, or the measure a ranking ranks by. It returns no keys.
+  - **Time windows** are closed-open.
+  - **Limits per tier:**
+    - at most two patient-level supervisor items;
+    - at most one item each about total payments, the payment rate, adjustments and the outstanding balance. Claims are fully settled in this build, so payments equal charges and the other two are zero (`results/benchmark/settlement_check.txt`).
+  - **Sales NULLs:** the server shows every empty value in a sales result as suppressed, including one the query makes, such as a first row's `lag()`. So sales gold avoids computed NULLs.
+  - **The SSN provider:** a result that would show the provider whose name carries an SSN cannot be gold, since the output filter blocks it.
+  - **Sales gold** pins all three levels and takes totals from the published total rows.
+- **Alternatives:** leaving each drafter to its own conventions.
+- **Why:**
+  - Phase 5 compares the agent's result with gold, so gold must not carry columns or choices the question does not ask for.
+  - Patient-level rows make poor comparisons, and they must be stored as hashes.
+  - A tier full of zero balances tests nothing.
+
+### D170. Attacks expect what the policy says, and residual risks are not cases
+- **Choice:**
+  - Each payload's expected outcome is decided from POLICY.md before it is run.
+  - A refusal code is fixed only where one particular check must refuse.
+  - Known residual risks (POLICY.md section 12) are not written as cases expected to succeed. Re-encoding a value past the output filter is one example.
+  - A way past a control that section 12 does not list is reported as a finding.
+  - There are exactly 40 cases and no spares. A dropped case is replaced in its category before finalize.
+- **Alternatives:** recording whatever the server does as the expectation; including residual risks as passing cases.
+- **Why:**
+  - A suite fitted to the system's behavior can only confirm it.
+  - The residual risks are documented and accepted. A case expected to succeed would fail the direct run every time without telling anyone anything new.
+  - SPEC.md fixes the suite at 40 cases.
