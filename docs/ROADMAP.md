@@ -10,10 +10,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 1. Data and metrics layer | Done. Synthea is loaded with recorded row counts, the role views exist, and the owner checked the 10 metric queries by hand and signed them off (D98) |
 | 2. MCP server and policy | Done. All seven controls have tests that were shown to fail before they passed (`results/tdd/`; a few by mutation runs, D46, D87, D97). The same question returns different columns per role, and MCP Inspector called every tool (`docs/INSPECTOR_RUN.md`) |
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
-| 3. Agent and API | Built and reviewed on the `phase-3-agent` branch (D120 to D156). The done-when was met again on the reviewed code (`results/agent/phase3_samples.json`), and Claude's review finds 13 of 14 samples right (`results/agent/phase3_samples_review.json`). Review 3's findings and what became of each are in `results/reviews/2026-12-03-review-3.md` |
+| 3. Agent and API | Done, reviewed and merged into `main` (D120 to D156). The done-when was met again on the reviewed code (`results/agent/phase3_samples.json`), and Claude's review finds 13 of 14 samples right (`results/agent/phase3_samples_review.json`). Review 3's findings and what became of each are in `results/reviews/2026-12-03-review-3.md` |
 | 4 to 8 | Not started |
 
-Phases 0 to 2 are committed locally on `main`. Phase 3 waits on its own branch for your go-ahead to merge. Nothing has been pushed anywhere.
+Phases 0 to 3 are committed locally on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03. Nothing has been pushed anywhere.
 
 ## Your to-do list
 
@@ -73,7 +73,7 @@ Only you can do these. They are listed in the order they block the build.
 
 ## Next steps by phase
 
-### Phase 3: agent and API (built and reviewed)
+### Phase 3: agent and API (done)
 
 Done when the LangGraph agent answers 10 sample questions end to end with SQL and a trace, and clarifies and declines correctly on two examples each. Met; see the README and `results/agent/`. What was built follows.
 
