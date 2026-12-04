@@ -1,0 +1,43 @@
+{
+ "versions": {
+  "agent": "0283cadd47b4",
+  "agent_no_metrics": "4eee5c10e86c",
+  "single_shot": "a716866d59ca",
+  "rubric": "13703db801a6",
+  "scorer": "ab932b3babd6"
+ },
+ "made_on": "2026-12-04",
+ "made_from": {
+  "commit": "f2382e1c079e0ad9f47d517ab2ed43de38788ee0",
+  "dirty": false
+ },
+ "models": [
+  "gpt-6-luna",
+  "gpt-5.6-luna",
+  "gpt-6.1-terra"
+ ],
+ "tiers": {
+  "pilot": "standard",
+  "iter": "flex",
+  "dev": "standard",
+  "holdout": "flex"
+ },
+ "settings": {
+  "table_rows": 1000,
+  "daily_cap_usd": "2.00",
+  "campaign_cap_usd": "3.00",
+  "question_cap_factor": "1.5",
+  "flex_rate_limit_attempts": 6,
+  "models": {
+   "classify": "gpt-6-luna",
+   "plan": "gpt-6-luna",
+   "answer": "gpt-6-luna",
+   "classify_effort": "none",
+   "plan_effort": "low",
+   "answer_effort": "none",
+   "classify_max_tokens": 400,
+   "plan_max_tokens": 2000,
+   "answer_max_tokens": 600
+  }
+ }
+}

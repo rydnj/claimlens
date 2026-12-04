@@ -1368,6 +1368,7 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
 ### D182. The oracle run checks the harness for nothing, and its files are kept apart
 - **Choice:**
   - `measure --oracle` answers every model call from the item's gold (`OracleLlm`) through each system's real path, with a throwaway ledger, for nothing. Every dev answer item must match.
+  - On the frozen versions it matched every item through each of the three systems: 120 of 120 dev items and 30 of 30 held-out items (`results/eval/oracle/`). The held-out oracle prints totals only and its files hold no SQL.
   - Its run id's part is `oracle<part>`, and its files go to `results/eval/oracle/`, committed with the freeze, never to `runs/`. The report, the judge and the projection never read them.
   - The integration test runs it for each system on six chosen items (`tests/integration/test_eval_harness.py`).
 - **Alternatives:** trusting the unit tests and the gold snapshots; keeping the oracle's files with the measured runs.
