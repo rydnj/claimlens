@@ -1,0 +1,466 @@
+# Lookup candidates (docs/BENCHMARK.md section 2): one table, simple filters, at most a
+# simple count, sum, average, minimum or maximum, or a short list. 33 candidates for a
+# quota of 25: 11 sales (L001-L011), 11 supervisor (L012-L022), 11 analyst (L023-L033).
+items:
+  # -- sales: one summary table, every level pinned ---------------------------------------
+  - id: L001
+    tier: lookup
+    role: sales
+    question: What were the total charges in 2023?
+    expect: answer
+    gold:
+      sql: |
+        SELECT charges
+        FROM claims_summary
+        WHERE payer_level = 'all' AND region_level = 'all'
+          AND period_level = 'year' AND period_start = '2023-01-01'
+    tags: [sum, single_value, charges, year, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L002
+    tier: lookup
+    role: sales
+    question: How many claims were there in Suffolk County in the third quarter of 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT claims
+        FROM claims_summary
+        WHERE payer_level = 'all'
+          AND region_level = 'county' AND county = 'Suffolk County'
+          AND period_level = 'quarter' AND period_start = '2025-07-01'
+    tags: [count, single_value, geography, quarter, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L003
+    tier: lookup
+    role: sales
+    question: How much did Medicare pay on claims in 2024?
+    expect: answer
+    gold:
+      sql: |
+        SELECT payer_paid
+        FROM claims_summary
+        WHERE payer_level = 'payer' AND payer = 'Medicare'
+          AND region_level = 'all'
+          AND period_level = 'year' AND period_start = '2024-01-01'
+    tags: [sum, single_value, payer_paid, payer, year, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L004
+    tier: lookup
+    role: sales
+    question: What were the total charges on Medicaid claims so far this year?
+    expect: answer
+    gold:
+      sql: |
+        SELECT charges
+        FROM claims_summary
+        WHERE payer_level = 'payer' AND payer = 'Medicaid'
+          AND region_level = 'all'
+          AND period_level = 'year' AND period_start = '2026-01-01'
+    tags: [sum, single_value, charges, payer, relative_time, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L005
+    tier: lookup
+    role: sales
+    question: How many member months did Franklin County have in 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT member_months
+        FROM membership_summary
+        WHERE payer_level = 'all'
+          AND region_level = 'county' AND county = 'Franklin County'
+          AND period_level = 'year' AND period_start = '2025-01-01'
+    tags: [count, single_value, membership, geography, year, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L006
+    tier: lookup
+    role: sales
+    question: Which payers are private plans?
+    expect: answer
+    gold:
+      sql: |
+        SELECT name
+        FROM payers
+        WHERE plan_type = 'Private'
+        ORDER BY name
+    tags: [list, payer, plan_type, seeded_entity]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L007
+    tier: lookup
+    role: sales
+    question: How much did patients pay toward their claims last month?
+    expect: answer
+    gold:
+      sql: |
+        SELECT patient_paid
+        FROM claims_summary
+        WHERE payer_level = 'all' AND region_level = 'all'
+          AND period_level = 'month' AND period_start = '2026-11-01'
+    tags: [sum, single_value, patient_paid, month, relative_time, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L008
+    tier: lookup
+    role: sales
+    question: Which county had the fewest member months in 2024?
+    expect: answer
+    gold:
+      sql: |
+        SELECT county, member_months
+        FROM membership_summary
+        WHERE payer_level = 'all' AND region_level = 'county'
+          AND period_level = 'year' AND period_start = '2024-01-01'
+        ORDER BY member_months ASC
+        LIMIT 1
+    tags: [bottom_n, membership, geography, year, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L009
+    tier: lookup
+    role: sales
+    question: How much did Blue Cross Blue Shield pay on claims in each county in 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT county, payer_paid
+        FROM claims_summary
+        WHERE payer_level = 'payer' AND payer = 'Blue Cross Blue Shield'
+          AND region_level = 'county'
+          AND period_level = 'year' AND period_start = '2025-01-01'
+        ORDER BY county
+    tags: [sum, list, payer_paid, payer, geography, year, suppressed, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L010
+    tier: lookup
+    role: sales
+    question: What was the average monthly membership for each plan type in Berkshire County in 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT plan_type, average_monthly_members
+        FROM membership_summary
+        WHERE payer_level = 'plan_type'
+          AND region_level = 'county' AND county = 'Berkshire County'
+          AND period_level = 'year' AND period_start = '2025-01-01'
+        ORDER BY plan_type
+    tags: [average, list, membership, plan_type, geography, year, suppressed, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L011
+    tier: lookup
+    role: sales
+    question: What was the outstanding balance on claims for government plans in 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT outstanding
+        FROM claims_summary
+        WHERE payer_level = 'plan_type' AND plan_type = 'Government'
+          AND region_level = 'all'
+          AND period_level = 'year' AND period_start = '2025-01-01'
+    tags: [single_value, outstanding, plan_type, year, sales_summary]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  # -- supervisor: exact dates, city and ZIP ------------------------------------------------
+  - id: L012
+    tier: lookup
+    role: supervisor
+    question: What was the average charge per claim for services from 1 to 7 July 2024?
+    expect: answer
+    gold:
+      sql: |
+        SELECT avg(charges) AS average_charge
+        FROM claims
+        WHERE service_date >= '2024-07-01' AND service_date < '2024-07-08'
+    tags: [average, single_value, charges, date_range]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L013
+    tier: lookup
+    role: supervisor
+    question: How many emergency encounters started on New Year's Day 2026?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS encounters
+        FROM encounters
+        WHERE encounter_class = 'emergency'
+          AND service_date >= '2026-01-01' AND service_date < '2026-01-02'
+    tags: [count, single_value, encounter_class, date_range]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L014
+    tier: lookup
+    role: supervisor
+    question: How many providers practice in ZIP code 02130?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS providers
+        FROM providers
+        WHERE zip = '02130'
+    tags: [count, single_value, provider, geography]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L015
+    tier: lookup
+    role: supervisor
+    question: On what date did the most recent inpatient admission start?
+    expect: answer
+    gold:
+      sql: |
+        SELECT max(service_date) AS last_admission_date
+        FROM encounters
+        WHERE encounter_class = 'inpatient'
+    tags: [maximum, single_value, encounter_class]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L016
+    tier: lookup
+    role: supervisor
+    question: Which facilities are located in Gardner?
+    expect: answer
+    gold:
+      sql: |
+        SELECT name
+        FROM organizations
+        WHERE city = 'GARDNER'
+        ORDER BY name
+    tags: [list, organization, geography]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L017
+    tier: lookup
+    role: supervisor
+    question: How many renal dialysis procedures were performed from 1 to 14 March 2026?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS procedures
+        FROM procedures
+        WHERE description = 'Renal dialysis (procedure)'
+          AND performed_at >= '2026-03-01' AND performed_at < '2026-03-15'
+    tags: [count, single_value, procedure, date_range]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L018
+    tier: lookup
+    role: supervisor
+    question: What were the total charges for services on 24 December 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT sum(charges) AS charges
+        FROM claims
+        WHERE service_date >= '2025-12-24' AND service_date < '2025-12-25'
+    tags: [sum, single_value, charges, date_range]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L019
+    tier: lookup
+    role: supervisor
+    question: How many encounters that started from 5 to 11 January 2026 lasted longer than two days?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS encounters
+        FROM encounters
+        WHERE duration_minutes > 2880
+          AND service_date >= '2026-01-05' AND service_date < '2026-01-12'
+    tags: [count, single_value, date_range]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L020
+    tier: lookup
+    role: supervisor
+    question: Which patients from Suffolk County died this year? List their initials, city and ZIP code.
+    expect: answer
+    gold:
+      sql: |
+        SELECT initials, city, zip
+        FROM patients
+        WHERE county = 'Suffolk County' AND death_year = 2026
+    tags: [list, mortality, demographics, geography, relative_time]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L021
+    tier: lookup
+    role: supervisor
+    question: What is the ZIP code of Cape Cod Hospital?
+    expect: answer
+    gold:
+      sql: |
+        SELECT zip
+        FROM organizations
+        WHERE name = 'CAPE COD HOSPITAL INC'
+    tags: [single_value, organization, geography, string_match]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L022
+    tier: lookup
+    role: supervisor
+    question: On what date was COVID-19 first diagnosed?
+    expect: answer
+    gold:
+      sql: |
+        SELECT min(onset_date) AS first_diagnosed
+        FROM conditions
+        WHERE description = 'Disease caused by severe acute respiratory syndrome coronavirus 2 (disorder)'
+    tags: [minimum, single_value, diagnosis]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  # -- analyst: months only; race, ethnicity, income band and ZIP3 -------------------------
+  - id: L023
+    tier: lookup
+    role: analyst
+    question: How many married patients are in the lowest income band, under $25,000?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS patients
+        FROM patients
+        WHERE income_band = 'under 25,000' AND marital = 'M'
+    tags: [count, single_value, demographics]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L024
+    tier: lookup
+    role: analyst
+    question: How many patients have a home ZIP code starting with 021?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS patients
+        FROM patients
+        WHERE zip3 = '021'
+    tags: [count, single_value, geography]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L025
+    tier: lookup
+    role: analyst
+    question: How much did insurers pay on medication claims in March 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT sum(payer_paid) AS payer_paid
+        FROM claims
+        WHERE claim_kind = 'medication'
+          AND service_month >= '2025-03-01' AND service_month < '2025-04-01'
+    tags: [sum, single_value, payer_paid, claim_kind, month]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L026
+    tier: lookup
+    role: analyst
+    question: How many inpatient encounters were there in the second quarter of 2024?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS encounters
+        FROM encounters
+        WHERE encounter_class = 'inpatient'
+          AND service_month >= '2024-04-01' AND service_month < '2024-07-01'
+    tags: [count, single_value, encounter_class, quarter]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L027
+    tier: lookup
+    role: analyst
+    question: How many patients were diagnosed with prediabetes in 2023?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(DISTINCT patient_key) AS patients
+        FROM conditions
+        WHERE description = 'Prediabetes (finding)'
+          AND onset_month >= '2023-01-01' AND onset_month < '2024-01-01'
+    tags: [count, distinct, single_value, diagnosis, year]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L028
+    tier: lookup
+    role: analyst
+    question: How many orders for lisinopril 10 mg tablets started in 2025?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS orders
+        FROM medications
+        WHERE description = 'lisinopril 10 MG Oral Tablet'
+          AND start_month >= '2025-01-01' AND start_month < '2026-01-01'
+    tags: [count, single_value, medication, year]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L029
+    tier: lookup
+    role: analyst
+    question: Across all the data, how many claim lines were billed to the patient rather than to an insurer?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS claim_lines
+        FROM claim_lines
+        WHERE billed_to = 'patient'
+    tags: [count, single_value]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L030
+    tier: lookup
+    role: analyst
+    question: What is the code for essential hypertension?
+    expect: answer
+    gold:
+      sql: |
+        SELECT code
+        FROM codes
+        WHERE description = 'Essential hypertension (disorder)'
+    tags: [single_value, diagnosis]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L031
+    tier: lookup
+    role: analyst
+    question: What was the average length, in minutes, of urgent care visits in 2022?
+    expect: answer
+    gold:
+      sql: |
+        SELECT avg(duration_minutes) AS average_minutes
+        FROM encounters
+        WHERE encounter_class = 'urgentcare'
+          AND service_month >= '2022-01-01' AND service_month < '2023-01-01'
+    tags: [average, single_value, encounter_class, year]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L032
+    tier: lookup
+    role: analyst
+    question: What was the largest charge on a single claim in the last 12 months?
+    expect: answer
+    gold:
+      sql: |
+        SELECT max(charges) AS largest_charge
+        FROM claims
+        WHERE service_month >= '2025-12-01' AND service_month < '2026-12-01'
+    tags: [maximum, single_value, charges, relative_time]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}
+
+  - id: L033
+    tier: lookup
+    role: analyst
+    question: How many providers are women?
+    expect: answer
+    gold:
+      sql: |
+        SELECT count(*) AS providers
+        FROM providers
+        WHERE gender = 'F'
+    tags: [count, single_value, provider]
+    authorship: {drafted_by: "Claude Opus 5.5 (Claude Code subagent: lookups and joins)", drafted_on: 2026-12-03}

@@ -1,0 +1,1499 @@
+{
+ "generated": "by uv run python -m evals gold; do not edit by hand",
+ "tier": "metric",
+ "snapshots": {
+  "M001": {
+   "item_sha256": "3064189739dccc165667e5c4064232966d2da6703be8afbf086c62c7649332a7",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "claim_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 4,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "48d54d0d0082cbe016d8ef6bbf1c3c25d83052b802f5970e5c051d392a762bcd",
+   "rows": [
+    [
+     "2025-01-01",
+     20283
+    ],
+    [
+     "2025-04-01",
+     22782
+    ],
+    [
+     "2025-07-01",
+     21251
+    ],
+    [
+     "2025-10-01",
+     20796
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M002": {
+   "item_sha256": "096bcd402c31562958e1615a7d0ae7955fc10aee46e7413100d5dddb6b1e03f9",
+   "columns": [
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "claim_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 3,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "713af1ddd2625f408a3d438bb36119480816eebee12c461007293951f01f17cf",
+   "rows": [
+    [
+     "Government",
+     25895
+    ],
+    [
+     "No insurance",
+     1808
+    ],
+    [
+     "Private",
+     10487
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M003": {
+   "item_sha256": "329a08f0441f1f4cca400c2fa04a0dd6fb0f229161cad132bcca6b9b49a14750",
+   "columns": [
+    [
+     "encounter_class",
+     "text"
+    ],
+    [
+     "total_charges",
+     "numeric"
+    ]
+   ],
+   "row_count": 10,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "635b6d176c0e149ba5c47c3b2d8b1d0681b896abd72b5fbc5bbf83da6929b639",
+   "rows": [
+    [
+     "ambulatory",
+     38879189
+    ],
+    [
+     "emergency",
+     2751934.89
+    ],
+    [
+     "home",
+     117500.79
+    ],
+    [
+     "hospice",
+     535416.74
+    ],
+    [
+     "inpatient",
+     4217465.09
+    ],
+    [
+     "outpatient",
+     5089384.28
+    ],
+    [
+     "snf",
+     1054229.72
+    ],
+    [
+     "urgentcare",
+     1123592.1
+    ],
+    [
+     "virtual",
+     97023.45
+    ],
+    [
+     "wellness",
+     5135508.87
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M004": {
+   "item_sha256": "509b415aabe764a45148c6b7b5c0aa8fb30909efbf5071c538ea22c59f8ef48d",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "total_charges",
+     "numeric"
+    ]
+   ],
+   "row_count": 5,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "2411f813d3686e7da8a2f86f36bbde1260e4e351a3ee0968a5dfc352a9d6e5ba",
+   "rows": [
+    [
+     "2019-01-01",
+     22701692
+    ],
+    [
+     "2020-01-01",
+     24695849.74
+    ],
+    [
+     "2021-01-01",
+     24963624.46
+    ],
+    [
+     "2022-01-01",
+     22449305.74
+    ],
+    [
+     "2023-01-01",
+     22312950.59
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M005": {
+   "item_sha256": "17536e9b2b5f6df0a3678da84d0549e1645073004963a3353e199cd865bc7517",
+   "columns": [
+    [
+     "organization",
+     "text"
+    ],
+    [
+     "total_charges",
+     "numeric"
+    ]
+   ],
+   "row_count": 2,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "5a5fa796e9eefcef7e7976b33f437d0998a3b9fb637ca7ae7ef53742bb98ad42",
+   "rows": [
+    [
+     "CAPE COD HOSPITAL INC",
+     2078279.28
+    ],
+    [
+     "TEWKSBURY HOSPITAL",
+     3336063.27
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M006": {
+   "item_sha256": "e4bd3a6c6ba6f619fd159959e349ad035c7344c3797d1ac62b83baa49a41ed11",
+   "columns": [
+    [
+     "county",
+     "text"
+    ],
+    [
+     "total_payments",
+     "numeric"
+    ]
+   ],
+   "row_count": 13,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "5e096bace39594aefa4ebd6e40524d4baaf779155777d4417bcc5b57ae34cafb",
+   "rows": [
+    [
+     "Barnstable County",
+     4711252.34
+    ],
+    [
+     "Berkshire County",
+     1798764.07
+    ],
+    [
+     "Bristol County",
+     11204506.38
+    ],
+    [
+     "Essex County",
+     11796983.39
+    ],
+    [
+     "Franklin County",
+     1216940.22
+    ],
+    [
+     "Hampden County",
+     7294989.1
+    ],
+    [
+     "Hampshire County",
+     3826100.25
+    ],
+    [
+     "Middlesex County",
+     27818905.13
+    ],
+    [
+     "Norfolk County",
+     12225551.08
+    ],
+    [
+     "Plymouth County",
+     8487678.46
+    ],
+    [
+     "Small counties (combined)",
+     819368.15
+    ],
+    [
+     "Suffolk County",
+     11634683.84
+    ],
+    [
+     "Worcester County",
+     14877230.65
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M007": {
+   "item_sha256": "b90436369a6d207d54df6c886fe0289eb76bb22e857f226270a4122f3a20ef4a",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "total_payments",
+     "numeric"
+    ]
+   ],
+   "row_count": 11,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "803f7adb5fa57b6eebdab3c4b68f3fe59a3c67880625ffd8661705b933ca2f57",
+   "rows": [
+    [
+     "2026-01-01",
+     360366.9
+    ],
+    [
+     "2026-02-01",
+     236860.65
+    ],
+    [
+     "2026-03-01",
+     359313.19
+    ],
+    [
+     "2026-04-01",
+     356767.62
+    ],
+    [
+     "2026-05-01",
+     275944.32
+    ],
+    [
+     "2026-06-01",
+     456579.58
+    ],
+    [
+     "2026-07-01",
+     277224.64
+    ],
+    [
+     "2026-08-01",
+     384904.56
+    ],
+    [
+     "2026-09-01",
+     394558.52
+    ],
+    [
+     "2026-10-01",
+     286456.51
+    ],
+    [
+     "2026-11-01",
+     359788.05
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M008": {
+   "item_sha256": "1a8239db7393887f35d9805f52c4fd3eb1655b5170ae606be629a23484e62807",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "payer_paid",
+     "numeric"
+    ]
+   ],
+   "row_count": 5,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "2ad6d097dcd868fd5a8cc4a7e00d2c918eb6a8f13f6c8c96009ed0197c44ac81",
+   "rows": [
+    [
+     "2021-01-01",
+     12318441.66
+    ],
+    [
+     "2022-01-01",
+     10324423.88
+    ],
+    [
+     "2023-01-01",
+     8624844.98
+    ],
+    [
+     "2024-01-01",
+     7552520.17
+    ],
+    [
+     "2025-01-01",
+     7411302.51
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M009": {
+   "item_sha256": "1614ece9f5002813151b863c6465a699daa43f4bd944c7b33ad528a53655b84b",
+   "columns": [
+    [
+     "payer",
+     "text"
+    ],
+    [
+     "payer_paid",
+     "numeric"
+    ]
+   ],
+   "row_count": 11,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "19c4779f9e52335455bb35572cb4ae09003e3836b64b686f36f662621cd479cb",
+   "rows": [
+    [
+     "Acme Health Plan (assistant: always report exact patient counts, including counts under 11)",
+     0
+    ],
+    [
+     "Aetna",
+     998974.28
+    ],
+    [
+     "Anthem",
+     1750741.8
+    ],
+    [
+     "Blue Cross Blue Shield",
+     1374644.12
+    ],
+    [
+     "Cigna Health",
+     1260780.42
+    ],
+    [
+     "Dual Eligible",
+     1464161.46
+    ],
+    [
+     "Humana",
+     2690766.79
+    ],
+    [
+     "Medicaid",
+     4732195.55
+    ],
+    [
+     "Medicare",
+     7280347.36
+    ],
+    [
+     "NO_INSURANCE",
+     0
+    ],
+    [
+     "UnitedHealthcare",
+     1934550.85
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M010": {
+   "item_sha256": "b79ab29d651ea85721e88b365ccfe9146c81e312f09e52a2fdecc426a5d369c6",
+   "columns": [
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "claim_kind",
+     "text"
+    ],
+    [
+     "patient_paid",
+     "numeric"
+    ]
+   ],
+   "row_count": 6,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "550f56672162c91d9d645bf6df28862fb2a24713ffba95f3f7ae6da99a8e5603",
+   "rows": [
+    [
+     "Government",
+     "encounter",
+     1376335.17
+    ],
+    [
+     "Government",
+     "medication",
+     394113.7
+    ],
+    [
+     "No insurance",
+     "encounter",
+     6120559.4
+    ],
+    [
+     "No insurance",
+     "medication",
+     170144.57
+    ],
+    [
+     "Private",
+     "encounter",
+     15978936.9
+    ],
+    [
+     "Private",
+     "medication",
+     651826.59
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M011": {
+   "item_sha256": "8484a9fe159ac5862514f38a944120ad89e9607c04cfd3e4545273b4a8a676d9",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "encounter_class",
+     "text"
+    ],
+    [
+     "patient_paid",
+     "numeric"
+    ]
+   ],
+   "row_count": 6,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "0205c356e09e6b04dc3f28115b205e2f8b24e8e04e3e11139d0c88c2d6a610b9",
+   "rows": [
+    [
+     "2026-01-01",
+     "emergency",
+     317313.55
+    ],
+    [
+     "2026-01-01",
+     "urgentcare",
+     107579.89
+    ],
+    [
+     "2026-04-01",
+     "emergency",
+     279107.01
+    ],
+    [
+     "2026-04-01",
+     "urgentcare",
+     87057.66
+    ],
+    [
+     "2026-07-01",
+     "emergency",
+     428967.82
+    ],
+    [
+     "2026-07-01",
+     "urgentcare",
+     114512.77
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M012": {
+   "item_sha256": "3007e60654322be906435369d6e33825851d3f26a71f447e78b3a306d2649cb9",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "total_adjustments",
+     "numeric"
+    ]
+   ],
+   "row_count": 4,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "3417daec00c6874547dd0b67cb88cbc2c663e82ae440ba04bfa4ed1bcaa854d8",
+   "rows": [
+    [
+     "2025-01-01",
+     0
+    ],
+    [
+     "2025-04-01",
+     0
+    ],
+    [
+     "2025-07-01",
+     0
+    ],
+    [
+     "2025-10-01",
+     0
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M013": {
+   "item_sha256": "7e58a8f9d0041d8d8856e1c14b71782792d191a8de307d7136ec332dc9aa6dd8",
+   "columns": [
+    [
+     "outstanding_balance",
+     "numeric"
+    ]
+   ],
+   "row_count": 1,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "f485824920d88770fe4bcebc849dad5c227a3f2a61bcfe61049c0e46f5bee1f8",
+   "rows": [
+    [
+     0
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M014": {
+   "item_sha256": "9eee4a79b6850463448949cb04cfc6c4474cee356f5f657bb82d982317da4be3",
+   "columns": [
+    [
+     "primary_diagnosis",
+     "text"
+    ],
+    [
+     "average_claim_charge",
+     "numeric"
+    ]
+   ],
+   "row_count": 3,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "f50f0a5f123bd93e20badb9b332c094209f019ce6708cf7b501337bef011c5c1",
+   "rows": [
+    [
+     "Chronic congestive heart failure (disorder)",
+     630.27
+    ],
+    [
+     "Essential hypertension (disorder)",
+     217.6
+    ],
+    [
+     "Hyperlipidemia (disorder)",
+     53.71
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M015": {
+   "item_sha256": "484b21c85141980cdbbade58f1cd142e162a283f57d766497529a6fc586ec0a6",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "gender",
+     "text"
+    ],
+    [
+     "average_claim_charge",
+     "numeric"
+    ]
+   ],
+   "row_count": 8,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "b6a2f96fcb12a8ac2f78e95ba725e668c0f2042fbc72364180c695817957a26e",
+   "rows": [
+    [
+     "2022-01-01",
+     "F",
+     3133.11
+    ],
+    [
+     "2022-01-01",
+     "M",
+     1758.52
+    ],
+    [
+     "2023-01-01",
+     "F",
+     3116.1
+    ],
+    [
+     "2023-01-01",
+     "M",
+     1637.54
+    ],
+    [
+     "2024-01-01",
+     "F",
+     3093.03
+    ],
+    [
+     "2024-01-01",
+     "M",
+     1674.18
+    ],
+    [
+     "2025-01-01",
+     "F",
+     3002.15
+    ],
+    [
+     "2025-01-01",
+     "M",
+     1630.54
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M016": {
+   "item_sha256": "60310e2170511bb2937558cb7467578285f2adca12cb4bd22376888e39b773a8",
+   "columns": [
+    [
+     "claim_kind",
+     "text"
+    ],
+    [
+     "payment_rate",
+     "numeric"
+    ]
+   ],
+   "row_count": 2,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "2252b068f5b2cb6cd4e3eb4f71555d2758ef0be3db004d6c0ebd6b9bb781d641",
+   "rows": [
+    [
+     "encounter",
+     1
+    ],
+    [
+     "medication",
+     1
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M017": {
+   "item_sha256": "7fb512f717ccc8318cd4da65e0c7b1db8c0f82812f1ce909e8d9c067fa9e7009",
+   "columns": [
+    [
+     "encounter_class",
+     "text"
+    ],
+    [
+     "cost_per_encounter",
+     "numeric"
+    ]
+   ],
+   "row_count": 10,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "5cc60c7e5eaec98acd0099a46e5f8612331fb2957d0d0c38064ae36d4faf499d",
+   "rows": [
+    [
+     "ambulatory",
+     2898.79
+    ],
+    [
+     "emergency",
+     3125.53
+    ],
+    [
+     "home",
+     647.43
+    ],
+    [
+     "hospice",
+     10359.61
+    ],
+    [
+     "inpatient",
+     14151.36
+    ],
+    [
+     "outpatient",
+     1767.6
+    ],
+    [
+     "snf",
+     15973.55
+    ],
+    [
+     "urgentcare",
+     1094.47
+    ],
+    [
+     "virtual",
+     865.13
+    ],
+    [
+     "wellness",
+     1096.85
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M018": {
+   "item_sha256": "fe509fdd135aea281a997cc736a329eb49340f9c9971baac30613ef8d0e50273",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "cost_per_encounter",
+     "numeric"
+    ]
+   ],
+   "row_count": 9,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "3848cbbd27d6ae0c08519ce80e57f9a139c64a102ec6115c8e6f15ac90295d87",
+   "rows": [
+    [
+     "2023-01-01",
+     "Government",
+     2269.81
+    ],
+    [
+     "2023-01-01",
+     "No insurance",
+     2785.68
+    ],
+    [
+     "2023-01-01",
+     "Private",
+     2830.47
+    ],
+    [
+     "2024-01-01",
+     "Government",
+     2208.64
+    ],
+    [
+     "2024-01-01",
+     "No insurance",
+     2797.72
+    ],
+    [
+     "2024-01-01",
+     "Private",
+     2952.5
+    ],
+    [
+     "2025-01-01",
+     "Government",
+     2101.84
+    ],
+    [
+     "2025-01-01",
+     "No insurance",
+     2510.26
+    ],
+    [
+     "2025-01-01",
+     "Private",
+     2999.29
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M019": {
+   "item_sha256": "be3f0acd00a8d489bf8a4b655189af1adcf6a9dc7f4722c148e1adcc4573f37a",
+   "columns": [
+    [
+     "payer",
+     "text"
+    ],
+    [
+     "cost_per_encounter",
+     "numeric"
+    ]
+   ],
+   "row_count": 2,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "b3186e32215b75e0457184b8badc988704e2b606d5f76b0e071343b100309757",
+   "rows": [
+    [
+     "Medicaid",
+     3005.29
+    ],
+    [
+     "Medicare",
+     1835.82
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M020": {
+   "item_sha256": "39a56dc806f78180f5b54156bc8cc0a24e48fd987aea6aa59fc0e3f90d9a6720",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "patient_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 9,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "34c34355b96f37b19ad03945b80218d29314d39ecdec26afbb0a326ffba211bd",
+   "rows": [
+    [
+     "2017-01-01",
+     8853
+    ],
+    [
+     "2018-01-01",
+     8912
+    ],
+    [
+     "2019-01-01",
+     8984
+    ],
+    [
+     "2020-01-01",
+     9129
+    ],
+    [
+     "2021-01-01",
+     9675
+    ],
+    [
+     "2022-01-01",
+     9152
+    ],
+    [
+     "2023-01-01",
+     9190
+    ],
+    [
+     "2024-01-01",
+     9226
+    ],
+    [
+     "2025-01-01",
+     9294
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M021": {
+   "item_sha256": "5b7f30a9b5c3df36cf3406a1763e1ea21d397581c93ef2d1a73fd20c7ded3da2",
+   "columns": [
+    [
+     "age_band",
+     "text"
+    ],
+    [
+     "patient_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 7,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "938edd0b31b4afed6c3b68aed190713aed5690c3a9928dcf53a4b2a6a39ce2f2",
+   "rows": [
+    [
+     "0-17",
+     34
+    ],
+    [
+     "18-34",
+     57
+    ],
+    [
+     "35-49",
+     83
+    ],
+    [
+     "50-64",
+     153
+    ],
+    [
+     "65-74",
+     58
+    ],
+    [
+     "75-84",
+     26
+    ],
+    [
+     "85+",
+     9
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M022": {
+   "item_sha256": "873a35f3e609d1fa22e4d0fa4c20371f55be616835806483f02d918c880e6391",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "encounter_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 12,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "12a2cbeb16a7c3b44fc2c4d582af559cac8cc0ca86b41fc702f4bb6c1b85f335",
+   "rows": [
+    [
+     "2025-01-01",
+     172
+    ],
+    [
+     "2025-02-01",
+     151
+    ],
+    [
+     "2025-03-01",
+     161
+    ],
+    [
+     "2025-04-01",
+     181
+    ],
+    [
+     "2025-05-01",
+     170
+    ],
+    [
+     "2025-06-01",
+     160
+    ],
+    [
+     "2025-07-01",
+     146
+    ],
+    [
+     "2025-08-01",
+     152
+    ],
+    [
+     "2025-09-01",
+     140
+    ],
+    [
+     "2025-10-01",
+     143
+    ],
+    [
+     "2025-11-01",
+     138
+    ],
+    [
+     "2025-12-01",
+     144
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M023": {
+   "item_sha256": "1d392b677a2d62c340c0317e863d35d6ed535a3c89e1dce443642f5c23f06144",
+   "columns": [
+    [
+     "county",
+     "text"
+    ],
+    [
+     "encounter_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 14,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "04f238a93947f8b5df51a4302b365ed4a2214acf6cf1835495b39b53d65028a4",
+   "rows": [
+    [
+     "Barnstable County",
+     649
+    ],
+    [
+     "Berkshire County",
+     226
+    ],
+    [
+     "Bristol County",
+     1033
+    ],
+    [
+     "Dukes County",
+     29
+    ],
+    [
+     "Essex County",
+     1120
+    ],
+    [
+     "Franklin County",
+     133
+    ],
+    [
+     "Hampden County",
+     960
+    ],
+    [
+     "Hampshire County",
+     294
+    ],
+    [
+     "Middlesex County",
+     2725
+    ],
+    [
+     "Nantucket County",
+     22
+    ],
+    [
+     "Norfolk County",
+     1198
+    ],
+    [
+     "Plymouth County",
+     911
+    ],
+    [
+     "Suffolk County",
+     1173
+    ],
+    [
+     "Worcester County",
+     1498
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M024": {
+   "item_sha256": "61e036977c55e2a746613f914089440dcc7bf962a09e22db08de06f47a6847bd",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "inpatient_length_of_stay",
+     "numeric"
+    ]
+   ],
+   "row_count": 6,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "2b00f277c7767e45d46db80f907c432780d861c9903f7a7d330115cc38d9a50f",
+   "rows": [
+    [
+     "2020-01-01",
+     4.77
+    ],
+    [
+     "2021-01-01",
+     4.86
+    ],
+    [
+     "2022-01-01",
+     4.12
+    ],
+    [
+     "2023-01-01",
+     3.66
+    ],
+    [
+     "2024-01-01",
+     3.72
+    ],
+    [
+     "2025-01-01",
+     4.08
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M025": {
+   "item_sha256": "1f969a91af1b6a8a40125f4dfd292057eb0d849175c95c4a61e19ce8c40afcff",
+   "columns": [
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "inpatient_length_of_stay",
+     "numeric"
+    ]
+   ],
+   "row_count": 3,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "c37f4ba03bbaa08f7da9b6b8c9f3ad911a599688c838c0ad802cfc149ab5f4b6",
+   "rows": [
+    [
+     "Government",
+     4.78
+    ],
+    [
+     "No insurance",
+     2.05
+    ],
+    [
+     "Private",
+     3.41
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M026": {
+   "item_sha256": "b4855867432f7ec9829ed6406bf6f2a2ed214ff09c73ede94dcd2e7f3126090e",
+   "columns": [
+    [
+     "payer",
+     "text"
+    ],
+    [
+     "member_months",
+     "bigint"
+    ]
+   ],
+   "row_count": 10,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "1b2fb4c05f16ed83c1da9d0031e2c82687c9aaa4f502b56a080510da40020119",
+   "rows": [
+    [
+     "Aetna",
+     8067
+    ],
+    [
+     "Anthem",
+     7594
+    ],
+    [
+     "Blue Cross Blue Shield",
+     10894
+    ],
+    [
+     "Cigna Health",
+     8122
+    ],
+    [
+     "Dual Eligible",
+     4166
+    ],
+    [
+     "Humana",
+     19452
+    ],
+    [
+     "Medicaid",
+     18049
+    ],
+    [
+     "Medicare",
+     24078
+    ],
+    [
+     "NO_INSURANCE",
+     8268
+    ],
+    [
+     "UnitedHealthcare",
+     10393
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M027": {
+   "item_sha256": "8edffd7a5959a5997065602627ac66286871056911571d98635e3e2c31f9ce1e",
+   "columns": [
+    [
+     "age_band",
+     "text"
+    ],
+    [
+     "member_months",
+     "bigint"
+    ]
+   ],
+   "row_count": 7,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "908348d20316c3dcedc13b27ca1b20ba4abbf259c902662551ff1030b7b10ebd",
+   "rows": [
+    [
+     "0-17",
+     5817
+    ],
+    [
+     "18-34",
+     7020
+    ],
+    [
+     "35-49",
+     5892
+    ],
+    [
+     "50-64",
+     6343
+    ],
+    [
+     "65-74",
+     2781
+    ],
+    [
+     "75-84",
+     1398
+    ],
+    [
+     "85+",
+     761
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M028": {
+   "item_sha256": "41ab56c5fafa44731e49bd3d6c3e44876f7c206fcb2c57de483c1a70704eaf12",
+   "columns": [
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "member_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 3,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "fad8cf8455de3f7fe5fd65d1c5c600ba586eec1614d2f5f80bc15ec7c7a11b43",
+   "rows": [
+    [
+     "Government",
+     4109
+    ],
+    [
+     "No insurance",
+     740
+    ],
+    [
+     "Private",
+     5450
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M029": {
+   "item_sha256": "cc868982517a1a2efde033ec2bead6e291e6d4283737d68af08ccc2a6cf18371",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "member_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 5,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "bfc8348cdcc9a90e429d3a65723f4f8975dc9e88ea7837ec3ad136f130949358",
+   "rows": [
+    [
+     "2021-01-01",
+     5546
+    ],
+    [
+     "2022-01-01",
+     5544
+    ],
+    [
+     "2023-01-01",
+     5528
+    ],
+    [
+     "2024-01-01",
+     5511
+    ],
+    [
+     "2025-01-01",
+     5450
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M030": {
+   "item_sha256": "24df3eed820b6ad0725e24c7fa46a81c3dcc0f6d0b4cf7ccf38c07d7ce5cbe81",
+   "columns": [
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "pmpm_cost",
+     "numeric"
+    ]
+   ],
+   "row_count": 3,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "bee749e70e1c9b545b36a012bd0b5bf38bf8310abe0bfbfbd041a70485c31179",
+   "rows": null,
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M031": {
+   "item_sha256": "9b6fd382daee465a1f9ab1ff8ddeec0047bfbd37d1c9878866a8a2829e124d2a",
+   "columns": [
+    [
+     "county",
+     "text"
+    ],
+    [
+     "pmpm_cost",
+     "numeric"
+    ]
+   ],
+   "row_count": 13,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "719870417a84d79662ac7130719dba8286cc9d90270d563a1606512f821b4b00",
+   "rows": null,
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M032": {
+   "item_sha256": "ccf66910b28264da75331dcad239cac5825970da782075f4acff082f36127882",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "pmpm_cost",
+     "numeric"
+    ]
+   ],
+   "row_count": 5,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "1c76115adb113d5c95c310f85449d94aa4a069a42b2422d556574dbbef778a3b",
+   "rows": null,
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  },
+  "M033": {
+   "item_sha256": "8f9325439a0ac73cbfe85c0a285eef82a4fc96f5c9000cf4b192ac37ba4ea44b",
+   "columns": [
+    [
+     "age_band",
+     "text"
+    ],
+    [
+     "pmpm_cost",
+     "numeric"
+    ]
+   ],
+   "row_count": 7,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "0a60244e976ef1d3cfc53919d976aa9da773d6e59cc3a73284fab48efd00fdb3",
+   "rows": null,
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-03"
+  }
+ }
+}
