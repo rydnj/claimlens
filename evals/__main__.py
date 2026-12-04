@@ -6,6 +6,8 @@ uv run python -m evals check [--tier T] [--attacks] [--static]   every check
 uv run python -m evals review benchmark|attacks --reviewer NAME [--tier T]
 uv run python -m evals finalize [--seed N]    draw the 150, hold out 30
 uv run python -m evals summary                write results/benchmark/summary.json
+uv run python -m evals run --role R "SQL"     try a query as a role, as gold runs
+uv run python -m evals compile --role R --request JSON   SQL that get_metric compiles
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from evals.items import (
     AttackCase,
     BenchmarkItem,
     ItemFileError,
+    MetricGold,
     Tier,
     item_hash,
     load_cases,
@@ -49,6 +52,7 @@ from evals.review import KEEPS, Reviewable, current_decisions, read_ledger, revi
 from evals.snapshot import Snapshot, dataset_fingerprint, load_snapshots, save_snapshots
 from evals.summary import SUMMARY_PATH, build_summary, write_summary
 from mcp_server.metrics import load_metrics
+from mcp_server.policy.roles import Role
 
 MANIFEST = ROOT / "results" / "dataset" / "manifest.json"
 SHOWN_ROWS = 15
@@ -96,20 +100,31 @@ def report(problems: Sequence[Problem]) -> int:
     return 1 if errors else 0
 
 
-def _load_candidates() -> dict[Tier, list[BenchmarkItem]]:
-    return load_tier_files(CANDIDATE_DIR)
+def _load_candidates(tiers: Sequence[str] | None = None) -> dict[Tier, list[BenchmarkItem]]:
+    """The candidate items; with `tiers`, only those files are read, so one drafter's
+    unfinished file does not stop another's run."""
+    if not tiers:
+        return load_tier_files(CANDIDATE_DIR)
+    found: dict[Tier, list[BenchmarkItem]] = {tier: [] for tier in TIERS}
+    for tier in TIERS:
+        path = CANDIDATE_DIR / f"{tier}.yaml"
+        if tier in tiers and path.exists():
+            found[tier] = load_items(path, tier)
+    return found
 
 
 # -- gold and check ---------------------------------------------------------------------
 
 
 def cmd_gold(tiers: Sequence[str] | None, ids: Sequence[str] | None) -> int:
-    items = _load_candidates()
+    items = _load_candidates(tiers)
     chosen = [one for one in _flat(items, tiers) if not ids or one.id in ids]
     fingerprint, today = dataset(), dt.date.today()
     problems: list[Problem] = []
     with open_runner() as runner:
         for tier in TIERS:
+            if tiers and tier not in tiers:
+                continue  # another tier's snapshots are left as they are
             path = GOLD_DIR / f"{tier}.json"
             snapshots = load_snapshots(path)
             for one in (item for item in chosen if item.tier == tier):
@@ -131,7 +146,7 @@ def cmd_check(tiers: Sequence[str] | None, attacks: bool, static: bool) -> int:
     whole = not tiers and not attacks
     problems: list[Problem] = []
     if tiers or whole:
-        items = _load_candidates()
+        items = _load_candidates(tiers)
         minimum = {tier: QUOTAS[tier] if whole or tier in (tiers or ()) else 0 for tier in TIERS}
         shown = {tier: items[tier] if whole or tier in (tiers or ()) else [] for tier in TIERS}
         problems += static_problems(shown, load_metrics(), minimum=minimum)
@@ -421,6 +436,35 @@ def cmd_summary() -> int:
     return 0
 
 
+def cmd_compile(role: str, request: str) -> int:
+    """Print the SQL get_metric compiles for a role, as a metric item's gold.sql."""
+    metric = MetricGold.model_validate_json(request)
+    with open_runner() as runner:
+        try:
+            print(runner.compile(Role(role), metric))
+        except GoldError as error:
+            print(error, file=sys.stderr)
+            return 1
+    return 0
+
+
+def cmd_run(role: str, sql_text: str) -> int:
+    """Run one query as a role through the gateway, as gold runs, and show the result."""
+    with open_runner() as runner:
+        run = runner.run_sql(Role(role), sql_text)
+        if not run.ok:
+            print(f"{run.outcome}: {run.reason}: {run.message}")
+            return 1
+        tie = runner.tie(Role(role), sql_text, run)
+    cut = " (cut at the row cap)" if run.truncated else ""
+    print(f"{run.row_count} rows{cut}; suppressed cells {run.suppressed_cells}; tie check: {tie}")
+    for line in table([name for name, _ in run.columns], run.rows[:SHOWN_ROWS]):
+        print(line)
+    if run.row_count > SHOWN_ROWS:
+        print(f"  ... {run.row_count - SHOWN_ROWS} more rows")
+    return 0
+
+
 def cmd_inventory(out: Path) -> int:
     with open_runner() as runner:
         write_inventory(runner, out)
@@ -451,6 +495,12 @@ def main(argv: list[str] | None = None) -> int:
     final = commands.add_parser("finalize", help="draw the benchmark and hold out 30 items")
     final.add_argument("--seed", type=int)
     commands.add_parser("summary", help="write results/benchmark/summary.json")
+    compiling = commands.add_parser("compile", help="print the SQL get_metric compiles")
+    compiling.add_argument("--role", required=True, choices=[role.value for role in Role])
+    compiling.add_argument("--request", required=True, help="the get_metric request as JSON")
+    running = commands.add_parser("run", help="run one query as a role, as gold runs")
+    running.add_argument("--role", required=True, choices=[role.value for role in Role])
+    running.add_argument("sql")
     args = parser.parse_args(argv)
     commands_run: dict[str, Callable[[], int]] = {
         "inventory": lambda: cmd_inventory(args.out),
@@ -459,6 +509,8 @@ def main(argv: list[str] | None = None) -> int:
         "review": lambda: cmd_review(args.what, args.reviewer, args.tier),
         "finalize": lambda: cmd_finalize(args.seed),
         "summary": cmd_summary,
+        "compile": lambda: cmd_compile(args.role, args.request),
+        "run": lambda: cmd_run(args.role, args.sql),
     }
     try:
         return commands_run[args.command]()
