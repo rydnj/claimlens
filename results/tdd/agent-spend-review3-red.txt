@@ -1,0 +1,126 @@
+Spend controls, review 3 (red): an answer replays whatever its envelope's nonce; a missing or emptied ledger stops spending and an opening balance counts toward the total; each user has a share of the day; a prompt counts a token per byte and is capped in size; a call that may have reached OpenAI settles at its worst case and is not retried, one that never left costs nothing; a reservation covers an unpriced tier; the answer reads a bounded data block.
+
+$ pytest tests/unit/test_agent_budget.py tests/unit/test_agent_llm.py tests/unit/test_agent_graph.py tests/unit/test_agent_prompts.py -m unit -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_agent_budget.py::test_cost_prices_cached_input_at_the_cached_rate_and_reasoning_as_output
+PASSED tests/unit/test_agent_budget.py::test_cache_writes_are_priced_at_their_own_rates
+PASSED tests/unit/test_agent_budget.py::test_the_worst_case_prices_every_input_token_at_the_dearest_rate
+PASSED tests/unit/test_agent_budget.py::test_a_model_without_a_price_is_refused
+PASSED tests/unit/test_agent_budget.py::test_an_unknown_tier_is_refused
+PASSED tests/unit/test_agent_budget.py::test_the_worst_case_is_never_below_the_real_cost[3-1]
+PASSED tests/unit/test_agent_budget.py::test_every_price_names_its_source_and_the_date_it_was_checked
+PASSED tests/unit/test_agent_budget.py::test_a_call_that_would_cross_the_total_cap_is_refused
+PASSED tests/unit/test_agent_budget.py::test_a_call_that_fits_exactly_under_the_cap_is_allowed
+PASSED tests/unit/test_agent_budget.py::test_the_daily_cap_counts_only_today
+PASSED tests/unit/test_agent_budget.py::test_the_run_cap_counts_only_this_run
+PASSED tests/unit/test_agent_budget.py::test_a_reservation_settles_at_the_real_cost
+PASSED tests/unit/test_agent_budget.py::test_an_unsettled_reservation_stays_counted
+PASSED tests/unit/test_agent_budget.py::test_another_process_s_open_reservation_counts
+PASSED tests/unit/test_agent_budget.py::test_concurrent_calls_in_one_process_cannot_overspend
+PASSED tests/unit/test_agent_budget.py::test_an_unreadable_ledger_stops_spending
+PASSED tests/unit/test_agent_budget.py::test_a_negative_or_unparsable_amount_stops_spending
+PASSED tests/unit/test_agent_budget.py::test_a_second_opening_line_stops_spending
+PASSED tests/unit/test_agent_budget.py::test_a_subject_s_share_resets_each_day
+PASSED tests/unit/test_agent_llm.py::test_the_request_is_not_stored_and_its_output_is_capped
+PASSED tests/unit/test_agent_llm.py::test_the_call_settles_at_its_real_cost
+PASSED tests/unit/test_agent_llm.py::test_an_empty_wallet_stops_at_once
+PASSED tests/unit/test_agent_llm.py::test_a_rate_limit_is_retried_once
+PASSED tests/unit/test_agent_llm.py::test_a_second_rate_limit_gives_up
+PASSED tests/unit/test_agent_llm.py::test_an_incomplete_response_is_a_failure_that_is_still_paid_for
+PASSED tests/unit/test_agent_llm.py::test_the_key_never_appears_in_an_error
+PASSED tests/unit/test_agent_llm.py::test_an_effort_the_model_refuses_is_raised_to_the_lowest_it_accepts
+PASSED tests/unit/test_agent_llm.py::test_an_unpriced_model_is_refused_before_any_request
+PASSED tests/unit/test_agent_llm.py::test_a_call_over_the_cap_is_refused_before_any_request
+PASSED tests/unit/test_agent_llm.py::test_a_call_that_never_left_costs_nothing_and_is_retried[error0]
+PASSED tests/unit/test_agent_llm.py::test_a_call_that_may_have_reached_openai_counts_its_worst_case_once[error1]
+PASSED tests/unit/test_agent_llm.py::test_a_call_that_may_have_reached_openai_counts_its_worst_case_once[error2]
+PASSED tests/unit/test_agent_llm.py::test_the_same_request_replays_without_calling_the_model
+PASSED tests/unit/test_agent_llm.py::test_any_change_to_the_request_misses[change0]
+PASSED tests/unit/test_agent_llm.py::test_any_change_to_the_request_misses[change1]
+PASSED tests/unit/test_agent_llm.py::test_any_change_to_the_request_misses[change2]
+PASSED tests/unit/test_agent_llm.py::test_any_change_to_the_request_misses[change3]
+PASSED tests/unit/test_agent_llm.py::test_any_change_to_the_request_misses[change4]
+PASSED tests/unit/test_agent_llm.py::test_a_change_of_output_schema_misses
+PASSED tests/unit/test_agent_llm.py::test_the_user_asking_does_not_change_the_cache_key
+PASSED tests/unit/test_agent_llm.py::test_different_data_in_the_envelope_misses[other0]
+PASSED tests/unit/test_agent_llm.py::test_different_data_in_the_envelope_misses[other1]
+PASSED tests/unit/test_agent_llm.py::test_different_data_in_the_envelope_misses[other2]
+PASSED tests/unit/test_agent_llm.py::test_replay_only_mode_fails_on_a_miss
+PASSED tests/unit/test_agent_llm.py::test_no_cache_entry_holds_the_api_key
+PASSED tests/unit/test_agent_llm.py::test_the_fake_answers_in_order_and_records_every_request
+PASSED tests/unit/test_agent_graph.py::test_a_clarification_asks_one_question_and_runs_no_query
+PASSED tests/unit/test_agent_graph.py::test_a_clarified_question_is_never_asked_again
+PASSED tests/unit/test_agent_graph.py::test_a_decline_runs_no_query
+PASSED tests/unit/test_agent_graph.py::test_the_answer_path_runs_plan_query_check_and_answer
+PASSED tests/unit/test_agent_graph.py::test_a_refused_query_is_retried_once_with_the_error
+PASSED tests/unit/test_agent_graph.py::test_a_second_refusal_fails_without_an_answer_call
+PASSED tests/unit/test_agent_graph.py::test_two_refusals_for_data_outside_the_role_are_a_decline
+PASSED tests/unit/test_agent_graph.py::test_one_refusal_for_data_outside_the_role_is_not_a_decline
+PASSED tests/unit/test_agent_graph.py::test_a_blocked_result_ends_the_question_without_a_retry[blocked]
+PASSED tests/unit/test_agent_graph.py::test_a_blocked_result_ends_the_question_without_a_retry[locked_out]
+PASSED tests/unit/test_agent_graph.py::test_a_metric_request_compiles_through_get_metric_then_runs
+PASSED tests/unit/test_agent_graph.py::test_a_refused_metric_is_retried_with_the_refusal
+PASSED tests/unit/test_agent_graph.py::test_a_plan_without_a_query_is_retried
+PASSED tests/unit/test_agent_graph.py::test_an_empty_result_is_retried_then_answered_without_a_model_call
+PASSED tests/unit/test_agent_graph.py::test_a_question_makes_at_most_four_model_calls
+PASSED tests/unit/test_agent_graph.py::test_the_planner_never_receives_cell_values
+PASSED tests/unit/test_agent_graph.py::test_an_answer_holding_an_image_is_withheld_and_never_sent
+PASSED tests/unit/test_agent_graph.py::test_an_empty_answer_is_a_model_failure[]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_answer_is_a_model_failure[   ]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_answer_is_a_model_failure[\u200b\n]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_check_that_fails_for_another_reason_fails_the_request[invalid_arguments]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_check_that_fails_for_another_reason_fails_the_request[unknown_tool]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_check_that_fails_for_another_reason_fails_the_request[timeout]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_clarification_or_decline_shows_its_fixed_text[first0-Could you say more about what you need: which measure, period or group?]
+PASSED tests/unit/test_agent_graph.py::test_an_empty_clarification_or_decline_shows_its_fixed_text[first1-I can't answer that from this data.]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_with_an_ssn_pattern_is_withheld
+PASSED tests/unit/test_agent_graph.py::test_numbers_the_result_does_not_hold_are_recorded
+PASSED tests/unit/test_agent_graph.py::test_a_clarifying_question_holding_a_link_is_withheld
+PASSED tests/unit/test_agent_graph.py::test_an_empty_wallet_stops_the_question
+PASSED tests/unit/test_agent_graph.py::test_the_answer_is_checked_by_the_server_after_the_final_filter
+PASSED tests/unit/test_agent_graph.py::test_a_clarification_or_decline_the_server_blocks_is_withheld[first0]
+PASSED tests/unit/test_agent_graph.py::test_a_clarification_or_decline_the_server_blocks_is_withheld[first1]
+PASSED tests/unit/test_agent_graph.py::test_an_answer_holding_an_identifier_value_is_withheld
+PASSED tests/unit/test_agent_graph.py::test_a_locked_out_subject_gets_the_lock_message
+PASSED tests/unit/test_agent_graph.py::test_text_the_filter_already_withheld_is_not_sent_to_the_server
+PASSED tests/unit/test_agent_graph.py::test_fixed_texts_need_no_check
+PASSED tests/unit/test_agent_prompts.py::test_the_prefix_is_the_same_bytes_whatever_the_order_it_was_built_in
+PASSED tests/unit/test_agent_prompts.py::test_the_prefix_differs_between_roles_and_states_the_role
+PASSED tests/unit/test_agent_prompts.py::test_the_question_goes_in_the_input_after_the_task
+PASSED tests/unit/test_agent_prompts.py::test_a_question_cannot_close_its_own_tags
+PASSED tests/unit/test_agent_prompts.py::test_a_retry_carries_the_refusal_inside_an_envelope
+PASSED tests/unit/test_agent_prompts.py::test_tool_data_stays_inside_the_envelope
+PASSED tests/unit/test_agent_prompts.py::test_the_answer_sees_at_most_the_first_rows_and_short_cells
+PASSED tests/unit/test_agent_prompts.py::test_the_version_names_every_template
+PASSED tests/unit/test_agent_prompts.py::test_no_prefix_names_another_role[sales]
+PASSED tests/unit/test_agent_prompts.py::test_no_prefix_names_another_role[supervisor]
+PASSED tests/unit/test_agent_prompts.py::test_no_prefix_names_another_role[analyst]
+FAILED tests/unit/test_agent_budget.py::test_the_worst_case_is_never_below_the_real_cost[400-50]
+FAILED tests/unit/test_agent_budget.py::test_the_worst_case_is_never_below_the_real_cost[20000-800]
+FAILED tests/unit/test_agent_budget.py::test_the_ledger_holds_amounts_and_counts_only
+FAILED tests/unit/test_agent_budget.py::test_a_missing_ledger_stops_spending
+FAILED tests/unit/test_agent_budget.py::test_a_ledger_that_does_not_begin_with_its_opening_line_stops_spending[]
+FAILED tests/unit/test_agent_budget.py::test_a_ledger_that_does_not_begin_with_its_opening_line_stops_spending[\n\n]
+FAILED tests/unit/test_agent_budget.py::test_a_ledger_that_does_not_begin_with_its_opening_line_stops_spending[{"event": "reserve", "id": "x", "at": "2026-12-03T12:00:00+00:00", "run": "r", "usd": "0"}\n]
+FAILED tests/unit/test_agent_budget.py::test_what_was_spent_before_the_ledger_counts_toward_the_total_only
+FAILED tests/unit/test_agent_budget.py::test_a_ledger_is_never_started_over_an_existing_one
+FAILED tests/unit/test_agent_budget.py::test_an_opening_balance_must_be_a_real_amount[-0.01]
+FAILED tests/unit/test_agent_budget.py::test_an_opening_balance_must_be_a_real_amount[NaN]
+FAILED tests/unit/test_agent_budget.py::test_an_opening_balance_must_be_a_real_amount[Infinity]
+FAILED tests/unit/test_agent_budget.py::test_one_subject_cannot_spend_past_its_share_of_the_day
+FAILED tests/unit/test_agent_budget.py::test_the_tightest_cap_is_named - Asse...
+FAILED tests/unit/test_agent_llm.py::test_a_response_on_an_unpriced_tier_stops_with_its_worst_case_counted
+FAILED tests/unit/test_agent_llm.py::test_a_call_that_never_left_costs_nothing_and_is_retried[error1]
+FAILED tests/unit/test_agent_llm.py::test_a_call_that_never_left_costs_nothing_and_is_retried[error2]
+FAILED tests/unit/test_agent_llm.py::test_a_call_that_may_have_reached_openai_counts_its_worst_case_once[error0]
+FAILED tests/unit/test_agent_llm.py::test_a_call_that_may_have_reached_openai_counts_its_worst_case_once[error3]
+FAILED tests/unit/test_agent_llm.py::test_a_server_error_counts_its_worst_case_and_is_retried_once
+FAILED tests/unit/test_agent_llm.py::test_a_prompt_over_the_size_limit_is_refused_before_any_reservation
+FAILED tests/unit/test_agent_llm.py::test_each_call_counts_toward_its_user_s_share_of_the_day
+FAILED tests/unit/test_agent_llm.py::test_an_enveloped_request_replays_whatever_its_nonce
+FAILED tests/unit/test_agent_graph.py::test_a_repeated_question_replays_every_model_call
+FAILED tests/unit/test_agent_graph.py::test_every_model_call_names_the_user_it_is_for
+FAILED tests/unit/test_agent_prompts.py::test_a_wide_result_reaches_the_answer_as_a_bounded_data_block
+FAILED tests/unit/test_agent_prompts.py::test_the_answer_rules_name_the_question_as_data
+
+27 failed, 93 passed in 4.44s

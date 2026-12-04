@@ -48,6 +48,7 @@ from agent.prompts import (
     Attempt,
     Clarification,
     answer_input,
+    answer_view,
     classify_input,
     plan_input,
 )
@@ -119,6 +120,9 @@ class AgentContext:
     tools: Tools
     role: Role
     prefix: str  # the planner instructions for this role (agent/prompts.py)
+    # The verified user the question is for: each model call counts toward their share
+    # of the day (agent/llm/ledger.py).
+    subject: str | None = None
     models: ModelChoice = field(default_factory=ModelChoice)
     tracer: Tracer = field(default_factory=trace.NoOpTracer)
 
@@ -250,6 +254,7 @@ async def _call[T: BaseModel](
         input=text,
         max_output_tokens=cap,
         effort=effort,
+        subject=context.subject,
     )
     return await context.llm.structured(request, schema)
 
@@ -470,11 +475,17 @@ async def answer(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str,
     if not screened.blocked and not screened.text.strip():
         raise IncompleteResponseError("the model's answer was empty")
     shown = await _cleared(runtime.context.tools, screened)
+    # Faithfulness reads what the answer model read: the rows and columns it was shown,
+    # the question, the SQL and the metric's definition (review 3).
+    metric = state.get("metric")
     allowed = [question, result.executed_sql]
+    if metric is not None:
+        allowed += [metric.label, metric.definition]
     clarification = state.get("clarification")
     if clarification is not None:
         allowed.append(clarification.reply)
-    unsupported = () if shown.blocked else unsupported_numbers(shown.text, result, allowed=allowed)
+    seen = answer_view(result)
+    unsupported = () if shown.blocked else unsupported_numbers(shown.text, seen, allowed=allowed)
     return {
         "status": "blocked" if shown.blocked else "answered",
         "answer": shown.text,

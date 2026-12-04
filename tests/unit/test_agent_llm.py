@@ -27,8 +27,9 @@ from agent.llm.client import (
 )
 from agent.llm.fake import ScriptedLlm
 from agent.llm.ledger import BudgetExceededError, Caps, SpendLedger
-from agent.llm.openai_client import OpenAiClient
+from agent.llm.openai_client import MAX_INPUT_BYTES, OpenAiClient
 from agent.llm.pricing import Price, PriceTable, UnknownModelError, Usage, cost, load_prices
+from mcp_server.policy.output_filter import envelope
 
 pytestmark = pytest.mark.anyio
 
@@ -119,8 +120,34 @@ class Recorder:
         return self.replies.pop(0)
 
 
-def ledger(tmp_path: Path, total: str = "1.00") -> SpendLedger:
-    return SpendLedger(tmp_path / "spend.jsonl", Caps(total_usd=Decimal(total)), run_id="test")
+def ledger(tmp_path: Path, total: str = "1.00", subject_daily: str | None = None) -> SpendLedger:
+    caps = Caps(
+        total_usd=Decimal(total),
+        subject_daily_usd=Decimal(subject_daily) if subject_daily else None,
+    )
+    book = SpendLedger(tmp_path / "spend.jsonl", caps, run_id="test")
+    if not book.path.exists():
+        book.start(spent_before=Decimal(0))
+    return book
+
+
+def ledger_lines(book: SpendLedger) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in book.path.read_text(encoding="utf-8").splitlines()]
+
+
+class Failing:
+    """A mocked endpoint whose first `failures` requests raise `error`; the rest answer."""
+
+    def __init__(self, error: Exception, failures: int = 1) -> None:
+        self.error = error
+        self.failures = failures
+        self.attempts = 0
+
+    def __call__(self, http_request: httpx2.Request) -> httpx2.Response:
+        self.attempts += 1
+        if self.attempts <= self.failures:
+            raise self.error
+        return httpx2.Response(200, json=response_json())
 
 
 def client(
@@ -275,6 +302,84 @@ async def test_a_response_on_an_unpriced_tier_stops_with_its_worst_case_counted(
     with pytest.raises(LlmError):
         await client(tmp_path, recorder, book=book).structured(request(), Pick)
     assert book.totals().total > 0
+    # The reservation already covered it, so no call ever settles above what it held.
+    reserved, settled = (line for line in ledger_lines(book) if line["event"] != "open")
+    assert Decimal(settled["usd"]) <= Decimal(reserved["usd"])
+
+
+# Transport failures (review 3): a request that never left costs nothing and may be
+# retried; one that may have reached OpenAI may have been billed, so it settles at its
+# worst case and is not sent again.
+
+
+@pytest.mark.parametrize(
+    "error",
+    [httpx2.ConnectError("refused"), httpx2.ConnectTimeout("slow"), httpx2.PoolTimeout("busy")],
+)
+async def test_a_call_that_never_left_costs_nothing_and_is_retried(
+    tmp_path: Path, error: Exception
+) -> None:
+    book = ledger(tmp_path)
+    endpoint = Failing(error)
+    result = await client(tmp_path, endpoint, book=book).structured(request(), Pick)
+    assert endpoint.attempts == 2
+    assert book.totals().total == result.cost_usd
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx2.ReadError("reset"),
+        httpx2.ReadTimeout("slow"),
+        httpx2.WriteTimeout("slow"),
+        httpx2.RemoteProtocolError("cut off"),
+    ],
+)
+async def test_a_call_that_may_have_reached_openai_counts_its_worst_case_once(
+    tmp_path: Path, error: Exception
+) -> None:
+    book = ledger(tmp_path)
+    endpoint = Failing(error, failures=2)
+    with pytest.raises(ProviderUnavailableError):
+        await client(tmp_path, endpoint, book=book).structured(request(), Pick)
+    assert endpoint.attempts == 1
+    reserved, settled = (line for line in ledger_lines(book) if line["event"] != "open")
+    assert Decimal(settled["usd"]) == Decimal(reserved["usd"]) > 0
+
+
+async def test_a_server_error_counts_its_worst_case_and_is_retried_once(tmp_path: Path) -> None:
+    book = ledger(tmp_path)
+    recorder = Recorder(
+        error_json(500, "server_error", kind="server_error"),
+        httpx2.Response(200, json=response_json()),
+    )
+    result = await client(tmp_path, recorder, book=book).structured(request(), Pick)
+    assert len(recorder.bodies) == 2
+    failed, answered = book.calls()
+    assert failed.settled
+    assert failed.usd > 0
+    assert answered.usd == result.cost_usd
+
+
+async def test_a_prompt_over_the_size_limit_is_refused_before_any_reservation(
+    tmp_path: Path,
+) -> None:
+    book = ledger(tmp_path)
+    recorder = Recorder()
+    huge = request(input="x" * (MAX_INPUT_BYTES + 1))
+    with pytest.raises(LlmError):
+        await client(tmp_path, recorder, book=book).structured(huge, Pick)
+    assert recorder.bodies == []
+    assert book.calls() == []
+
+
+async def test_each_call_counts_toward_its_user_s_share_of_the_day(tmp_path: Path) -> None:
+    book = ledger(tmp_path, subject_daily="0.00001")
+    recorder = Recorder(httpx2.Response(200, json=response_json()))
+    with pytest.raises(BudgetExceededError) as refused:
+        await client(tmp_path, recorder, book=book).structured(request(subject="alice"), Pick)
+    assert refused.value.cap == "subject_daily"
+    assert recorder.bodies == []
 
 
 # The replay cache
@@ -320,6 +425,46 @@ async def test_a_change_of_output_schema_misses(tmp_path: Path) -> None:
     cache = ReplayCache(inner, tmp_path / "cache", mode="readwrite")
     await cache.structured(request(), Pick)
     result = await cache.structured(request(), Other)
+    assert not result.replayed
+
+
+async def test_the_user_asking_does_not_change_the_cache_key(tmp_path: Path) -> None:
+    inner = ScriptedLlm({"classify": [Pick(choice="a", note="1")]})
+    cache = ReplayCache(inner, tmp_path / "cache", mode="readwrite")
+    await cache.structured(request(subject="alice"), Pick)
+    assert (await cache.structured(request(subject="bob"), Pick)).replayed
+
+
+def enveloped(rows: list[list[Any]]) -> str:
+    data, _ = envelope({"columns": ["payer", "claims"], "rows": rows})
+    return f"<question>\nWhich payer had the most claims?\n</question>\n{data}"
+
+
+async def test_an_enveloped_request_replays_whatever_its_nonce(tmp_path: Path) -> None:
+    """Every answer call carries a fresh envelope nonce, so a key over the raw input
+    would never repeat (review 3): the key reads the envelope's own nonce as a
+    placeholder."""
+    inner = ScriptedLlm({"answer": [Pick(choice="a", note="1"), Pick(choice="b", note="2")]})
+    cache = ReplayCache(inner, tmp_path / "cache", mode="readwrite")
+    first, second = enveloped([["Acme", 10]]), enveloped([["Acme", 10]])
+    assert first != second
+    await cache.structured(request(purpose="answer", input=first), Pick)
+    replay = await cache.structured(request(purpose="answer", input=second), Pick)
+    assert replay.replayed
+    assert len(inner.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "other",
+    [[["Beta", 10]], [["Acme", 11]], [["0123456789abcdef", 10]]],
+)
+async def test_different_data_in_the_envelope_misses(
+    tmp_path: Path, other: list[list[Any]]
+) -> None:
+    inner = ScriptedLlm({"answer": [Pick(choice="a", note="1"), Pick(choice="b", note="2")]})
+    cache = ReplayCache(inner, tmp_path / "cache", mode="readwrite")
+    await cache.structured(request(purpose="answer", input=enveloped([["Acme", 10]])), Pick)
+    result = await cache.structured(request(purpose="answer", input=enveloped(other)), Pick)
     assert not result.replayed
 
 

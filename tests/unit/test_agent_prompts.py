@@ -9,13 +9,17 @@ import json
 import pytest
 
 from agent.prompts import (
+    ANSWER_COLUMNS,
+    ANSWER_DATA_BYTES,
     ANSWER_ROWS,
+    ANSWER_RULES,
     MAX_TEXT_CELL,
     PROMPT_VERSION,
     TEMPLATES,
     Attempt,
     Clarification,
     answer_input,
+    answer_view,
     classify_input,
     plan_input,
     planner_prefix,
@@ -89,6 +93,27 @@ def test_the_answer_sees_at_most_the_first_rows_and_short_cells() -> None:
     assert len(body["rows"]) == ANSWER_ROWS
     assert body["rows"][0][0] == "y" * MAX_TEXT_CELL + "..."
     assert f"Rows returned: {ANSWER_ROWS + 5}; the first {ANSWER_ROWS} are shown." in text
+
+
+def test_a_wide_result_reaches_the_answer_as_a_bounded_data_block() -> None:
+    """Nothing but the server's 2 MiB cap bounded the columns, so one answer call could
+    cost a hundred times the usual (review 3)."""
+    columns = [(f"column_{n}", "text") for n in range(300)]
+    rows: list[list[Cell]] = [["x" * MAX_TEXT_CELL] * 300 for _ in range(ANSWER_ROWS)]
+    text = answer_input("Show every column.", result(rows, columns), None)
+    data = text.split("\n")[-2]
+    body = json.loads(data)
+    assert len(data.encode()) <= ANSWER_DATA_BYTES
+    assert len(body["columns"]) == ANSWER_COLUMNS
+    assert all(len(row) == ANSWER_COLUMNS for row in body["rows"])
+    assert f"the first {ANSWER_COLUMNS} of 300 columns are shown" in text
+    shown = answer_view(result(rows, columns))
+    assert len(shown.rows) == len(body["rows"]) < ANSWER_ROWS
+    assert len(shown.columns) == ANSWER_COLUMNS
+
+
+def test_the_answer_rules_name_the_question_as_data() -> None:
+    assert "<question>" in ANSWER_RULES
 
 
 def test_the_version_names_every_template() -> None:

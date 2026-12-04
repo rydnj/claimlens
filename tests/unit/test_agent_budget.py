@@ -15,7 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from agent.llm.ledger import BudgetExceededError, Caps, LedgerCorruptError, SpendLedger
+from agent.llm.ledger import (
+    BudgetExceededError,
+    Caps,
+    LedgerCorruptError,
+    LedgerMissingError,
+    SpendLedger,
+)
 from agent.llm.pricing import (
     PRICES_PATH,
     Price,
@@ -42,6 +48,7 @@ LEDGER_KEYS = {
     "cached_tokens",
     "output_tokens",
     "reasoning_tokens",
+    "who",  # a digest of the subject, for its share of the day
 }
 
 
@@ -56,20 +63,34 @@ def ledger(
     total: str = "1.00",
     daily: str | None = None,
     run: str | None = None,
+    subject_daily: str | None = None,
     run_id: str = "run-a",
     now: dt.datetime = NOW,
+    started: bool = True,
 ) -> SpendLedger:
+    """A ledger at `path`, started with nothing spent before unless `started` is False
+    or the file is already there."""
     caps = Caps(
         total_usd=Decimal(total),
         daily_usd=Decimal(daily) if daily else None,
         run_usd=Decimal(run) if run else None,
+        subject_daily_usd=Decimal(subject_daily) if subject_daily else None,
     )
-    return SpendLedger(path, caps, run_id=run_id, now=lambda: now)
+    book = SpendLedger(path, caps, run_id=run_id, now=lambda: now)
+    if started and not path.exists():
+        book.start(spent_before=Decimal(0))
+    return book
 
 
-async def spend(book: SpendLedger, usd: str) -> None:
-    reservation = await book.reserve(worst_case=Decimal(usd), model="m", purpose="plan")
+async def spend(book: SpendLedger, usd: str, *, subject: str | None = None) -> None:
+    reservation = await book.reserve(
+        worst_case=Decimal(usd), model="m", purpose="plan", subject=subject
+    )
     await book.settle(reservation, cost=Decimal(usd), usage=None)
+
+
+def opening_line() -> str:
+    return json.dumps({"event": "open", "id": "open", "at": NOW.isoformat(), "usd": "0"}) + "\n"
 
 
 # Prices
@@ -137,10 +158,11 @@ def test_an_unknown_tier_is_refused() -> None:
 @pytest.mark.parametrize(("input_bytes", "max_output"), [(3, 1), (400, 50), (20_000, 800)])
 def test_the_worst_case_is_never_below_the_real_cost(input_bytes: int, max_output: int) -> None:
     bound = worst_case(PRICE, input_bytes=input_bytes, max_output_tokens=max_output)
-    # The most such a request can bill: a token for every two bytes, none of them
-    # cached, and every output token the cap allows.
+    # The most such a request can bill: OpenAI's tokenizers are byte-level, so a prompt
+    # holds at most one token per byte (review 3: a token per two bytes is an average,
+    # not a bound), none of them cached, and every output token the cap allows.
     heaviest = Usage(
-        input_tokens=input_bytes // 2 + 1,
+        input_tokens=input_bytes,
         cached_tokens=0,
         output_tokens=max_output,
         reasoning_tokens=0,
@@ -237,7 +259,9 @@ async def test_concurrent_calls_in_one_process_cannot_overspend(tmp_path: Path) 
 
 async def test_an_unreadable_ledger_stops_spending(tmp_path: Path) -> None:
     path = tmp_path / "spend.jsonl"
-    path.write_text('{"event": "reserve", "id": "x", "usd": "0.01"\n', encoding="utf-8")
+    path.write_text(
+        opening_line() + '{"event": "reserve", "id": "x", "usd": "0.01"\n', encoding="utf-8"
+    )
     with pytest.raises(LedgerCorruptError):
         await ledger(path).reserve(worst_case=Decimal("0.01"), model="m", purpose="plan")
 
@@ -245,7 +269,7 @@ async def test_an_unreadable_ledger_stops_spending(tmp_path: Path) -> None:
 async def test_a_negative_or_unparsable_amount_stops_spending(tmp_path: Path) -> None:
     path = tmp_path / "spend.jsonl"
     line = {"event": "reserve", "id": "x", "at": NOW.isoformat(), "run": "r", "usd": "-5"}
-    path.write_text(json.dumps(line) + "\n", encoding="utf-8")
+    path.write_text(opening_line() + json.dumps(line) + "\n", encoding="utf-8")
     with pytest.raises(LedgerCorruptError):
         await ledger(path).reserve(worst_case=Decimal("0.01"), model="m", purpose="plan")
 
@@ -253,10 +277,108 @@ async def test_a_negative_or_unparsable_amount_stops_spending(tmp_path: Path) ->
 async def test_the_ledger_holds_amounts_and_counts_only(tmp_path: Path) -> None:
     path = tmp_path / "spend.jsonl"
     book = ledger(path)
-    reservation = await book.reserve(worst_case=Decimal("0.02"), model="m", purpose="answer")
+    reservation = await book.reserve(
+        worst_case=Decimal("0.02"), model="m", purpose="answer", subject="analyst-7"
+    )
     usage = Usage(input_tokens=900, cached_tokens=512, output_tokens=40, reasoning_tokens=0)
     await book.settle(reservation, cost=Decimal("0.001"), usage=usage)
-    lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    assert [line["event"] for line in lines] == ["reserve", "settle"]
+    text = path.read_text(encoding="utf-8")
+    lines = [json.loads(line) for line in text.splitlines()]
+    assert [line["event"] for line in lines] == ["open", "reserve", "settle"]
     for line in lines:
         assert set(line) <= LEDGER_KEYS
+    assert "analyst-7" not in text  # a subject is kept as a digest only
+
+
+# A missing or emptied ledger would count as nothing spent and lift every cap (review 3),
+# so a ledger must exist and begin with its opening line.
+
+
+async def test_a_missing_ledger_stops_spending(tmp_path: Path) -> None:
+    book = ledger(tmp_path / "absent.jsonl", started=False)
+    with pytest.raises(LedgerMissingError):
+        await book.reserve(worst_case=Decimal("0.01"), model="m", purpose="plan")
+    with pytest.raises(LedgerMissingError):
+        book.remaining()
+    assert not (tmp_path / "absent.jsonl").exists()
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "",
+        "\n\n",
+        json.dumps({"event": "reserve", "id": "x", "at": NOW.isoformat(), "run": "r", "usd": "0"})
+        + "\n",
+    ],
+)
+async def test_a_ledger_that_does_not_begin_with_its_opening_line_stops_spending(
+    tmp_path: Path, content: str
+) -> None:
+    path = tmp_path / "spend.jsonl"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(LedgerCorruptError):
+        await ledger(path).reserve(worst_case=Decimal("0.01"), model="m", purpose="plan")
+
+
+def test_a_second_opening_line_stops_spending(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    path.write_text(opening_line() * 2, encoding="utf-8")
+    with pytest.raises(LedgerCorruptError):
+        ledger(path).totals()
+
+
+async def test_what_was_spent_before_the_ledger_counts_toward_the_total_only(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "spend.jsonl"
+    book = ledger(path, total="1.00", daily="0.50", started=False)
+    book.start(spent_before=Decimal("0.95"))
+    totals = book.totals()
+    assert (totals.total, totals.today, totals.run) == (Decimal("0.95"), 0, 0)
+    with pytest.raises(BudgetExceededError) as refused:
+        await book.reserve(worst_case=Decimal("0.06"), model="m", purpose="plan")
+    assert refused.value.cap == "total"
+
+
+def test_a_ledger_is_never_started_over_an_existing_one(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    ledger(path)
+    before = path.read_bytes()
+    with pytest.raises(FileExistsError):
+        ledger(path, started=False).start(spent_before=Decimal(0))
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("amount", ["-0.01", "NaN", "Infinity"])
+def test_an_opening_balance_must_be_a_real_amount(tmp_path: Path, amount: str) -> None:
+    with pytest.raises(ValueError, match="amount"):
+        ledger(tmp_path / "spend.jsonl", started=False).start(spent_before=Decimal(amount))
+
+
+# One user's share of the day (review 3): without it, one user could spend the whole
+# daily cap and stop the service for everyone until midnight.
+
+
+async def test_one_subject_cannot_spend_past_its_share_of_the_day(tmp_path: Path) -> None:
+    book = ledger(tmp_path / "spend.jsonl", total="5", daily="0.50", subject_daily="0.10")
+    await spend(book, "0.08", subject="alice")
+    with pytest.raises(BudgetExceededError) as refused:
+        await book.reserve(worst_case=Decimal("0.03"), model="m", purpose="plan", subject="alice")
+    assert refused.value.cap == "subject_daily"
+    await book.reserve(worst_case=Decimal("0.03"), model="m", purpose="plan", subject="bob")
+    assert book.remaining(subject="alice") == Decimal("0.02")
+
+
+async def test_a_subject_s_share_resets_each_day(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    yesterday = ledger(path, total="5", subject_daily="0.10", now=NOW - dt.timedelta(days=1))
+    await spend(yesterday, "0.09", subject="alice")
+    today = ledger(path, total="5", subject_daily="0.10")
+    await today.reserve(worst_case=Decimal("0.09"), model="m", purpose="plan", subject="alice")
+
+
+def test_the_tightest_cap_is_named(tmp_path: Path) -> None:
+    book = ledger(tmp_path / "spend.jsonl", total="5", daily="0.50", subject_daily="0.10")
+    assert book.tightest(subject="alice") == ("subject_daily", Decimal("0.10"))
+    assert book.tightest() == ("daily", Decimal("0.50"))

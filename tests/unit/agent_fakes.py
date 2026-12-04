@@ -272,10 +272,13 @@ def agent_services(
     given, and spans kept in memory."""
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter or InMemorySpanExporter()))
+    ledger = SpendLedger(ledger_path, Caps(total_usd=Decimal(total)), run_id="test")
+    if not ledger_path.exists():
+        ledger.start(spent_before=Decimal(0))
     return AgentServices(
         verifier=verifier,
         llm=llm or decline_script(),
-        ledger=SpendLedger(ledger_path, Caps(total_usd=Decimal(total)), run_id="test"),
+        ledger=ledger,
         tools=tools or FakeToolsFactory(),
         quotas=SubjectQuotas(per_minute=per_minute, per_day=500),
         tracer=provider.get_tracer("test"),

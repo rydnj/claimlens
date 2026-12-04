@@ -24,11 +24,13 @@ import yaml
 PRICES_PATH = Path(__file__).resolve().parent.parent / "pricing.yaml"
 STANDARD = "standard"
 PER_MILLION = Decimal(1_000_000)
-# An upper bound on the tokens in a prompt of known size. OpenAI's tokenizers average
-# about four bytes of English, JSON or SQL per token, so a token for every two bytes
-# overstates any prompt this agent sends; the fixed part covers message framing.
-BYTES_PER_TOKEN_BOUND = 2
-FRAMING_TOKENS = 16
+# An upper bound on the tokens in a prompt of known size. OpenAI's tokenizers are
+# byte-level BPE, so no token is shorter than one byte: a prompt holds at most one token
+# per byte, whatever its text. (They average about four bytes of English, JSON or SQL
+# per token, so the bound overstates a typical prompt fourfold; a token per two bytes,
+# used before review 3, was an average and not a bound.) The fixed part covers the
+# message framing around the instructions, the input and the schema.
+FRAMING_TOKENS = 64
 EFFORTS_KEY = "reasoning_efforts"
 _REQUIRED = ("input", "cached_input", "output")
 _OPTIONAL = ("cache_write_30m", "cache_write_12h")
@@ -113,9 +115,9 @@ def cost(price: Price, usage: Usage) -> Decimal:
 
 
 def worst_case(price: Price, *, input_bytes: int, max_output_tokens: int) -> Decimal:
-    """The most a call can cost: its prompt counted at a token per two bytes, each at
-    the dearest input rate, and every output token its cap allows."""
-    tokens = input_bytes // BYTES_PER_TOKEN_BOUND + FRAMING_TOKENS
+    """The most a call can cost: its prompt counted at a token per byte, each at the
+    dearest input rate, and every output token its cap allows."""
+    tokens = input_bytes + FRAMING_TOKENS
     return (tokens * price.dearest_input + max_output_tokens * price.output) / PER_MILLION
 
 

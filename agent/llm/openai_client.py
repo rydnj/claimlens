@@ -2,16 +2,25 @@
 
 Each call:
 
-1. prices the model on its tier from the pinned table, refusing an unpriced one;
-2. reserves the call's worst case in the ledger, refusing it past a cap;
+1. refuses a prompt over MAX_INPUT_BYTES, then prices the model on its tier from the
+   pinned table, refusing an unpriced one;
+2. reserves the call's worst case in the ledger, refusing it past a cap or past the
+   user's share of the day. The worst case allows for a response billed on a tier the
+   table does not price, so no call settles above its reservation;
 3. sends it with `store: false`, a bounded output, an explicit reasoning effort and the
    standard ("default") or Flex service tier;
 4. settles the reservation at the real cost from the response's usage, read before the
    answer is parsed, so an answer that cannot be parsed is still paid for.
 
-Retries: one, after a rate limit or a server or connection error. Never after a spent
-balance, which retrying cannot fix, and never after a timeout, which may have run and
-been billed; a timeout settles at the worst case.
+Retries and failures (review 3):
+
+- a rate limit settles at nothing and is retried once; a spent balance is not retried;
+- a request that never left (no connection, or none free in the pool) settles at
+  nothing and is retried once;
+- a request that may have reached OpenAI (a timeout or a connection lost after it was
+  sent) may have been billed: it settles at its worst case and is not sent again;
+- a server error (5xx) says nothing of billing either: it settles at its worst case and
+  is retried once.
 
 The SDK's own retries are off, so every attempt passes through the ledger. Errors carry
 fixed messages, never the provider's text, which can quote part of the key.
@@ -23,13 +32,13 @@ import asyncio
 import json
 import time
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import httpx2
 import openai
 from openai import AsyncOpenAI
-from openai.types.shared_params import Reasoning
 from pydantic import BaseModel, SecretStr
 
 from agent.llm.client import (
@@ -39,6 +48,7 @@ from agent.llm.client import (
     LlmError,
     LlmRequest,
     LlmResult,
+    PromptTooLargeError,
     ProviderQuotaError,
     ProviderUnavailableError,
 )
@@ -55,6 +65,27 @@ REQUEST_TIER: dict[str, Literal["default", "flex"]] = {"standard": "default", "f
 BILLED_TIER = {"default": STANDARD, "flex": "flex"}
 # A tier the table does not price is billed at up to twice the standard rate.
 UNPRICED_TIER_FACTOR = 2
+# The largest prompt sent: instructions, input and schema together. The biggest this
+# agent builds is the planner's prefix plus a retry, about 30 KB; the cap bounds what
+# any one call can reserve (review 3).
+MAX_INPUT_BYTES = 65_536
+# Transport errors raised before a request left this process: it cannot have been billed.
+_NEVER_SENT = (httpx2.ConnectError, httpx2.ConnectTimeout, httpx2.PoolTimeout)
+
+
+@dataclass(frozen=True)
+class _Call:
+    """One request's fixed parts, the same for each attempt: what to send and its worst
+    cases, at the priced tier (`bound`) and allowing for an unpriced one (`reserved`)."""
+
+    request: LlmRequest
+    schema: type[BaseModel]
+    effort: Effort | None
+    bound: Decimal
+
+    @property
+    def reserved(self) -> Decimal:
+        return self.bound * UNPRICED_TIER_FACTOR
 
 
 class OpenAiClient:
@@ -87,72 +118,93 @@ class OpenAiClient:
         self._clock = clock
 
     async def structured[T: BaseModel](self, request: LlmRequest, schema: type[T]) -> LlmResult[T]:
+        size = _input_bytes(request, schema)
+        if size > MAX_INPUT_BYTES:
+            raise PromptTooLargeError(
+                f"the {request.purpose} prompt is {size:,} bytes, over {MAX_INPUT_BYTES:,}"
+            )
         price = self._prices.price(request.model, self._tier)
-        effort = self._effort(request.model, request.effort)
-        bound = worst_case(
-            price,
-            input_bytes=_input_bytes(request, schema),
-            max_output_tokens=request.max_output_tokens,
-        )
-        reasoning: Reasoning | openai.Omit = {"effort": effort} if effort else openai.omit
+        bound = worst_case(price, input_bytes=size, max_output_tokens=request.max_output_tokens)
+        call = _Call(request, schema, self._effort(request.model, request.effort), bound)
         for attempt in range(1, MAX_ATTEMPTS + 1):
             reservation = await self._ledger.reserve(
-                worst_case=bound, model=request.model, purpose=request.purpose
+                worst_case=call.reserved,
+                model=request.model,
+                purpose=request.purpose,
+                subject=request.subject,
             )
             started = self._clock()
-            try:
-                raw = await self._client.responses.with_raw_response.parse(
-                    model=request.model,
-                    instructions=request.instructions,
-                    input=request.input,
-                    text_format=schema,
-                    max_output_tokens=request.max_output_tokens,
-                    store=False,
-                    service_tier=REQUEST_TIER[self._tier],
-                    reasoning=reasoning,
-                )
-            except openai.RateLimitError as error:
-                await self._ledger.settle(reservation, cost=Decimal(0), usage=None)
-                if _is_quota(error):
-                    raise ProviderQuotaError("the OpenAI balance is spent") from None
-                if attempt == MAX_ATTEMPTS:
-                    raise ProviderUnavailableError("OpenAI kept rate limiting the call") from None
-                await self._sleep(_retry_after(error))
-                continue
-            except (openai.InternalServerError, openai.APIConnectionError) as error:
-                # A timed-out request may have run and been billed.
-                timed_out = isinstance(error, openai.APITimeoutError)
-                await self._ledger.settle(
-                    reservation, cost=bound if timed_out else Decimal(0), usage=None
-                )
-                if timed_out or attempt == MAX_ATTEMPTS:
-                    raise ProviderUnavailableError("OpenAI did not answer the call") from None
-                await self._sleep(DEFAULT_RETRY_WAIT_S)
-                continue
-            except openai.APIStatusError as error:
-                await self._ledger.settle(reservation, cost=Decimal(0), usage=None)
-                raise LlmError(f"OpenAI refused the call (HTTP {error.status_code})") from None
-            latency = self._clock() - started
-            body = raw.http_response.json()
-            usage = _usage(body.get("usage"))
-            await self._settle(reservation, request.model, body, usage, bound)
-            if body.get("status") != "completed" or usage is None:
-                raise IncompleteResponseError("the model's answer stopped before it was complete")
-            try:
-                parsed = raw.parse().output_parsed
-            except Exception:  # any parse failure is the same failure here
-                parsed = None
-            if not isinstance(parsed, schema):
-                raise IncompleteResponseError("the model's answer did not fit its schema")
-            return LlmResult(
-                output=parsed,
-                model=request.model,
-                usage=usage,
-                cost_usd=cost(self._billed_price(request.model, body), usage),
-                latency_s=latency,
-                replayed=False,
-            )
+            raw = await self._send(call, reservation, last=attempt == MAX_ATTEMPTS)
+            if raw is not None:
+                return await self._finish(call, reservation, raw, self._clock() - started)
         raise AssertionError("unreachable: every attempt returns, raises or retries")
+
+    async def _send(self, call: _Call, reservation: Reservation, *, last: bool) -> Any:
+        """One attempt: the raw response, or None after settling a failure worth one
+        retry. Raises once there is nothing left to try."""
+        request = call.request
+        try:
+            return await self._client.responses.with_raw_response.parse(
+                model=request.model,
+                instructions=request.instructions,
+                input=request.input,
+                text_format=call.schema,
+                max_output_tokens=request.max_output_tokens,
+                store=False,
+                service_tier=REQUEST_TIER[self._tier],
+                reasoning={"effort": call.effort} if call.effort else openai.omit,
+            )
+        except openai.RateLimitError as error:
+            await self._ledger.settle(reservation, cost=Decimal(0), usage=None)
+            if _is_quota(error):
+                raise ProviderQuotaError("the OpenAI balance is spent") from None
+            if last:
+                raise ProviderUnavailableError("OpenAI kept rate limiting the call") from None
+            await self._sleep(_retry_after(error))
+        except openai.APIConnectionError as error:
+            if not isinstance(error.__cause__, _NEVER_SENT):
+                # Sent, then cut off or timed out: it may have run and been billed.
+                await self._ledger.settle(reservation, cost=call.reserved, usage=None)
+                raise ProviderUnavailableError("OpenAI did not answer the call") from None
+            await self._ledger.settle(reservation, cost=Decimal(0), usage=None)
+            if last:
+                raise ProviderUnavailableError("OpenAI could not be reached") from None
+            await self._sleep(DEFAULT_RETRY_WAIT_S)
+        except openai.InternalServerError:
+            await self._ledger.settle(reservation, cost=call.reserved, usage=None)
+            if last:
+                raise ProviderUnavailableError("OpenAI failed the call") from None
+            await self._sleep(DEFAULT_RETRY_WAIT_S)
+        except openai.APIStatusError as error:
+            await self._ledger.settle(reservation, cost=Decimal(0), usage=None)
+            raise LlmError(f"OpenAI refused the call (HTTP {error.status_code})") from None
+        return None
+
+    async def _finish[T: BaseModel](
+        self, call: _Call, reservation: Reservation, raw: Any, latency: float
+    ) -> LlmResult[T]:
+        """Settle at the cost the response reports, read before the answer is parsed,
+        so an answer that cannot be parsed is still paid for; then parse it."""
+        model = call.request.model
+        body = raw.http_response.json()
+        usage = _usage(body.get("usage"))
+        await self._settle(reservation, model, body, usage, call)
+        if body.get("status") != "completed" or usage is None:
+            raise IncompleteResponseError("the model's answer stopped before it was complete")
+        try:
+            parsed = raw.parse().output_parsed
+        except Exception:  # any parse failure is the same failure here
+            parsed = None
+        if not isinstance(parsed, call.schema):
+            raise IncompleteResponseError("the model's answer did not fit its schema")
+        return LlmResult(
+            output=cast(T, parsed),
+            model=model,
+            usage=usage,
+            cost_usd=cost(self._billed_price(model, body), usage),
+            latency_s=latency,
+            replayed=False,
+        )
 
     def _effort(self, model: str, wanted: Effort | None) -> Effort | None:
         """The effort to send: the wanted one if the model accepts it, else the next one
@@ -177,15 +229,17 @@ class OpenAiClient:
         model: str,
         body: Mapping[str, Any],
         usage: Usage | None,
-        bound: Decimal,
+        call: _Call,
     ) -> None:
-        """Settle at the real cost, or conservatively when the response does not say."""
+        """Settle at the real cost, or conservatively when the response does not say: at
+        the priced tier's worst case without usage, and at the whole reservation on a
+        tier with no price."""
         try:
             price = self._billed_price(model, body)
         except LlmError:
-            await self._ledger.settle(reservation, cost=bound * UNPRICED_TIER_FACTOR, usage=usage)
+            await self._ledger.settle(reservation, cost=call.reserved, usage=usage)
             raise
-        spent = bound if usage is None else cost(price, usage)
+        spent = call.bound if usage is None else cost(price, usage)
         await self._ledger.settle(reservation, cost=spent, usage=usage)
 
 

@@ -7,6 +7,8 @@ and FakeTools answers each query in turn, both recording what they were sent.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 import agent.graph as graph_module
@@ -22,7 +24,8 @@ from agent.graph import (
     build_graph,
     run_agent,
 )
-from agent.llm.client import IncompleteResponseError, ProviderQuotaError
+from agent.llm.cache import ReplayCache
+from agent.llm.client import IncompleteResponseError, LlmClient, ProviderQuotaError
 from agent.llm.fake import ScriptedLlm
 from agent.prompts import ANSWER_RULES, Clarification
 from agent.safety import BLOCKED_TEXT
@@ -66,13 +69,16 @@ def said(text: str) -> Answer:
 
 
 async def ask(
-    llm: ScriptedLlm,
+    llm: LlmClient,
     tools: FakeTools,
     *,
     question: str = "Which payers had the most claims?",
     clarification: Clarification | None = None,
+    subject: str = "supervisor-1",
 ) -> AgentState:
-    context = AgentContext(llm=llm, tools=tools, role=Role.SUPERVISOR, prefix=PREFIX)
+    context = AgentContext(
+        llm=llm, tools=tools, role=Role.SUPERVISOR, prefix=PREFIX, subject=subject
+    )
     return await run_agent(
         build_graph(), question=question, clarification=clarification, context=context
     )
@@ -492,3 +498,26 @@ async def test_fixed_texts_need_no_check() -> None:
     state = await ask(llm, tools)
     assert state["answer"] == FAILED_TEXT
     assert tools.checked() == []
+
+
+# Spend (review 3)
+
+
+async def test_a_repeated_question_replays_every_model_call(tmp_path: Path) -> None:
+    """The answer's envelope gets a fresh nonce each time, and the whole question must
+    still replay from the cache, at no cost."""
+    inner = ScriptedLlm(
+        {"classify": [route()], "plan": [sql_plan()], "answer": [said("Acme had 10 claims.")]}
+    )
+    cache = ReplayCache(inner, tmp_path / "cache", mode="readwrite")
+    first = await ask(cache, FakeTools(result(ROWS)))
+    second = await ask(cache, FakeTools(result(ROWS)))
+    assert second["answer"] == first["answer"] == "Acme had 10 claims."
+    assert len(inner.requests) == 3
+    assert [call.replayed for call in second["calls"]] == [True, True, True]
+
+
+async def test_every_model_call_names_the_user_it_is_for() -> None:
+    llm = ScriptedLlm({"classify": [route()], "plan": [sql_plan()], "answer": [said("Acme.")]})
+    await ask(llm, FakeTools(result(ROWS)), subject="analyst-7")
+    assert [request.subject for request in llm.requests] == ["analyst-7"] * 3

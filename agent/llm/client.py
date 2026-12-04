@@ -32,6 +32,9 @@ class LlmRequest:
     input: str
     max_output_tokens: int
     effort: Effort | None = None
+    # The user the call is for, whose share of the day it counts toward. It never
+    # reaches the model and does not change the answer, so the cache ignores it.
+    subject: str | None = None
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,10 @@ class ProviderQuotaError(LlmError):
 
 class ProviderUnavailableError(LlmError):
     """OpenAI kept rate limiting, failed or timed out."""
+
+
+class PromptTooLargeError(LlmError):
+    """A prompt over the size limit was refused before it was priced or sent."""
 
 
 class IncompleteResponseError(LlmError):

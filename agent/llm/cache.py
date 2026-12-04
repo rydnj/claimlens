@@ -1,7 +1,8 @@
 """A replay cache for model calls (docs/plans/phase-3.md, section 1).
 
 A request is keyed by everything that can change its answer: the model, the
-instructions, the input, the output cap, the reasoning effort and the answer's schema.
+instructions, the input (with any envelope's random nonce read as a placeholder), the
+output cap, the reasoning effort and the answer's schema.
 A request seen before replays its recorded answer, at no cost; a new one goes to the
 model and is recorded. In `replay` mode a new request fails instead (CacheMissError),
 which is how a test run or CI proves it spends nothing.
@@ -16,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 from dataclasses import asdict
 from decimal import Decimal
@@ -26,23 +28,39 @@ from pydantic import BaseModel
 
 from agent.llm.client import LlmClient, LlmError, LlmRequest, LlmResult
 from agent.llm.pricing import Usage
+from mcp_server.policy.output_filter import BEGIN, NONCE_BYTES
 from scripts.private_files import restrict_to_owner
 
 type CacheMode = Literal["readwrite", "replay"]
 ENTRY_FORMAT = 1
+NONCE_PLACEHOLDER = "<nonce>"
+_OPENING_NONCE = re.compile(rf"^{re.escape(BEGIN)} ([0-9a-f]{{{2 * NONCE_BYTES}}})$", re.MULTILINE)
 
 
 class CacheMissError(LlmError):
     """Replay-only mode met a request with no recorded answer."""
 
 
+def without_nonces(text: str) -> str:
+    """`text` with each untrusted-data envelope's nonce replaced by a placeholder.
+
+    Every envelope gets a fresh random nonce, so the same data enveloped twice never
+    reads the same, and a key over the raw text would never repeat (review 3). Only a
+    nonce that opens an envelope in `text` is replaced, so the data inside, which the
+    nonce exists to fence, still keys the answer."""
+    for nonce in set(_OPENING_NONCE.findall(text)):
+        text = text.replace(nonce, NONCE_PLACEHOLDER)
+    return text
+
+
 def request_key(request: LlmRequest, schema: type[BaseModel]) -> str:
-    """The digest of everything that can change the answer to `request`."""
+    """The digest of everything that can change the answer to `request`: not the user
+    it is for, and not an envelope's nonce."""
     material = {
         "format": ENTRY_FORMAT,
         "model": request.model,
         "instructions": request.instructions,
-        "input": request.input,
+        "input": without_nonces(request.input),
         "max_output_tokens": request.max_output_tokens,
         "effort": request.effort,
         "schema": schema.model_json_schema(),

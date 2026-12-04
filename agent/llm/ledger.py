@@ -2,23 +2,29 @@
 
 Before a model call, the client reserves the call's worst case; the reservation is
 refused if it would take the money spent or reserved past the total cap, the day's cap
-(UTC) or this run's cap. After the call it settles at the real cost. A reservation that
-never settles, because its process died, stays counted at its worst case.
+(UTC), this run's cap or the asking user's share of the day. After the call it settles
+at the real cost. A reservation that never settles, because its process died, stays
+counted at its worst case.
 
-The ledger is a JSON lines file of amounts and token counts, never prompt text. It is
-read whole before every reservation, so reservations other processes have written
-count too. Two processes reserving at the same instant can each miss the other's line;
-reserving the worst case bounds that overrun to one call each, and the total cap sits a
-dollar below the wallet (section 1).
+The ledger is a JSON lines file of amounts and token counts, never prompt text; a user
+is named by a digest of their subject, enough to sum their share and no more. It is read
+whole before every reservation, so reservations other processes have written count too.
+Two processes reserving at the same instant can each miss the other's line; reserving
+the worst case bounds that overrun to one call each, and the total cap sits a dollar
+below the wallet (section 1).
 
-A line that cannot be read stops all spending (LedgerCorruptError) rather than count as
-nothing.
+The ledger fails closed. Its first line is its opening line, which records what the
+wallet had spent before the ledger began (`start`). A missing ledger
+(LedgerMissingError), one that does not begin with its opening line, and a line that
+cannot be read (LedgerCorruptError) all stop spending, rather than count as nothing
+spent and lift every cap (review 3).
 """
 
 from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import hashlib
 import json
 import os
 import uuid
@@ -30,8 +36,11 @@ from typing import Any
 
 from agent.llm.pricing import Usage
 
+OPEN = "open"
 RESERVE = "reserve"
 SETTLE = "settle"
+OPENING_ID = "open"
+START_COMMAND = "python -m scripts.llm_spend --init --spent-before USD"
 
 
 class BudgetExceededError(Exception):
@@ -49,25 +58,35 @@ class BudgetExceededError(Exception):
 
 
 class LedgerCorruptError(Exception):
-    """A ledger line could not be read, so no spending is allowed until it is fixed."""
+    """The ledger cannot be trusted: a line cannot be read, or it does not begin with its
+    opening line. No spending is allowed until it is fixed."""
+
+
+class LedgerMissingError(LedgerCorruptError):
+    """The ledger file is not there. Counting that as nothing spent would lift every cap,
+    so no spending is allowed until its owner starts one (START_COMMAND)."""
 
 
 @dataclass(frozen=True)
 class Caps:
-    """Spending limits in US dollars; None means no limit of that kind."""
+    """Spending limits in US dollars; None means no limit of that kind. A subject's
+    daily share applies to calls made for a user."""
 
     total_usd: Decimal
     daily_usd: Decimal | None = None
     run_usd: Decimal | None = None
+    subject_daily_usd: Decimal | None = None
 
 
 @dataclass(frozen=True)
 class Totals:
-    """Money spent or reserved: in all, today (UTC) and in this run."""
+    """Money spent or reserved: in all (what was spent before the ledger included),
+    today (UTC), in this run, and today for one subject."""
 
     total: Decimal
     today: Decimal
     run: Decimal
+    subject_today: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -107,12 +126,25 @@ class _Entry:
     run: str
     model: str = ""
     purpose: str = ""
+    who: str = ""
     settled: bool = False
     tokens: dict[str, int] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class _Book:
+    opening: Decimal
+    entries: dict[str, _Entry]
+
+
 def _utcnow() -> dt.datetime:
     return dt.datetime.now(dt.UTC)
+
+
+def subject_digest(subject: str) -> str:
+    """How the ledger names a user: enough to sum their share of the day, without
+    copying their subject into another file."""
+    return hashlib.sha256(subject.encode("utf-8", "surrogatepass")).hexdigest()[:16]
 
 
 class SpendLedger:
@@ -132,24 +164,46 @@ class SpendLedger:
         self._now = now
         self._lock = asyncio.Lock()
 
-    async def reserve(self, *, worst_case: Decimal, model: str, purpose: str) -> Reservation:
-        """Hold `worst_case` for one call, or raise BudgetExceededError."""
+    def start(self, *, spent_before: Decimal) -> None:
+        """Begin the ledger with its opening line: what the wallet had spent before it,
+        which counts toward the total cap but toward no day's or run's. Never over an
+        existing ledger (FileExistsError), whose history would be lost."""
+        if not spent_before.is_finite() or spent_before < 0:
+            raise ValueError("what was spent before must be a non-negative amount")
+        line = {
+            "event": OPEN,
+            "id": OPENING_ID,
+            "at": self._now().isoformat(),
+            "usd": str(spent_before),
+        }
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("x", encoding="utf-8", newline="\n") as handle:
+            handle.write(json.dumps(line, separators=(",", ":")) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+
+    async def reserve(
+        self, *, worst_case: Decimal, model: str, purpose: str, subject: str | None = None
+    ) -> Reservation:
+        """Hold `worst_case` for one call made for `subject`, or raise
+        BudgetExceededError."""
         if not worst_case.is_finite() or worst_case < 0:
             raise ValueError("a reservation must be a non-negative amount")
         async with self._lock:
-            self._check(self.totals(), worst_case)
+            self._check(self.totals(subject), worst_case, subject)
             reservation = Reservation(uuid.uuid4().hex, worst_case, model, purpose)
-            self._append(
-                {
-                    "event": RESERVE,
-                    "id": reservation.id,
-                    "at": self._now().isoformat(),
-                    "run": self.run_id,
-                    "model": model,
-                    "purpose": purpose,
-                    "usd": str(worst_case),
-                }
-            )
+            line = {
+                "event": RESERVE,
+                "id": reservation.id,
+                "at": self._now().isoformat(),
+                "run": self.run_id,
+                "model": model,
+                "purpose": purpose,
+                "usd": str(worst_case),
+            }
+            if subject is not None:
+                line["who"] = subject_digest(subject)
+            self._append(line)
             return reservation
 
     async def settle(self, reservation: Reservation, *, cost: Decimal, usage: Usage | None) -> None:
@@ -173,17 +227,25 @@ class SpendLedger:
         async with self._lock:
             self._append(line)
 
-    def totals(self) -> Totals:
-        """Spent or reserved: in all, today and in this run."""
-        entries = self._read()
+    def totals(self, subject: str | None = None) -> Totals:
+        """Spent or reserved: in all, today, in this run and, for `subject`, today."""
+        book = self._read()
+        entries = book.entries.values()
         today = self._now().date()
+        who = None if subject is None else subject_digest(subject)
         return Totals(
-            total=sum((entry.usd for entry in entries.values()), Decimal(0)),
-            today=sum((entry.usd for entry in entries.values() if entry.day == today), Decimal(0)),
-            run=sum(
-                (entry.usd for entry in entries.values() if entry.run == self.run_id), Decimal(0)
+            total=book.opening + sum((entry.usd for entry in entries), Decimal(0)),
+            today=sum((entry.usd for entry in entries if entry.day == today), Decimal(0)),
+            run=sum((entry.usd for entry in entries if entry.run == self.run_id), Decimal(0)),
+            subject_today=sum(
+                (entry.usd for entry in entries if entry.day == today and entry.who == who),
+                Decimal(0),
             ),
         )
+
+    def spent_before(self) -> Decimal:
+        """What the opening line says the wallet had spent before the ledger began."""
+        return self._read().opening
 
     def calls(self) -> list[CallSpend]:
         """Every call in the ledger, in the order it was reserved."""
@@ -198,47 +260,69 @@ class SpendLedger:
                 settled=entry.settled,
                 **entry.tokens,
             )
-            for key, entry in self._read().items()
+            for key, entry in self._read().entries.items()
         ]
 
-    def remaining(self) -> Decimal:
-        """The most the next call may cost under every cap."""
-        totals = self.totals()
-        left = [limit - spent for _, limit, spent in self._limits(totals)]
-        return max(min(left), Decimal(0))
+    def remaining(self, subject: str | None = None) -> Decimal:
+        """The most the next call made for `subject` may cost under every cap."""
+        return self.tightest(subject)[1]
 
-    def _limits(self, totals: Totals) -> list[tuple[str, Decimal, Decimal]]:
+    def tightest(self, subject: str | None = None) -> tuple[str, Decimal]:
+        """The cap with the least room left for a call made for `subject`, and that
+        room."""
+        rooms = [
+            (cap, max(limit - spent, Decimal(0)))
+            for cap, limit, spent in self._limits(self.totals(subject), subject)
+        ]
+        return min(rooms, key=lambda room: room[1])
+
+    def _limits(self, totals: Totals, subject: str | None) -> list[tuple[str, Decimal, Decimal]]:
         limits = [("total", self.caps.total_usd, totals.total)]
         if self.caps.daily_usd is not None:
             limits.append(("daily", self.caps.daily_usd, totals.today))
         if self.caps.run_usd is not None:
             limits.append(("run", self.caps.run_usd, totals.run))
+        if self.caps.subject_daily_usd is not None and subject is not None:
+            limits.append(("subject_daily", self.caps.subject_daily_usd, totals.subject_today))
         return limits
 
-    def _check(self, totals: Totals, needed: Decimal) -> None:
-        for cap, limit, spent in self._limits(totals):
+    def _check(self, totals: Totals, needed: Decimal, subject: str | None) -> None:
+        for cap, limit, spent in self._limits(totals, subject):
             if spent + needed > limit:
                 raise BudgetExceededError(cap, limit, spent, needed)
 
     def _append(self, line: Mapping[str, Any]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.path.exists():
+            raise LedgerMissingError(f"{self.path.name} does not exist; run `{START_COMMAND}`")
         with self.path.open("a", encoding="utf-8", newline="\n") as handle:
             handle.write(json.dumps(line, separators=(",", ":")) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
 
-    def _read(self) -> dict[str, _Entry]:
-        """Every reservation by id, at its settled cost if it has one."""
-        if not self.path.exists():
-            return {}
+    def _read(self) -> _Book:
+        """The opening balance, and every reservation by id at its settled cost if it
+        has one."""
+        try:
+            text = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise LedgerMissingError(
+                f"{self.path.name} does not exist; run `{START_COMMAND}`"
+            ) from None
+        opening: Decimal | None = None
         entries: dict[str, _Entry] = {}
-        for number, raw in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
+        for number, raw in enumerate(text.splitlines(), 1):
             if not raw.strip():
                 continue
             try:
                 line = json.loads(raw)
                 event, key, usd = line["event"], line["id"], _amount(line["usd"])
-                if event == RESERVE and key not in entries:
+                if opening is None:
+                    if event != OPEN:
+                        raise LedgerCorruptError(
+                            f"{self.path.name} does not begin with its opening line"
+                        )
+                    opening = usd
+                elif event == RESERVE and key not in entries:
                     at = dt.datetime.fromisoformat(line["at"]).astimezone(dt.UTC)
                     entries[key] = _Entry(
                         usd,
@@ -246,6 +330,7 @@ class SpendLedger:
                         str(line["run"]),
                         model=str(line.get("model", "")),
                         purpose=str(line.get("purpose", "")),
+                        who=str(line.get("who", "")),
                     )
                 elif event == SETTLE and key in entries:
                     entry = entries[key]
@@ -257,7 +342,9 @@ class SpendLedger:
                 raise LedgerCorruptError(
                     f"{self.path.name} line {number} cannot be read"
                 ) from error
-        return entries
+        if opening is None:
+            raise LedgerCorruptError(f"{self.path.name} does not begin with its opening line")
+        return _Book(opening, entries)
 
 
 def _amount(value: object) -> Decimal:
