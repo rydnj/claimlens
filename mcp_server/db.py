@@ -119,10 +119,28 @@ class LoginFailedError(RuntimeError):
         self.role = role
 
 
+# What a failed query's message may say (review 3). PostgreSQL's own words are kept for
+# the classes whose messages describe the query: feature not supported (0A), more than
+# one row from a scalar subquery (21), and syntax or access rule violations (42). A data
+# exception (22) can quote the value that failed, so it gets a fixed message.
+QUERY_ERROR_CLASSES = frozenset({"0A", "21", "42"})
+DATA_EXCEPTION_CLASS = "22"
+DATA_EXCEPTION_MESSAGES = {
+    "22012": "division by zero; guard the divisor, for example with NULLIF(divisor, 0)",
+    "22P02": "a text value could not be read as the type it was cast to",
+    "22007": "a value could not be read as a date or time",
+    "22008": "a date or time value was out of range",
+    "22003": "a number was out of range for its type; cast to numeric first",
+}
+DATA_EXCEPTION_MESSAGE = "an operation in the query could not handle a value it was given"
+DATABASE_ERROR_MESSAGE = "the database could not run the query"
+
+
 class ExecutionError(Exception):
     """A validated query failed or was refused while running; `code` is one of
-    EXECUTION_CODES. A database_error's detail can quote data values, so it goes back
-    to the caller inside the untrusted-data envelope, like a result."""
+    EXECUTION_CODES. No detail quotes a data value: a database_error's detail keeps
+    PostgreSQL's words only where they describe the query (see _query_error). It still
+    goes back to the caller inside the untrusted-data envelope, like a result."""
 
     def __init__(self, code: str, detail: str, *, sqlstate: str | None = None) -> None:
         if code not in EXECUTION_CODES:
@@ -349,7 +367,9 @@ def _run_unchecked(
             f"the query ran past {limits.statement_timeout_ms / 1000:g} seconds and was stopped",
         ) from None
     except psycopg.Error as error:
-        raise ExecutionError("database_error", _message(error), sqlstate=error.sqlstate) from None
+        raise ExecutionError(
+            "database_error", _query_error(error), sqlstate=error.sqlstate
+        ) from None
     return QueryResult(columns=columns, rows=tuple(rows), truncated=truncated, byte_size=size)
 
 
@@ -368,7 +388,9 @@ def _explain_unchecked(
     except errors.QueryCanceled:
         raise ExecutionError("timeout", "planning the query took too long") from None
     except psycopg.Error as error:
-        raise ExecutionError("database_error", _message(error), sqlstate=error.sqlstate) from None
+        raise ExecutionError(
+            "database_error", _query_error(error), sqlstate=error.sqlstate
+        ) from None
 
 
 def _result_columns(description: list[psycopg.Column] | None) -> tuple[ResultColumn, ...]:
@@ -394,6 +416,25 @@ def _row_bytes(row: tuple[Any, ...]) -> int:
 def _message(error: psycopg.Error) -> str:
     diag = error.diag.message_primary
     return diag or (str(error).strip().splitlines() or [type(error).__name__])[0]
+
+
+def _query_error(error: psycopg.Error) -> str:
+    """What a failed query's caller is told, ending with the SQLSTATE. The caller is the
+    agent's planner, which reads no data, and PostgreSQL's message for a data exception
+    can quote the value that failed, such as a cell a cast could not read (review 3). So
+    its words are kept only for the classes that describe the query itself; a data
+    exception gets a fixed message for its SQLSTATE, and any other failure a generic
+    one."""
+    state = error.sqlstate
+    if state is None:
+        return DATABASE_ERROR_MESSAGE
+    if state[:2] in QUERY_ERROR_CLASSES:
+        message = _message(error)
+    elif state[:2] == DATA_EXCEPTION_CLASS:
+        message = DATA_EXCEPTION_MESSAGES.get(state, DATA_EXCEPTION_MESSAGE)
+    else:
+        message = DATABASE_ERROR_MESSAGE
+    return f"{message} (SQLSTATE {state})"
 
 
 def _plan_summary(lines: list[str]) -> ExplainResult:

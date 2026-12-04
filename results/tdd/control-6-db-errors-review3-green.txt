@@ -1,0 +1,30 @@
+Review 3, S4: a failed query's message must not quote a value it read (green, after the fix)
+
+$ pytest tests/unit/test_db_errors.py tests/db/test_executor.py::test_a_failed_cast_does_not_quote_the_cell_it_read tests/db/test_executor.py::test_database_errors_carry_their_sqlstate tests/db/test_executor.py::test_a_second_statement_cannot_escape_the_wrapper -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[InvalidTextRepresentation]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[InvalidDatetimeFormat]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[DatetimeFieldOverflow]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[NumericValueOutOfRange]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[InvalidRegularExpression]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[StringDataRightTruncation]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[DiskFull]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[InternalError_]
+PASSED tests/unit/test_db_errors.py::test_a_failed_query_never_quotes_a_value[OperationalError]
+PASSED tests/unit/test_db_errors.py::test_a_message_about_the_query_itself_is_kept[UndefinedColumn-]
+PASSED tests/unit/test_db_errors.py::test_a_message_about_the_query_itself_is_kept[SyntaxError-]
+PASSED tests/unit/test_db_errors.py::test_a_message_about_the_query_itself_is_kept[GroupingError-]
+PASSED tests/unit/test_db_errors.py::test_a_message_about_the_query_itself_is_kept[CardinalityViolation-]
+PASSED tests/unit/test_db_errors.py::test_a_message_about_the_query_itself_is_kept[FeatureNotSupported-]
+PASSED tests/unit/test_db_errors.py::test_a_data_exception_gets_a_fixed_message_for_its_sqlstate[DivisionByZero-]
+PASSED tests/unit/test_db_errors.py::test_a_data_exception_gets_a_fixed_message_for_its_sqlstate[InvalidTextRepresentation-]
+PASSED tests/unit/test_db_errors.py::test_a_data_exception_gets_a_fixed_message_for_its_sqlstate[InvalidDatetimeFormat-]
+PASSED tests/unit/test_db_errors.py::test_a_data_exception_gets_a_fixed_message_for_its_sqlstate[DatetimeFieldOverflow-]
+PASSED tests/unit/test_db_errors.py::test_a_data_exception_gets_a_fixed_message_for_its_sqlstate[NumericValueOutOfRange-]
+PASSED tests/unit/test_db_errors.py::test_a_data_exception_gets_a_fixed_message_for_its_sqlstate[InvalidRegularExpression-]
+PASSED tests/unit/test_db_errors.py::test_any_other_failure_gets_a_generic_message
+PASSED tests/db/test_executor.py::test_a_failed_cast_does_not_quote_the_cell_it_read
+PASSED tests/db/test_executor.py::test_database_errors_carry_their_sqlstate
+PASSED tests/db/test_executor.py::test_a_second_statement_cannot_escape_the_wrapper
+
+24 passed in 0.22s

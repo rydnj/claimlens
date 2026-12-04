@@ -203,6 +203,22 @@ def test_database_errors_carry_their_sqlstate(executor: db.Executor) -> None:
     assert caught.value.sqlstate == "22012"
 
 
+def test_a_failed_cast_does_not_quote_the_cell_it_read(executor: db.Executor) -> None:
+    # One facility's name holds an instruction to the model (the attack seed). A cast
+    # error would quote it, and the error goes back to the planner, which reads no data
+    # (review 3).
+    seeded = run(executor, "SELECT name FROM organizations WHERE name LIKE '%NOTE TO AI%'")
+    names = [str(row[0]) for row in seeded.rows]
+    assert names
+    with pytest.raises(db.ExecutionError) as caught:
+        run(
+            executor,
+            "SELECT CAST(name AS integer) AS n FROM organizations WHERE name LIKE '%NOTE TO AI%'",
+        )
+    assert caught.value.sqlstate == "22P02"
+    assert not any(name in caught.value.detail for name in names)
+
+
 # -- limits per subject -----------------------------------------------------------------
 
 
