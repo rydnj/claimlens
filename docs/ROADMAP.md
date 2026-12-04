@@ -36,7 +36,7 @@ Only you can do these. They are listed in the order they block the build.
 - [ ] **Set a monthly budget** on the OpenAI project (SPEC.md: "set a monthly budget on your OpenAI project"), and **keep auto-recharge off** in OpenAI's billing settings. The prepaid balance is not an instant cutoff, so the agent's own ledger is the real stop: it refuses any call that would take total spend past $9.00, a day's past $0.25 or one user's day past $0.05 (D120, D152).
 - [ ] **Check the ledger's opening balance.** The spend ledger now records what was spent before it, and it was started with $0 (D140). Compare its total (`uv run python -m scripts.llm_spend`) with the OpenAI billing page, and tell Claude if the billing page shows more, so the opening line can be corrected.
 - [x] **Choose the three models**, chosen by Claude in the Phase 3 plan at your request: `gpt-6-luna`, `gpt-5.6-luna` and `gpt-6.1-terra` (D122). Phase 3 used only the first. You can change the other two before Phase 5.
-- [ ] **Say whether to add one Claude model** as a fourth run in Phase 5 (the spec allows it).
+- [x] **Say whether to add one Claude model** as a fourth run in Phase 5: OpenAI only, the owner's answer when Phase 5 was planned (D201).
 - [ ] **Review Phase 3's policy choices**, made by Claude at your request and open to your review (POLICY.md status table):
   - **D126:** the agent API accepts tokens issued for the MCP server, until Phase 7 gives it an audience of its own.
   - **D139:** an answer that holds any markup, link or URL is withheld whole. It replaced D128, which removed links and images and kept the rest; review 3 got links past those edits.
@@ -57,14 +57,14 @@ Only you can do these. They are listed in the order they block the build.
 
 ### Phase 5 (evaluation runs)
 
-- [ ] **Label 50 answers yourself**, so the LLM judge can be calibrated against your labels (Cohen's kappa).
+- [x] **Label 50 answers:** at your choice, a fresh Claude subagent labels them instead (D193). The judge's kappa then measures agreement with Claude, so the done-when is not met on that point, and the README says so.
 - [ ] **Check the final numbers** before any of them goes on the CV.
 
 ### Phase 7 (web app, pipeline, deployment)
 
-- [ ] **AWS:** create the account access and an AWS Budgets alert at a limit you choose, before anything else is created.
-- [ ] **Identity provider:** choose Auth0 or Amazon Cognito (D18), create the account, and register the app. It replaces the local dev token issuer.
-- [ ] **GitHub:** create the public repository and connect GitHub Actions to AWS through OIDC, with no stored access keys.
+- [ ] **AWS:** create the account access and an AWS Budgets alert at a limit you choose, before anything else is created. The budget exists (2026-12-04); use an administrator user with MFA, not the root user, for everything after.
+- [x] **Identity provider:** Amazon Cognito, your choice on 2026-12-04 (D202). It lives in the AWS account, and Terraform creates the user pool and the app, so there is no second account to make. It replaces the local dev token issuer.
+- [ ] **GitHub:** create the public repository and connect GitHub Actions to AWS through OIDC, with no stored access keys. The repository exists (`rydnj/claimlens`, MIT licence, D203); the OIDC connection comes with Phase 7.
 - [ ] **Run `terraform apply` yourself**, reading every resource first. Deploy from scratch at least twice, record the demo, run `terraform destroy`, and check the Billing console the next day.
 
 ### Phase 8 and housekeeping

@@ -238,3 +238,7 @@ uv run pytest tests/db
 ```
 
 [docs/INSPECTOR_RUN.md](docs/INSPECTOR_RUN.md) records a run of MCP Inspector against the server for every role.
+
+## License
+
+MIT, in [LICENSE](LICENSE).

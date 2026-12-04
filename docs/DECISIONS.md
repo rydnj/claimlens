@@ -1550,4 +1550,19 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
   - Each run writes its file under `results/`, so in git's sense the second held-out run would find the tree dirty, and every dev run after the first would record a change that touches no code.
   - What decides a run is the code, the prompts and the freeze. A clean tree outside `results/` and a committed freeze still prove the held-out runs used exactly what was frozen.
 
+### D201. OpenAI only: no fourth model
+- **Choice:** the owner's answer in planning (2026-12-04): Phase 5 measures the three OpenAI models only, with no Claude model as a fourth run.
+- **Alternatives:** a Claude model as a fourth run, which SPEC.md allows.
+- **Why:** one provider keeps one client, one price table and one ledger path, and the spend inside the $3.00 cap. Claude labels the answers (D193), so a Claude run would also be scored by its own labeller's standard.
+
+### D202. Amazon Cognito for the login (Phase 7)
+- **Choice:** the owner chose Amazon Cognito on 2026-12-04, the choice D18 left open. Terraform creates the user pool and the app client in the project's AWS account.
+- **Alternatives:** Auth0.
+- **Why:** it needs no second account or hand-registered app, and it is created, versioned and destroyed with the rest of the stack. The server verifies standard JWTs either way (D18).
+
+### D203. The repository is public under the MIT licence
+- **Choice:** `rydnj/claimlens` on GitHub, public, with an MIT licence in the owner's name, at the owner's choice (2026-12-04). The commit history is published as it stands, author email included, also at the owner's choice. Nothing is pushed without the owner's go-ahead.
+- **Alternatives:** no licence, which leaves every right reserved; a copyleft licence; rewriting the history to GitHub's noreply address.
+- **Why:** a portfolio project is meant to be read and run. MIT allows that with the least friction. Rewriting the history would change every commit id the run files and the freeze record.
+
 <!-- Results-dependent entries (the grid, the held-out runs, the judge, the red team) follow when they are run. -->
