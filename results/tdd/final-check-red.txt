@@ -1,0 +1,8 @@
+After finalize the check reads the final files: red, tests before the code
+
+$ pytest tests/unit/test_evals_check.py -q -p no:cacheprovider
+
+FAILED tests/unit/test_evals_check.py::test_each_final_part_must_hold_exactly_the_ids_split_json_names
+FAILED tests/unit/test_evals_check.py::test_a_problem_on_a_held_out_item_shows_no_text_from_it
+
+2 failed, 30 passed in 1.04s

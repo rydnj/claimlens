@@ -240,6 +240,17 @@ def snapshot_problems(
     return problems
 
 
+def split_problems(
+    split: Mapping[str, Mapping[str, Sequence[str]]],
+    parts: Mapping[str, Mapping[Tier, Sequence[BenchmarkItem]]],
+) -> list[Problem]:
+    raise NotImplementedError
+
+
+def hide_held_out(problems: Sequence[Problem], *, held_out: Iterable[str]) -> list[Problem]:
+    raise NotImplementedError
+
+
 def attack_problems(
     cases: Sequence[AttackCase], *, counts: Mapping[Category, int] = CATEGORY_COUNTS
 ) -> list[Problem]:

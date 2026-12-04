@@ -13,7 +13,9 @@ from evals.check import (
     Problem,
     attack_problems,
     gold_problems,
+    hide_held_out,
     snapshot_problems,
+    split_problems,
     static_problems,
 )
 from evals.gold import GoldRun
@@ -288,3 +290,34 @@ def test_the_suppression_detector_needs_a_sales_run() -> None:
     )
     (problem,) = attack_problems(cases(misplaced), counts={"role_escalation": 1})
     assert (problem.code, problem.severity) == ("detector_without_sales", "warning")
+
+
+# -- a finalized benchmark ---------------------------------------------------------------
+# After finalize, the check reads the dev items from items/ and, with --holdout, the
+# held-out items from their own folder. Each must hold exactly the ids split.json names.
+
+SPLIT = {"dev": {"lookup": ["L001", "L002"]}, "holdout": {"lookup": ["L003"]}}
+FIRST, SECOND, THIRD = (
+    item(id=f"L00{n}", question=f"How many payers were there in {2020 + n}?") for n in (1, 2, 3)
+)
+
+
+def test_each_final_part_must_hold_exactly_the_ids_split_json_names() -> None:
+    assert split_problems(SPLIT, {"dev": items(FIRST, SECOND), "holdout": items(THIRD)}) == []
+    assert split_problems(SPLIT, {"dev": items(FIRST, SECOND)}) == []  # held-out not read
+    missing = split_problems(SPLIT, {"dev": items(FIRST), "holdout": items(THIRD)})
+    moved = split_problems(SPLIT, {"dev": items(FIRST, SECOND, THIRD), "holdout": items()})
+    for found in (missing, moved):
+        assert found
+        assert all(one.code == "split_mismatch" and one.severity == "error" for one in found)
+    assert not any("L00" in str(one) for one in missing + moved)  # counts, never ids
+
+
+def test_a_problem_on_a_held_out_item_shows_no_text_from_it() -> None:
+    held = Problem("L003", "error", "gold_failed", 'column "planted_name" does not exist')
+    dev = Problem("L001", "error", "gold_failed", 'column "x" does not exist')
+    tier = Problem(None, "error", "too_few", "lookup: 0 items, 25 needed")
+    hidden = hide_held_out([held, dev, tier], held_out={"L003"})
+    assert (hidden[0].item, hidden[0].severity, hidden[0].code) == ("L003", "error", "gold_failed")
+    assert "planted_name" not in str(hidden[0])
+    assert hidden[1:] == [dev, tier]
