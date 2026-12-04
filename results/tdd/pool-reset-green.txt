@@ -1,0 +1,6 @@
+A pooled executor connection survives its DISCARD ALL reset (green: no server-side prepared statements)
+
+$ pytest tests/db/test_executor.py -m db -q -p no:cacheprovider
+
+
+85 passed in 6.77s

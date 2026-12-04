@@ -265,9 +265,12 @@ class Executor:
         with self._lock:
             pool = self._pools.get(role)
             if pool is None:
+                # No server-side prepared statements: the reset's DISCARD ALL drops them
+                # under psycopg, the reset fails and the pool discards the connection.
+                # Queries still go over the extended protocol, which takes one statement.
                 pool = ConnectionPool(
                     kwargs={**_connect_kwargs(DbRole.for_role(role), self.settings)}
-                    | {"autocommit": True},
+                    | {"autocommit": True, "prepare_threshold": None},
                     min_size=1,
                     max_size=self.limits.pool_size,
                     open=False,

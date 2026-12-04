@@ -1,0 +1,7 @@
+A pooled executor connection survives its DISCARD ALL reset (red: before the fix)
+
+$ pytest tests/db/test_executor.py -m db -q -p no:cacheprovider -k survives_its_reset
+
+FAILED tests/db/test_executor.py::test_a_pooled_connection_survives_its_reset
+
+1 failed, 84 deselected in 0.34s

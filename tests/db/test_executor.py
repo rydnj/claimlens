@@ -126,6 +126,24 @@ def test_a_connection_is_reset_when_it_returns_to_its_pool(db_settings: Database
         assert name == ("claimlens",)
 
 
+def test_a_pooled_connection_survives_its_reset(db_settings: DatabaseSettings) -> None:
+    # psycopg prepares a statement on the server once it has run a few times; the pool's
+    # DISCARD ALL then dropped it under psycopg, the reset failed, and the pool threw the
+    # connection away every few queries (found running Phase 4's gold queries).
+    limits = db.ExecutorLimits(pool_size=1)
+    limiter = SubjectLimiter(per_minute=100_000)
+    with db.Executor(db_settings, limits=limits, limiter=limiter) as executor:
+        query = VALIDATOR.validate("SELECT count(*) AS n FROM payers", Role.ANALYST)
+        backends = set()
+        for _ in range(12):
+            executor.execute(query, subject="test-reuse")
+            with executor._connection(Role.ANALYST) as conn:
+                row = conn.execute("SELECT pg_backend_pid()").fetchone()
+            assert row is not None
+            backends.add(row[0])
+        assert len(backends) == 1
+
+
 # -- rows, bytes and types --------------------------------------------------------------
 
 
