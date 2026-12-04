@@ -10,6 +10,7 @@ rubric and scorer in the code, from a clean tree, and prints nothing from its it
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 from collections.abc import Sequence
@@ -300,6 +301,57 @@ async def test_a_failure_around_the_system_stops_the_run_for_a_resume(
     )
     assert not complete
     assert [record["status"] for record in records] == ["not_run", "not_run"]
+
+
+class SlowAsker(Asker):
+    """An Asker whose answers take a while, counting how many are asked at once."""
+
+    def __init__(self, replies: Sequence[Reply]) -> None:
+        super().__init__(replies)
+        self.now = 0
+        self.most = 0
+
+    async def __call__(self, one: BenchmarkItem, subject: str) -> Reply:
+        self.now += 1
+        self.most = max(self.most, self.now)
+        reply = await super().__call__(one, subject)
+        await asyncio.sleep(0.01 if reply.error is None else 0)
+        self.now -= 1
+        return reply
+
+
+async def test_flex_runs_may_ask_a_few_items_at_once_and_keep_their_order() -> None:
+    items = [item(f"L00{number}") for number in range(1, 6)]
+    asker = SlowAsker([answered() for _ in items])
+    records, complete = await run_items(
+        items,
+        asker,
+        Scorer(gold_for(*items), None, keep_sql=True),
+        session="s1",
+        run_id="p5_x",
+        concurrency=2,
+    )
+    assert complete
+    assert asker.most == 2
+    assert [record["id"] for record in records] == [one.id for one in items]
+    assert all(record["status"] == "answered" for record in records)
+
+
+async def test_a_stop_while_items_run_at_once_starts_nothing_new() -> None:
+    items = [item(f"L00{number}") for number in range(1, 6)]
+    spent = Reply(http_status=503, status=None, error="budget_spent")
+    asker = SlowAsker([answered(), spent])
+    records, complete = await run_items(
+        items,
+        asker,
+        Scorer(gold_for(*items), None, keep_sql=True),
+        session="s1",
+        run_id="p5_x",
+        concurrency=2,
+    )
+    assert not complete
+    assert asker.asked == ["L001", "L002"]
+    assert [record["status"] for record in records] == ["answered"] + ["not_run"] * 4
 
 
 async def test_a_failure_of_the_system_itself_is_its_outcome() -> None:

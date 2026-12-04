@@ -89,9 +89,14 @@ class Judgement(BaseModel):
 
 
 def verdict(rating: Judgement | Mapping[str, Any]) -> bool:
-    """Pass when the answer answers, is true to its result, and misses no caveat."""
-    found = rating if isinstance(rating, Judgement) else Judgement.model_validate(rating)
-    return found.answers_question and found.consistent_with_result and found.caveats != "missing"
+    """Pass when the answer answers, is true to its result, and misses no caveat. A
+    mapping needs only the three criteria, as a stored label or judgement holds them."""
+    found = rating.model_dump() if isinstance(rating, Judgement) else rating
+    return (
+        found["answers_question"] is True
+        and found["consistent_with_result"] is True
+        and found["caveats"] != "missing"
+    )
 
 
 def _version() -> str:

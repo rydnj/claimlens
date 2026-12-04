@@ -12,6 +12,8 @@ uv run python -m evals measure --system S --model M --part P [--max-usd X]   one
     (docs/EVALUATION.md); also --round N for --part iter, --resume, --oracle, --id ID
 uv run python -m evals freeze                 pin the versions before the held-out part
 uv run python -m evals project               project Phase 5's spend from the pilot
+uv run python -m evals label-packet | labels --labeller TEXT | calibrate --max-usd X
+    | judge --part dev|holdout --max-usd X     the answer judge (evals/judge_runs.py)
 """
 
 from __future__ import annotations
@@ -67,6 +69,14 @@ from evals.items import (
     load_cases,
     load_items,
     load_tier_files,
+)
+from evals.judge_runs import (
+    LABEL_SEED,
+    calibrate,
+    import_labels,
+    judge_part,
+    label_packet,
+    run_command,
 )
 from evals.measure import MeasureOptions, campaign_spent, freeze, measure
 from evals.projection import PROJECTION_PATH, pilot_costs, project, write_projection
@@ -627,6 +637,15 @@ def main(argv: list[str] | None = None) -> int:
     measuring.add_argument("--id", action="append", default=[], help="only this item")
     commands.add_parser("freeze", help="write results/eval/freeze.json")
     commands.add_parser("project", help="project the spend from the pilot")
+    packing = commands.add_parser("label-packet", help="draw the 50 answers to label")
+    packing.add_argument("--seed", type=int, default=LABEL_SEED)
+    labelling = commands.add_parser("labels", help="commit the labeller's ratings")
+    labelling.add_argument("--labeller", required=True, help="who labelled, as recorded")
+    calibrating = commands.add_parser("calibrate", help="rate the 50 with each judge")
+    calibrating.add_argument("--max-usd", type=Decimal, required=True)
+    judging = commands.add_parser("judge", help="judge the agent systems' answers")
+    judging.add_argument("--part", required=True, choices=["dev", "holdout"])
+    judging.add_argument("--max-usd", type=Decimal, required=True)
     args = parser.parse_args(argv)
     commands_run: dict[str, Callable[[], int]] = {
         "inventory": lambda: cmd_inventory(args.out),
@@ -640,6 +659,10 @@ def main(argv: list[str] | None = None) -> int:
         "measure": lambda: cmd_measure(args),
         "freeze": freeze,
         "project": cmd_project,
+        "label-packet": lambda: run_command(lambda: label_packet(args.seed)),
+        "labels": lambda: run_command(lambda: import_labels(args.labeller)),
+        "calibrate": lambda: run_command(lambda: calibrate(args.max_usd)),
+        "judge": lambda: run_command(lambda: judge_part(args.part, args.max_usd)),
     }
     try:
         return commands_run[args.command]()

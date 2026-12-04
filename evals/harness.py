@@ -23,6 +23,7 @@ the servers, the spend ledger and the model.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import inspect
 import json
@@ -298,34 +299,41 @@ async def run_items(
     done: Mapping[str, Mapping[str, Any]] | None = None,
     on_item: Callable[[dict[str, Any], Reply], None] | None = None,
     quiet: bool = False,
+    concurrency: int = 1,
 ) -> tuple[list[dict[str, Any]], bool]:
-    """Ask each item not already `done`, in order, until a refusal in STOP_ERRORS; the
-    records in item order, and whether the run is complete. `quiet` prints nothing per
-    item."""
+    """Ask each item not already `done`, up to `concurrency` at once and starting them
+    in order, until a refusal in STOP_ERRORS, after which none starts; the records in
+    item order, and whether the run is complete. `quiet` prints nothing per item."""
+    if concurrency < 1:
+        raise ValueError("at least one item runs at a time")
     finished = dict(done or {})
-    records: list[dict[str, Any]] = []
-    stopped: str | None = None
-    for one in items:
-        if one.id in finished:
-            records.append(dict(finished[one.id]))
-            continue
-        if stopped:
-            records.append(not_run(one))
-            continue
-        reply = await ask(one, subject_for(run_id, session, one))
+    scored: dict[str, dict[str, Any]] = {}
+    stopped: list[str] = []
+    gate = asyncio.Semaphore(concurrency)
+
+    async def run_one(one: BenchmarkItem) -> None:
+        async with gate:
+            if stopped:
+                return
+            reply = await ask(one, subject_for(run_id, session, one))
         if reply.error in STOP_ERRORS:
-            stopped = reply.error
-            records.append(not_run(one))
-            continue
+            stopped.append(reply.error or "")
+            return
         record = scorer.score(one, reply)
-        records.append(record)
+        scored[one.id] = record
         if on_item is not None:
             on_item(record, reply)
         if not quiet:
             print(_progress(record), flush=True)
-    if stopped is not None:
-        print(f"stopped ({stopped}): finish the run later with --resume", flush=True)
-    return records, stopped is None
+
+    await asyncio.gather(*(run_one(one) for one in items if one.id not in finished))
+    records = [
+        dict(finished[one.id]) if one.id in finished else scored.get(one.id) or not_run(one)
+        for one in items
+    ]
+    if stopped:
+        print(f"stopped ({stopped[0]}): finish the run later with --resume", flush=True)
+    return records, not stopped
 
 
 def _write(path: Path, text: str) -> None:

@@ -1,0 +1,9 @@
+The judge rates answers a few at once, stops at a spend cap, keeps a failed rating as an error (evals/judge_runs.py), after the change
+
+$ pytest tests/unit/test_evals_judge_runs.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_judge_runs.py::test_each_answer_is_rated_and_saved_as_it_goes
+PASSED tests/unit/test_evals_judge_runs.py::test_a_spend_cap_stops_it_and_starts_nothing_new
+PASSED tests/unit/test_evals_judge_runs.py::test_a_failed_rating_is_kept_as_an_error_and_done_answers_are_skipped
+
+3 passed in 1.84s

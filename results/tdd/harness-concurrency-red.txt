@@ -1,0 +1,8 @@
+Flex runs ask a few items at once, keep their order, and start nothing new after a stop (evals/harness.py), before the change
+
+$ pytest tests/unit/test_evals_harness.py -q -rA -p no:cacheprovider -k at_once
+
+FAILED tests/unit/test_evals_harness.py::test_flex_runs_may_ask_a_few_items_at_once_and_keep_their_order
+FAILED tests/unit/test_evals_harness.py::test_a_stop_while_items_run_at_once_starts_nothing_new
+
+2 failed, 21 deselected in 0.94s

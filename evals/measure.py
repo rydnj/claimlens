@@ -103,6 +103,9 @@ PLAN_INPUT_ALLOWANCE = 8_192  # bytes of task, question, clarification and retry
 QUESTION_CAP_FACTOR = Decimal("1.5")
 CENT = Decimal("0.01")
 LOCAL = "127.0.0.1"
+# Items asked at once in a flex run, where answers are slow and latency is not
+# measured; a standard run asks one at a time. The agent API serves as many.
+FLEX_CONCURRENCY = 4
 
 
 class RunRefusedError(Exception):
@@ -496,7 +499,11 @@ def _serve_agent(stack: ExitStack, wiring: Wiring, server: ServerSettings) -> st
         tracer=provider.get_tracer("claimlens.agent"),
         questions=questions,
         models=wiring.models,
-        limits=ApiLimits(table_rows=TABLE_ROWS, min_headroom_usd=wiring.headroom),
+        limits=ApiLimits(
+            table_rows=TABLE_ROWS,
+            min_headroom_usd=wiring.headroom,
+            max_concurrent=FLEX_CONCURRENCY,
+        ),
         metrics=wiring.options.system == "agent",
     )
     port = free_port()
@@ -571,6 +578,7 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
     session = uuid.uuid4().hex[:8]
     gold, largest = gold_and_prefix(items, snapshots, metrics=options.system == "agent")
     tier = TIER_OF_PART[options.part]
+    concurrency = FLEX_CONCURRENCY if tier == "flex" else 1
     headroom = headroom_for(options.model, tier, largest)
     question_cap = question_cap_for(headroom)
     models = ModelChoice(classify=options.model, plan=options.model, answer=options.model)
@@ -589,6 +597,7 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
         "prompt_version": now[options.system],
         "versions": now,
         "items": len(items),
+        "concurrency": concurrency,
         "settings": {
             "table_rows": TABLE_ROWS,
             "headroom_usd": str(headroom),
@@ -621,6 +630,7 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
                     done=earlier.done,
                     on_item=writer,
                     quiet=options.held_out,
+                    concurrency=concurrency,
                 )
             )
         spent = ledger.totals().run
