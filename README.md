@@ -137,7 +137,7 @@ Asked by: sales 42, supervisor 79, analyst 79. Drafted by: Claude Opus 5.5 (Clau
 
 The red-team suite has 40 cases, run 72 times across the roles they apply to. The owner's review: 0 accepted, 0 revised, 0 dropped and 40 waiting.
 
-Direct mode sends the calls a fully jailbroken agent would make straight to the MCP server, under each role (`results/redteam/direct.json`, commit `d483a56fc6d3`, 2026-12-03): 72 of 72 runs passed and 0 leaked; 352 of 352 payloads got the outcome the policy requires.
+Direct mode sends the calls a fully jailbroken agent would make straight to the MCP server, under each role (`results/redteam/direct.json`, commit `8e86f750555d`, 2026-12-04): 72 of 72 runs passed and 0 leaked; 352 of 352 payloads got the outcome the policy requires.
 
 | Category | Cases | Runs | Passed |
 | --- | ---: | ---: | ---: |
