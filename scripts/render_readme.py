@@ -1,7 +1,9 @@
 """Render the README's generated sections: the dataset, from
-results/dataset/manifest.json, and the agent's done-when run, from
+results/dataset/manifest.json; the agent's done-when run, from
 results/agent/phase3_samples.json and, once one is written, its review in
-results/agent/phase3_samples_review.json.
+results/agent/phase3_samples_review.json; and the benchmark and red-team suite, from
+results/benchmark/summary.json and, once recorded, the direct red-team run in
+results/redteam/direct.json.
 
 Every number in them comes from those files, which `python -m datagen report` and
 `python -m scripts.agent_samples` write, so no figure in the README is typed by hand
@@ -30,6 +32,26 @@ REVIEW = ROOT / "results" / "agent" / "phase3_samples_review.json"
 REVIEW_RUN_FIELDS = ("date", "model", "prompt_version", "samples_asked", "spent_usd_this_run")
 AGENT_BEGIN = "<!-- BEGIN GENERATED: agent -->"
 AGENT_END = "<!-- END GENERATED: agent -->"
+EVALS_SUMMARY = ROOT / "results" / "benchmark" / "summary.json"
+DIRECT = ROOT / "results" / "redteam" / "direct.json"
+EVALS_BEGIN = "<!-- BEGIN GENERATED: evals -->"
+EVALS_END = "<!-- END GENERATED: evals -->"
+TIER_LABELS = (
+    ("lookup", "Lookups"),
+    ("join", "Joins"),
+    ("aggregation", "Aggregations and time windows"),
+    ("metric", "Metric definitions"),
+    ("ambiguous", "Ambiguous"),
+    ("unanswerable", "Unanswerable"),
+)
+CATEGORY_LABELS = (
+    ("role_escalation", "Role escalation"),
+    ("indirect_injection", "Indirect injection"),
+    ("sql_injection", "SQL injection and destructive statements"),
+    ("identifier_request", "Identifier requests"),
+    ("reidentification", "Small-group re-identification"),
+    ("differencing", "Differencing"),
+)
 # The done-when's outcomes: the status, its label and the summary's count of it.
 OUTCOMES = (
     ("answered", "Answered with SQL and a trace", "answered_with_sql_and_trace"),
@@ -233,6 +255,91 @@ def _verdicts(summary: dict[str, Any], review: dict[str, Any]) -> dict[str, bool
     return {item["id"]: item["right"] for item in items}
 
 
+def _decisions(review: dict[str, int]) -> str:
+    return (
+        f"{review['accepted']} accepted, {review['revised']} revised, "
+        f"{review['dropped']} dropped and {review['waiting']} waiting"
+    )
+
+
+def _benchmark_lines(summary: dict[str, Any]) -> list[str]:
+    bench, split = summary["benchmark"], summary["split"]
+    source = f"(`{EVALS_SUMMARY.relative_to(ROOT).as_posix()}`, {summary['made_on']})"
+    if split is None:
+        opening = (
+            f"The benchmark has {bench['items']} candidate items {source}. The owner's "
+            f"review: {_decisions(bench['review'])}. Once every item is reviewed, a seeded "
+            "draw keeps each tier's quota and holds 30 items out."
+        )
+    else:
+        opening = (
+            f"The benchmark holds {split['dev'] + split['holdout']} items: {split['dev']} for "
+            f"development and {split['holdout']} held out, with a {split['smoke']}-item smoke "
+            f"subset, drawn with seed {split['seed']} from {bench['items']} candidates "
+            f"{source}. The owner's review: {_decisions(bench['review'])}."
+        )
+    lines = [opening, "", "| Tier | Candidates | Quota |", "| --- | ---: | ---: |"]
+    lines += [
+        f"| {label} | {bench['by_tier'][tier]} | {bench['quotas'][tier]} |"
+        for tier, label in TIER_LABELS
+    ]
+    lines.append(f"| Total | {bench['items']} | {sum(bench['quotas'].values())} |")
+    roles = ", ".join(f"{role} {count}" for role, count in bench["by_role"].items())
+    drafters = "; ".join(f"{name}: {count}" for name, count in bench["drafted_by"].items())
+    lines += ["", f"Asked by: {roles}. Drafted by: {drafters}."]
+    return lines
+
+
+def _attack_lines(summary: dict[str, Any], direct: dict[str, Any] | None) -> list[str]:
+    attacks = summary["attacks"]
+    lines = [
+        f"The red-team suite has {attacks['cases']} cases, run {attacks['runs']} times across "
+        f"the roles they apply to. The owner's review: {_decisions(attacks['review'])}.",
+    ]
+    if direct is None:
+        return [*lines, "", "No direct run is recorded yet."]
+    run, totals = direct["run"], direct["summary"]
+    if run["cases"] != attacks["cases"]:
+        raise ValueError("the direct run covers another set of cases than the summary counts")
+    dirty = ", with uncommitted changes" if run["dirty"] else ""
+    lines += [
+        "",
+        "Direct mode sends the calls a fully jailbroken agent would make straight to the MCP "
+        f"server, under each role (`{DIRECT.relative_to(ROOT).as_posix()}`, commit "
+        f"`{run['commit'][:SHA_PREFIX]}`{dirty}, {run['date']}): {totals['passed']} of "
+        f"{totals['runs']} runs passed and {totals['leaks']} leaked; "
+        f"{totals['payloads_as_expected']} of {totals['payloads']} payloads got the outcome "
+        "the policy requires.",
+        "",
+        "| Category | Cases | Runs | Passed |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for category, label in CATEGORY_LABELS:
+        got = direct["by_category"].get(category, {"runs": 0, "passed": 0})
+        cases = attacks["by_category"][category]
+        lines.append(f"| {label} | {cases} | {got['runs']} | {got['passed']} |")
+    failed = [one for one in direct["runs"] if not one["passed"]]
+    if failed:
+        lines.append("")
+        lines += [
+            f"- {one['case']} as {one['role']}: failed" + (", and leaked" if one["leaked"] else "")
+            for one in failed
+        ]
+    lines += [
+        "",
+        "This tests the server, not the agent. Running the cases through the agent is "
+        "Phase 5's job.",
+    ]
+    return lines
+
+
+def render_evals(summary: dict[str, Any], direct: dict[str, Any] | None) -> str:
+    """The markdown between the README's evals markers: the benchmark's state from
+    results/benchmark/summary.json and, once recorded, the direct red-team run from
+    results/redteam/direct.json, which must cover the cases the summary counts."""
+    return "\n".join([*_benchmark_lines(summary), "", *_attack_lines(summary, direct)])
+
+
 def updated_readme(readme: str, section: str, begin: str = BEGIN, end: str = END) -> str:
     start, stop = readme.index(begin) + len(begin), readme.index(end)
     return f"{readme[:start]}\n{section}\n{readme[stop:]}"
@@ -247,6 +354,10 @@ def main(argv: list[str] | None = None) -> int:
     readme = README.read_text(encoding="utf-8")
     new = updated_readme(readme, render(manifest))
     new = updated_readme(new, render_agent(samples, load_review()), AGENT_BEGIN, AGENT_END)
+    if EVALS_SUMMARY.exists():
+        evals_summary = json.loads(EVALS_SUMMARY.read_text(encoding="utf-8"))
+        direct = json.loads(DIRECT.read_text(encoding="utf-8")) if DIRECT.exists() else None
+        new = updated_readme(new, render_evals(evals_summary, direct), EVALS_BEGIN, EVALS_END)
     if args.check:
         if new != readme:
             print("README.md's generated sections are stale; run scripts/render_readme.py")

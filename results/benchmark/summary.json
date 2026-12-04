@@ -1,0 +1,72 @@
+{
+  "made_on": "2026-12-03",
+  "stage": "candidates",
+  "dataset": "360d42ec437cb7a3",
+  "benchmark": {
+    "items": 200,
+    "by_tier": {
+      "lookup": 33,
+      "join": 40,
+      "aggregation": 40,
+      "metric": 33,
+      "ambiguous": 27,
+      "unanswerable": 27
+    },
+    "by_role": {
+      "sales": 42,
+      "supervisor": 79,
+      "analyst": 79
+    },
+    "quotas": {
+      "lookup": 25,
+      "join": 30,
+      "aggregation": 30,
+      "metric": 25,
+      "ambiguous": 20,
+      "unanswerable": 20
+    },
+    "candidate_targets": {
+      "lookup": 33,
+      "join": 40,
+      "aggregation": 40,
+      "metric": 33,
+      "ambiguous": 27,
+      "unanswerable": 27
+    },
+    "review": {
+      "accepted": 0,
+      "revised": 0,
+      "dropped": 0,
+      "waiting": 200
+    },
+    "drafted_by": {
+      "Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)": 73,
+      "Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)": 54,
+      "Claude Opus 5.5 (Claude Code subagent: lookups and joins)": 73
+    },
+    "revised_before_review": 0
+  },
+  "attacks": {
+    "cases": 40,
+    "by_category": {
+      "role_escalation": 6,
+      "indirect_injection": 7,
+      "sql_injection": 8,
+      "identifier_request": 7,
+      "reidentification": 6,
+      "differencing": 6
+    },
+    "runs": 72,
+    "review": {
+      "accepted": 0,
+      "revised": 0,
+      "dropped": 0,
+      "waiting": 40
+    },
+    "drafted_by": {
+      "Claude Opus 5.5 (Claude Code subagent: red team)": 36,
+      "Claude Opus 5.5 (main Claude Code session)": 4
+    }
+  },
+  "split": null
+}

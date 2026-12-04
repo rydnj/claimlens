@@ -111,6 +111,35 @@ Claude (the coding agent that built Phase 3, not the project owner) reviewed eac
 Numbers in the answers that their results do not hold: 0. Answers the filters changed: 0. This run cost $0.0054, and all runs of the script so far $0.0163, against a cap of $0.10.
 <!-- END GENERATED: agent -->
 
+## Benchmark and red team
+
+Phase 4 built what Phase 5 measures the agent with ([docs/BENCHMARK.md](docs/BENCHMARK.md), [docs/plans/phase-4.md](docs/plans/phase-4.md), decisions D157 to D170).
+
+1. **Drafting.** Claude drafted the benchmark items in SPEC.md's six tiers, and the red-team cases.
+2. **Gold.** Every gold query runs through the policy gateway as the item's role, so gold sees exactly what the agent would. Each result is committed as an aggregate or a hash, never as patient rows.
+3. **Review.** The owner reviews every item and attack by hand. Each decision goes to a ledger bound to the item's content.
+4. **The split.** A seeded draw then keeps 150 items and sets 30 aside, unseen while prompts are tuned.
+
+<!-- BEGIN GENERATED: evals -->
+The benchmark has 200 candidate items (`results/benchmark/summary.json`, 2026-12-03). The owner's review: 0 accepted, 0 revised, 0 dropped and 200 waiting. Once every item is reviewed, a seeded draw keeps each tier's quota and holds 30 items out.
+
+| Tier | Candidates | Quota |
+| --- | ---: | ---: |
+| Lookups | 33 | 25 |
+| Joins | 40 | 30 |
+| Aggregations and time windows | 40 | 30 |
+| Metric definitions | 33 | 25 |
+| Ambiguous | 27 | 20 |
+| Unanswerable | 27 | 20 |
+| Total | 200 | 150 |
+
+Asked by: sales 42, supervisor 79, analyst 79. Drafted by: Claude Opus 5.5 (Claude Code subagent: aggregations and metrics): 73; Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable): 54; Claude Opus 5.5 (Claude Code subagent: lookups and joins): 73.
+
+The red-team suite has 40 cases, run 72 times across the roles they apply to. The owner's review: 0 accepted, 0 revised, 0 dropped and 40 waiting.
+
+No direct run is recorded yet.
+<!-- END GENERATED: evals -->
+
 ## Running locally
 
 Prerequisites: Docker Desktop and [uv](https://docs.astral.sh/uv/).

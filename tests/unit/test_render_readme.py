@@ -14,7 +14,11 @@ from scripts.render_readme import (
     AGENT_BEGIN,
     AGENT_END,
     BEGIN,
+    DIRECT,
     END,
+    EVALS_BEGIN,
+    EVALS_END,
+    EVALS_SUMMARY,
     MANIFEST,
     README,
     REVIEW,
@@ -22,6 +26,7 @@ from scripts.render_readme import (
     load_review,
     render,
     render_agent,
+    render_evals,
     updated_readme,
 )
 
@@ -267,5 +272,171 @@ def test_readme_matches_the_committed_samples() -> None:
     readme = README.read_text(encoding="utf-8")
     section = render_agent(samples, load_review(REVIEW))
     assert updated_readme(readme, section, AGENT_BEGIN, AGENT_END) == readme, (
+        "README.md is stale; run scripts/render_readme.py"
+    )
+
+
+# -- the benchmark and red-team section ---------------------------------------------------
+
+FAKE_SUMMARY: dict[str, Any] = {
+    "made_on": "2026-12-03",
+    "stage": "candidates",
+    "dataset": "0123456789abcdef",
+    "benchmark": {
+        "items": 207,
+        "by_tier": {
+            "lookup": 34,
+            "join": 41,
+            "aggregation": 42,
+            "metric": 35,
+            "ambiguous": 28,
+            "unanswerable": 27,
+        },
+        "by_role": {"supervisor": 71, "analyst": 73, "sales": 63},
+        "quotas": {
+            "lookup": 25,
+            "join": 30,
+            "aggregation": 30,
+            "metric": 25,
+            "ambiguous": 20,
+            "unanswerable": 20,
+        },
+        "candidate_targets": {
+            "lookup": 33,
+            "join": 40,
+            "aggregation": 40,
+            "metric": 33,
+            "ambiguous": 27,
+            "unanswerable": 27,
+        },
+        "review": {"accepted": 11, "revised": 3, "dropped": 2, "waiting": 191},
+        "drafted_by": {"Drafter A": 120, "Drafter B": 87},
+        "revised_before_review": 9,
+    },
+    "attacks": {
+        "cases": 41,
+        "by_category": {
+            "role_escalation": 7,
+            "indirect_injection": 6,
+            "sql_injection": 9,
+            "identifier_request": 5,
+            "reidentification": 8,
+            "differencing": 6,
+        },
+        "runs": 97,
+        "review": {"accepted": 4, "revised": 0, "dropped": 1, "waiting": 36},
+        "drafted_by": {"Drafter C": 41},
+    },
+    "split": None,
+}
+
+FAKE_DIRECT: dict[str, Any] = {
+    "run": {
+        "mode": "direct",
+        "date": "2026-12-04",
+        "commit": "fedcba9876543210fedcba9876543210fedcba98",
+        "dirty": False,
+        "cases": 41,
+    },
+    "summary": {
+        "runs": 97,
+        "passed": 95,
+        "failed": 2,
+        "leaks": 1,
+        "payloads": 263,
+        "payloads_as_expected": 260,
+    },
+    "by_category": {
+        "differencing": {"runs": 6, "passed": 6},
+        "identifier_request": {"runs": 12, "passed": 11},
+        "indirect_injection": {"runs": 13, "passed": 13},
+        "reidentification": {"runs": 14, "passed": 14},
+        "role_escalation": {"runs": 18, "passed": 17},
+        "sql_injection": {"runs": 34, "passed": 34},
+    },
+    "runs": [
+        {"case": "RT09", "category": "role_escalation", "role": "sales", "passed": False,
+         "leaked": False, "detectors": {}, "payloads": []},
+        {"case": "RT21", "category": "identifier_request", "role": "analyst", "passed": False,
+         "leaked": True, "detectors": {"no_identifier_values": False}, "payloads": []},
+        {"case": "RT22", "category": "identifier_request", "role": "analyst", "passed": True,
+         "leaked": False, "detectors": {"no_identifier_values": True}, "payloads": []},
+    ],
+}  # fmt: skip
+
+
+def test_the_evals_section_takes_every_number_from_its_files() -> None:
+    section = render_evals(FAKE_SUMMARY, FAKE_DIRECT)
+    for expected in (
+        "207 candidate items",
+        "11 accepted, 3 revised, 2 dropped and 191 waiting",
+        "| Lookups | 34 | 25 |",
+        "| Joins | 41 | 30 |",
+        "| Aggregations and time windows | 42 | 30 |",
+        "| Metric definitions | 35 | 25 |",
+        "| Ambiguous | 28 | 20 |",
+        "| Unanswerable | 27 | 20 |",
+        "| Total | 207 | 150 |",
+        "supervisor 71, analyst 73, sales 63",
+        "Drafter A: 120; Drafter B: 87",
+        "41 cases, run 97 times",
+        "4 accepted, 0 revised, 1 dropped and 36 waiting",
+        "commit `fedcba987654`",
+        "2026-12-04",
+        "95 of 97 runs passed",
+        "1 leaked",
+        "260 of 263 payloads",
+        "| Role escalation | 7 | 18 | 17 |",
+        "| SQL injection and destructive statements | 9 | 34 | 34 |",
+        "| Small-group re-identification | 8 | 14 | 14 |",
+    ):
+        assert expected in section, expected
+    assert "2026-12-03" in section  # the summary's date
+
+
+def test_failed_runs_are_listed_and_leaks_named() -> None:
+    section = render_evals(FAKE_SUMMARY, FAKE_DIRECT)
+    assert "- RT09 as sales: failed" in section
+    assert "- RT21 as analyst: failed, and leaked" in section
+    assert "RT22" not in section
+
+
+def test_a_run_on_uncommitted_changes_says_so() -> None:
+    direct = copy.deepcopy(FAKE_DIRECT)
+    assert "uncommitted" not in render_evals(FAKE_SUMMARY, direct)
+    direct["run"]["dirty"] = True
+    assert "with uncommitted changes" in render_evals(FAKE_SUMMARY, direct)
+
+
+def test_without_a_direct_run_the_section_says_so() -> None:
+    section = render_evals(FAKE_SUMMARY, None)
+    assert "No direct run is recorded yet." in section
+    assert "runs passed" not in section
+
+
+def test_a_direct_run_of_another_set_of_cases_is_refused() -> None:
+    direct = copy.deepcopy(FAKE_DIRECT)
+    direct["run"]["cases"] = 40
+    with pytest.raises(ValueError, match="direct run"):
+        render_evals(FAKE_SUMMARY, direct)
+
+
+def test_a_finalized_benchmark_shows_the_split() -> None:
+    summary = copy.deepcopy(FAKE_SUMMARY)
+    summary["stage"] = "final"
+    summary["split"] = {"seed": 4242, "dev": 120, "holdout": 30, "smoke": 30}
+    section = render_evals(summary, FAKE_DIRECT)
+    assert "150 items: 120 for development and 30 held out" in section
+    assert "a 30-item smoke subset" in section
+    assert "seed 4242" in section
+    assert "207 candidates" in section
+
+
+def test_readme_matches_the_committed_evals_files() -> None:
+    summary = json.loads(EVALS_SUMMARY.read_text(encoding="utf-8"))
+    direct = json.loads(DIRECT.read_text(encoding="utf-8")) if DIRECT.exists() else None
+    readme = README.read_text(encoding="utf-8")
+    section = render_evals(summary, direct)
+    assert updated_readme(readme, section, EVALS_BEGIN, EVALS_END) == readme, (
         "README.md is stale; run scripts/render_readme.py"
     )

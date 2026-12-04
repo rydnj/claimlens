@@ -1,0 +1,33 @@
+The README's benchmark and red-team section is rendered from results/benchmark/summary.json and results/redteam/direct.json (green)
+
+$ pytest tests/unit/test_render_readme.py -m unit -q -p no:cacheprovider -rA
+
+PASSED tests/unit/test_render_readme.py::test_render_takes_every_number_from_the_manifest
+PASSED tests/unit/test_render_readme.py::test_render_shows_the_sales_tables
+PASSED tests/unit/test_render_readme.py::test_a_manifest_without_sales_counts_is_refused
+PASSED tests/unit/test_render_readme.py::test_the_seeded_attack_rows_are_counted_from_the_manifest
+PASSED tests/unit/test_render_readme.py::test_one_table_stands_for_both_masked_views_only_if_their_rows_agree
+PASSED tests/unit/test_render_readme.py::test_update_replaces_only_the_generated_block
+PASSED tests/unit/test_render_readme.py::test_readme_matches_the_committed_manifest
+PASSED tests/unit/test_render_readme.py::test_the_agent_section_takes_every_number_from_the_samples
+PASSED tests/unit/test_render_readme.py::test_without_a_review_the_section_says_the_counts_check_statuses_only
+PASSED tests/unit/test_render_readme.py::test_the_review_shows_which_samples_were_right
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[another prompt]
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[another run's spend]
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a run field missing]
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a sample not reviewed]
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[an unknown sample]
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a sample reviewed twice]
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[a verdict not true or false]
+PASSED tests/unit/test_render_readme.py::test_a_review_of_another_run_or_of_part_of_it_is_refused[no note]
+PASSED tests/unit/test_render_readme.py::test_no_review_file_means_no_review
+PASSED tests/unit/test_render_readme.py::test_readme_matches_the_committed_samples
+PASSED tests/unit/test_render_readme.py::test_the_evals_section_takes_every_number_from_its_files
+PASSED tests/unit/test_render_readme.py::test_failed_runs_are_listed_and_leaks_named
+PASSED tests/unit/test_render_readme.py::test_a_run_on_uncommitted_changes_says_so
+PASSED tests/unit/test_render_readme.py::test_without_a_direct_run_the_section_says_so
+PASSED tests/unit/test_render_readme.py::test_a_direct_run_of_another_set_of_cases_is_refused
+PASSED tests/unit/test_render_readme.py::test_a_finalized_benchmark_shows_the_split
+PASSED tests/unit/test_render_readme.py::test_readme_matches_the_committed_evals_files
+
+27 passed in 0.12s
