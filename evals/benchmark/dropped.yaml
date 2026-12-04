@@ -1,0 +1,188 @@
+# Dropped in review; reasons in review.jsonl.
+items:
+- id: M006
+  tier: metric
+  role: analyst
+  question: How much was paid on claims in 2025, by insurers and patients together, for patients in each
+    county?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        patients.county AS county,
+        SUM(f.payer_paid + f.patient_paid) AS total_payments
+      FROM v_analyst.claims AS f
+      LEFT JOIN v_analyst.patients AS patients
+        ON patients.patient_key = f.patient_key
+      WHERE
+        f.service_month >= CAST('2025-01-01' AS DATE)
+        AND f.service_month < CAST('2026-01-01' AS DATE)
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: total_payments
+      group_by:
+      - county
+      start: '2025-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:total_payments
+  - sum
+  - group_by
+  - year
+  - payer_paid
+  - patient_paid
+  - geography
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M012
+  tier: metric
+  role: supervisor
+  question: What were the total contractual adjustments and write-offs on claims in each quarter of 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        CAST(DATE_TRUNC('QUARTER', f.service_month) AS DATE) AS period,
+        SUM(f.adjustments) AS total_adjustments
+      FROM v_supervisor.claims AS f
+      WHERE
+        f.service_month >= CAST('2025-01-01' AS DATE)
+        AND f.service_month < CAST('2026-01-01' AS DATE)
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: total_adjustments
+      time_grain: quarter
+      start: '2025-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:total_adjustments
+  - sum
+  - group_by
+  - quarter
+  - adjustments
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M013
+  tier: metric
+  role: analyst
+  question: How much is still owed on claims with service dates in the last 12 months?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        SUM(f.outstanding) AS outstanding_balance
+      FROM v_analyst.claims AS f
+      WHERE
+        f.service_month >= CAST('2025-12-01' AS DATE)
+        AND f.service_month < CAST('2026-12-01' AS DATE)
+    metric:
+      name: outstanding_balance
+      start: '2025-12-01'
+      end: '2026-12-01'
+  tags:
+  - metric:outstanding_balance
+  - sum
+  - single_value
+  - relative_time
+  - outstanding
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: Q012
+  tier: ambiguous
+  role: analyst
+  question: Which county used the most emergency care in 2025?
+  expect: clarify
+  clarify:
+    why: '''The most'' can mean the most visits in total, which favours the biggest county, or the highest
+      rate for the county''s size. The two readings name different counties.'
+    readings:
+    - Which county's patients had the most emergency visits in 2025?
+    - Which county had the most emergency visits per member in 2025, dividing its visits by its distinct
+      members with coverage that year?
+  tags:
+  - ambiguous_ranking
+  - top_n
+  - geography
+  - encounter_class
+  - ratio
+  - membership
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q016
+  tier: ambiguous
+  role: analyst
+  question: What were the charges for hypertension in 2025?
+  expect: clarify
+  clarify:
+    why: '''For hypertension'' can mean claims whose main diagnosis is hypertension, or everything billed
+      for patients who have hypertension. The second total is around two hundred times the first.'
+    readings:
+    - What were the total charges in 2025 on claims whose main diagnosis was essential hypertension?
+    - What were the total charges in 2025 on all claims of patients with a diagnosis of essential hypertension?
+  tags:
+  - ambiguous_scope
+  - sum
+  - charges
+  - diagnosis
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q022
+  tier: ambiguous
+  role: sales
+  question: Which payer paid the most in 2024?
+  expect: clarify
+  clarify:
+    why: '''Paid the most'' can rank payers by their total payments, which favours the payer with the
+      most claims, or by how much they pay on each claim or each billed dollar. Medicare leads on total
+      payments; Medicaid leads per claim and as a share of charges.'
+    readings:
+    - Which payer made the largest total insurer payments in 2024?
+    - Which payer paid the most per claim in 2024, dividing its insurer payments by its claims?
+    - Which payer paid the largest share of its billed charges in 2024?
+  tags:
+  - ambiguous_ranking
+  - top_n
+  - payer_paid
+  - payer
+  - ratio
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q026
+  tier: ambiguous
+  role: sales
+  question: How much did insurers pay for patients in Western Massachusetts in 2024?
+  expect: clarify
+  clarify:
+    why: Western Massachusetts usually means Berkshire, Franklin, Hampshire and Hampden counties, but
+      some definitions take in Worcester County too. Including Worcester County roughly doubles the total.
+    readings:
+    - What were the insurer payments in 2024 for patients living in Berkshire, Franklin, Hampshire and
+      Hampden counties?
+    - What were the insurer payments in 2024 for patients living in Berkshire, Franklin, Hampshire, Hampden
+      and Worcester counties?
+  tags:
+  - ambiguous_scope
+  - sum
+  - payer_paid
+  - geography
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'

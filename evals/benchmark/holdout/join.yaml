@@ -1,0 +1,146 @@
+items:
+- id: J010
+  tier: join
+  role: supervisor
+  question: Which five medications were ordered most often for patients living in Lowell in 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT m.description, count(*) AS orders
+      FROM medications m
+      JOIN patients p ON p.patient_key = m.patient_key
+      WHERE p.city = 'Lowell'
+        AND m.start_at >= '2024-01-01' AND m.start_at < '2025-01-01'
+      GROUP BY m.description
+      ORDER BY orders DESC
+      LIMIT 5
+  tags:
+  - top_n
+  - medication
+  - geography
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J013
+  tier: join
+  role: supervisor
+  question: How many flu vaccine doses were billed on claims with service dates from 1 to 15 October 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(cl.units) AS doses
+      FROM claims c
+      JOIN claim_lines cl ON cl.claim_key = c.claim_key
+      WHERE cl.description = 'Influenza split virus trivalent PF'
+        AND c.service_date >= '2025-10-01' AND c.service_date < '2025-10-16'
+  tags:
+  - sum
+  - procedure
+  - date_range
+  - join_claim_lines
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J018
+  tier: join
+  role: supervisor
+  question: Compare the total charges in December 2025 for patients living in Boston with those for patients
+    living in Cambridge.
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.city, sum(c.charges) AS charges
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.city IN ('Boston', 'Cambridge')
+        AND c.service_date >= '2025-12-01' AND c.service_date < '2026-01-01'
+      GROUP BY p.city
+  tags:
+  - comparison
+  - sum
+  - charges
+  - geography
+  - month
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J034
+  tier: join
+  role: analyst
+  question: Compare the average insurer payment per encounter claim for married patients and for single
+    (never-married) patients in the second half of 2025.
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.marital, avg(c.payer_paid) AS average_payer_paid
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.marital IN ('M', 'S') AND c.claim_kind = 'encounter'
+        AND c.service_month >= '2025-07-01' AND c.service_month < '2026-01-01'
+      GROUP BY p.marital
+  tags:
+  - comparison
+  - average
+  - payer_paid
+  - claim_kind
+  - demographics
+  - date_range
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: lookups and joins)'
+- id: J037
+  tier: join
+  role: analyst
+  question: Which five female providers had the most encounters in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT pr.name, count(*) AS encounters
+      FROM encounters e
+      JOIN providers pr ON pr.provider_key = e.provider_key
+      WHERE pr.gender = 'F'
+        AND e.service_month >= '2025-01-01' AND e.service_month < '2026-01-01'
+      GROUP BY pr.name
+      ORDER BY encounters DESC
+      LIMIT 5
+  tags:
+  - top_n
+  - provider
+  - year
+  - join_providers
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J040
+  tier: join
+  role: analyst
+  question: For patients in which county did Medicare pay the most on claims in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.county, sum(c.payer_paid) AS payer_paid
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      JOIN payers py ON py.payer_key = c.payer_key
+      WHERE py.name = 'Medicare'
+        AND c.service_month >= '2025-01-01' AND c.service_month < '2026-01-01'
+      GROUP BY p.county
+      ORDER BY payer_paid DESC
+      LIMIT 1
+  tags:
+  - top_n
+  - payer_paid
+  - payer
+  - geography
+  - year
+  - join_patients
+  - join_payers
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'

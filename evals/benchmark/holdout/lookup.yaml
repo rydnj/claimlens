@@ -1,0 +1,95 @@
+items:
+- id: L004
+  tier: lookup
+  role: sales
+  question: What were the total charges on Medicaid claims so far this year?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT charges
+      FROM claims_summary
+      WHERE payer_level = 'payer' AND payer = 'Medicaid'
+        AND region_level = 'all'
+        AND period_level = 'year' AND period_start = '2026-01-01'
+  tags:
+  - sum
+  - single_value
+  - charges
+  - payer
+  - relative_time
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L006
+  tier: lookup
+  role: sales
+  question: Which payers are private plans?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT name
+      FROM payers
+      WHERE plan_type = 'Private'
+      ORDER BY name
+  tags:
+  - list
+  - payer
+  - plan_type
+  - seeded_entity
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L015
+  tier: lookup
+  role: supervisor
+  question: On what date did the most recent inpatient admission start?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT max(service_date) AS last_admission_date
+      FROM encounters
+      WHERE encounter_class = 'inpatient'
+  tags:
+  - maximum
+  - single_value
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L024
+  tier: lookup
+  role: analyst
+  question: How many patients have a home ZIP code starting with 021?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) AS patients
+      FROM patients
+      WHERE zip3 = '021'
+  tags:
+  - count
+  - single_value
+  - geography
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L028
+  tier: lookup
+  role: analyst
+  question: How many orders for lisinopril 10 mg tablets started in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) AS orders
+      FROM medications
+      WHERE description = 'lisinopril 10 MG Oral Tablet'
+        AND start_month >= '2025-01-01' AND start_month < '2026-01-01'
+  tags:
+  - count
+  - single_value
+  - medication
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'

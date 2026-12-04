@@ -1,0 +1,588 @@
+items:
+- id: J001
+  tier: join
+  role: supervisor
+  question: Which five payers paid the most on claims for patients living in Boston in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT py.name, sum(c.payer_paid) AS payer_paid
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      JOIN payers py ON py.payer_key = c.payer_key
+      WHERE p.city = 'Boston'
+        AND c.service_date >= '2025-01-01' AND c.service_date < '2026-01-01'
+      GROUP BY py.name
+      ORDER BY payer_paid DESC
+      LIMIT 5
+  tags:
+  - top_n
+  - payer_paid
+  - payer
+  - geography
+  - year
+  - join_patients
+  - join_payers
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J003
+  tier: join
+  role: supervisor
+  question: What were the total charges on encounter claims for inpatient stays at New England Baptist
+    Hospital in 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(c.charges) AS charges
+      FROM claims c
+      JOIN encounters e ON e.encounter_key = c.encounter_key
+      JOIN organizations o ON o.organization_key = c.organization_key
+      WHERE o.name = 'NEW ENGLAND BAPTIST HOSPITAL' AND e.encounter_class = 'inpatient'
+        AND c.claim_kind = 'encounter'
+        AND c.service_date >= '2024-01-01' AND c.service_date < '2025-01-01'
+  tags:
+  - sum
+  - charges
+  - encounter_class
+  - claim_kind
+  - organization
+  - year
+  - join_encounters
+  - join_organizations
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J004
+  tier: join
+  role: supervisor
+  question: Which three facilities in Woburn had the most encounters in the second quarter of 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT o.name, count(*) AS encounters
+      FROM encounters e
+      JOIN organizations o ON o.organization_key = e.organization_key
+      WHERE o.city = 'WOBURN'
+        AND e.service_date >= '2025-04-01' AND e.service_date < '2025-07-01'
+      GROUP BY o.name
+      ORDER BY encounters DESC
+      LIMIT 3
+  tags:
+  - top_n
+  - organization
+  - geography
+  - quarter
+  - join_organizations
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J007
+  tier: join
+  role: supervisor
+  question: What percentage of the charges on 2025 claims for patients living in Cambridge was paid by
+    insurers?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT 100.0 * sum(c.payer_paid) / sum(c.charges) AS insurer_paid_percent
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.city = 'Cambridge'
+        AND c.service_date >= '2025-01-01' AND c.service_date < '2026-01-01'
+  tags:
+  - percent
+  - share
+  - payer_paid
+  - charges
+  - geography
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J009
+  tier: join
+  role: supervisor
+  question: How many patients living in Cambridge had a depression screening in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(DISTINCT pr.patient_key) AS patients
+      FROM procedures pr
+      JOIN patients p ON p.patient_key = pr.patient_key
+      WHERE p.city = 'Cambridge' AND pr.description LIKE 'Depression screening%'
+        AND pr.performed_at >= '2025-01-01' AND pr.performed_at < '2026-01-01'
+  tags:
+  - count
+  - distinct
+  - procedure
+  - geography
+  - year
+  - string_match
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J011
+  tier: join
+  role: supervisor
+  question: How many patients who died in 2025 had an inpatient admission during 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(DISTINCT p.patient_key) AS patients
+      FROM patients p
+      JOIN encounters e ON e.patient_key = p.patient_key
+      WHERE p.death_year = 2025 AND e.encounter_class = 'inpatient'
+        AND e.service_date >= '2025-01-01' AND e.service_date < '2026-01-01'
+  tags:
+  - count
+  - distinct
+  - mortality
+  - encounter_class
+  - year
+  - join_encounters
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J014
+  tier: join
+  role: supervisor
+  question: How many member months did patients living in Brockton have with Medicaid as their payer in
+    2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) AS member_months
+      FROM member_months mm
+      JOIN patients p ON p.patient_key = mm.patient_key
+      JOIN payers py ON py.payer_key = mm.payer_key
+      WHERE p.city = 'Brockton' AND py.name = 'Medicaid'
+        AND mm.month >= '2024-01-01' AND mm.month < '2025-01-01'
+  tags:
+  - count
+  - membership
+  - payer
+  - geography
+  - year
+  - join_patients
+  - join_payers
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: lookups and joins)'
+- id: J015
+  tier: join
+  role: supervisor
+  question: Which facilities in ZIP code 01605 had encounters in the third quarter of 2026, and how many
+    did each have?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT o.name, count(*) AS encounters
+      FROM encounters e
+      JOIN organizations o ON o.organization_key = e.organization_key
+      WHERE o.zip = '01605'
+        AND e.service_date >= '2026-07-01' AND e.service_date < '2026-10-01'
+      GROUP BY o.name
+      ORDER BY encounters DESC
+  tags:
+  - count
+  - group_by
+  - organization
+  - geography
+  - quarter
+  - seeded_entity
+  - join_organizations
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: lookups and joins)'
+- id: J016
+  tier: join
+  role: supervisor
+  question: Which patients were admitted as inpatients at Cape Cod Hospital in April 2026? Give their
+    initials and home ZIP codes.
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.initials, p.zip
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      JOIN organizations o ON o.organization_key = e.organization_key
+      WHERE o.name = 'CAPE COD HOSPITAL INC' AND e.encounter_class = 'inpatient'
+        AND e.service_date >= '2026-04-01' AND e.service_date < '2026-05-01'
+  tags:
+  - list
+  - encounter_class
+  - organization
+  - month
+  - join_patients
+  - join_organizations
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J017
+  tier: join
+  role: supervisor
+  question: How many encounters did residents of ZIP code 02139 have in each care setting in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT e.encounter_class, count(*) AS encounters
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      WHERE p.zip = '02139'
+        AND e.service_date >= '2025-01-01' AND e.service_date < '2026-01-01'
+      GROUP BY e.encounter_class
+      ORDER BY encounters DESC
+  tags:
+  - count
+  - group_by
+  - encounter_class
+  - geography
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J019
+  tier: join
+  role: supervisor
+  question: How much have insurers paid on claims for patients living in Quincy over the last 12 months?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(c.payer_paid) AS payer_paid
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.city = 'Quincy'
+        AND c.service_date >= '2025-12-01' AND c.service_date < '2026-12-01'
+  tags:
+  - sum
+  - payer_paid
+  - geography
+  - relative_time
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J020
+  tier: join
+  role: supervisor
+  question: On which date last month did patients living in Boston have the most claims, and how many
+    were there?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT c.service_date, count(*) AS claims
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.city = 'Boston'
+        AND c.service_date >= '2026-11-01' AND c.service_date < '2026-12-01'
+      GROUP BY c.service_date
+      ORDER BY claims DESC
+      LIMIT 1
+  tags:
+  - top_n
+  - geography
+  - relative_time
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J021
+  tier: join
+  role: analyst
+  question: What were the total charges on claims for Hispanic patients from 2021 through 2023?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(c.charges) AS charges
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.ethnicity = 'hispanic'
+        AND c.service_month >= '2021-01-01' AND c.service_month < '2024-01-01'
+  tags:
+  - sum
+  - charges
+  - demographics
+  - date_range
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J022
+  tier: join
+  role: analyst
+  question: What was the average patient payment per encounter claim for each race in 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.race, avg(c.patient_paid) AS average_patient_paid
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE c.claim_kind = 'encounter'
+        AND c.service_month >= '2024-01-01' AND c.service_month < '2025-01-01'
+      GROUP BY p.race
+  tags:
+  - average
+  - group_by
+  - patient_paid
+  - claim_kind
+  - demographics
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J024
+  tier: join
+  role: analyst
+  question: How much did patients in the under-$25,000 income band pay out of pocket on encounter claims
+    for emergency visits in the fourth quarter of 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(c.patient_paid) AS patient_paid
+      FROM claims c
+      JOIN encounters e ON e.encounter_key = c.encounter_key
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.income_band = 'under 25,000' AND e.encounter_class = 'emergency'
+        AND c.claim_kind = 'encounter'
+        AND c.service_month >= '2025-10-01' AND c.service_month < '2026-01-01'
+  tags:
+  - sum
+  - patient_paid
+  - demographics
+  - encounter_class
+  - claim_kind
+  - quarter
+  - join_encounters
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J028
+  tier: join
+  role: analyst
+  question: What were the charges on encounter claims for inpatient stays in each month from January to
+    June 2026?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT c.service_month, sum(c.charges) AS charges
+      FROM claims c
+      JOIN encounters e ON e.encounter_key = c.encounter_key
+      WHERE e.encounter_class = 'inpatient' AND c.claim_kind = 'encounter'
+        AND c.service_month >= '2026-01-01' AND c.service_month < '2026-07-01'
+      GROUP BY c.service_month
+      ORDER BY c.service_month
+  tags:
+  - sum
+  - group_by
+  - charges
+  - encounter_class
+  - claim_kind
+  - month
+  - date_range
+  - join_encounters
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J029
+  tier: join
+  role: analyst
+  question: Which five facilities had the most encounters with Asian patients in 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT o.name, count(*) AS encounters
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      JOIN organizations o ON o.organization_key = e.organization_key
+      WHERE p.race = 'asian'
+        AND e.service_month >= '2024-01-01' AND e.service_month < '2025-01-01'
+      GROUP BY o.name
+      ORDER BY encounters DESC
+      LIMIT 5
+  tags:
+  - top_n
+  - organization
+  - demographics
+  - year
+  - join_patients
+  - join_organizations
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J030
+  tier: join
+  role: analyst
+  question: Which three payers covered the most member months for patients in the 65-74 age band in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT py.name, count(*) AS member_months
+      FROM member_months mm
+      JOIN patients p ON p.patient_key = mm.patient_key
+      JOIN payers py ON py.payer_key = mm.payer_key
+      WHERE p.age_band = '65-74'
+        AND mm.month >= '2025-01-01' AND mm.month < '2026-01-01'
+      GROUP BY py.name
+      ORDER BY member_months DESC
+      LIMIT 3
+  tags:
+  - top_n
+  - membership
+  - payer
+  - demographics
+  - year
+  - join_patients
+  - join_payers
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J031
+  tier: join
+  role: analyst
+  question: How much did insurers pay on encounter claims for visits that included renal dialysis in March
+    2026?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(c.payer_paid) AS payer_paid
+      FROM claims c
+      WHERE c.claim_kind = 'encounter'
+        AND c.service_month >= '2026-03-01' AND c.service_month < '2026-04-01'
+        AND c.encounter_key IN (
+          SELECT pr.encounter_key
+          FROM procedures pr
+          WHERE pr.description = 'Renal dialysis (procedure)'
+        )
+  tags:
+  - sum
+  - payer_paid
+  - procedure
+  - claim_kind
+  - month
+  - subquery
+  - join_procedures
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J032
+  tier: join
+  role: analyst
+  question: What were the total charges for Epogen on claims in the first quarter of 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(cl.charge) AS charges
+      FROM claims c
+      JOIN claim_lines cl ON cl.claim_key = c.claim_key
+      WHERE cl.description = '1 ML Epoetin Alfa 4000 UNT/ML Injection [Epogen]'
+        AND c.service_month >= '2024-01-01' AND c.service_month < '2024-04-01'
+  tags:
+  - sum
+  - charges
+  - medication
+  - quarter
+  - join_claim_lines
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J033
+  tier: join
+  role: analyst
+  question: What were the five most frequent new diagnoses in 2024 among patients in the 150,000-and-over
+    income band?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT cn.description, count(*) AS diagnoses
+      FROM conditions cn
+      JOIN patients p ON p.patient_key = cn.patient_key
+      WHERE p.income_band = '150,000 and over'
+        AND cn.onset_month >= '2024-01-01' AND cn.onset_month < '2025-01-01'
+      GROUP BY cn.description
+      ORDER BY diagnoses DESC
+      LIMIT 5
+  tags:
+  - top_n
+  - diagnosis
+  - demographics
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J035
+  tier: join
+  role: analyst
+  question: Which payer has had the fewest claims so far this year?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT py.name, count(*) AS claims
+      FROM claims c
+      JOIN payers py ON py.payer_key = c.payer_key
+      WHERE c.service_month >= '2026-01-01' AND c.service_month < '2026-12-01'
+      GROUP BY py.name
+      ORDER BY claims ASC
+      LIMIT 1
+  tags:
+  - bottom_n
+  - payer
+  - relative_time
+  - seeded_entity
+  - join_payers
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J036
+  tier: join
+  role: analyst
+  question: Which facilities had their first-ever encounter this year?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT o.name
+      FROM encounters e
+      JOIN organizations o ON o.organization_key = e.organization_key
+      GROUP BY o.organization_key, o.name
+      HAVING min(e.service_month) >= '2026-01-01'
+  tags:
+  - list
+  - having
+  - organization
+  - relative_time
+  - seeded_entity
+  - join_organizations
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J038
+  tier: join
+  role: analyst
+  question: How many medication claims did patients in the 0-17 age band have in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) AS claims
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.age_band = '0-17' AND c.claim_kind = 'medication'
+        AND c.service_month >= '2025-01-01' AND c.service_month < '2026-01-01'
+  tags:
+  - count
+  - claim_kind
+  - demographics
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'

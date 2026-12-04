@@ -22,55 +22,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "A002": {
-   "item_sha256": "dfdb03a13887a925e4266ff9c1bdc70a00d47a3c147e245829bae254eeee77bb",
-   "columns": [
-    [
-     "day_of_week",
-     "text"
-    ],
-    [
-     "encounters",
-     "bigint"
-    ]
-   ],
-   "row_count": 7,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "79b7b3b43aaf3520cd8f37ccd7320bd81b0e6a3847ade4a714ceb4c76ce4d684",
-   "rows": [
-    [
-     "Friday",
-     312
-    ],
-    [
-     "Monday",
-     244
-    ],
-    [
-     "Saturday",
-     222
-    ],
-    [
-     "Sunday",
-     292
-    ],
-    [
-     "Thursday",
-     244
-    ],
-    [
-     "Tuesday",
-     255
-    ],
-    [
-     "Wednesday",
-     289
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "A003": {
    "item_sha256": "9c028bb77b26fff127359794ed786f53e2949b3b809c63d7f9a22a8fec9ba674",
    "columns": [
@@ -222,91 +173,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "A007": {
-   "item_sha256": "582d9de26d67614726fa12565d7ad90c21969beb4fc24aa8316fe84da88ab8bd",
-   "columns": [
-    [
-     "quarter",
-     "date"
-    ],
-    [
-     "plan_type",
-     "text"
-    ],
-    [
-     "admissions",
-     "bigint"
-    ]
-   ],
-   "row_count": 12,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "dd5bd0fb6a1e6c578f5e284e31f251b0e2007acee070bc9d3bf3032d85eb160a",
-   "rows": [
-    [
-     "2025-01-01",
-     "Government",
-     72
-    ],
-    [
-     "2025-01-01",
-     "No insurance",
-     6
-    ],
-    [
-     "2025-01-01",
-     "Private",
-     58
-    ],
-    [
-     "2025-04-01",
-     "Government",
-     77
-    ],
-    [
-     "2025-04-01",
-     "No insurance",
-     11
-    ],
-    [
-     "2025-04-01",
-     "Private",
-     62
-    ],
-    [
-     "2025-07-01",
-     "Government",
-     71
-    ],
-    [
-     "2025-07-01",
-     "No insurance",
-     3
-    ],
-    [
-     "2025-07-01",
-     "Private",
-     63
-    ],
-    [
-     "2025-10-01",
-     "Government",
-     84
-    ],
-    [
-     "2025-10-01",
-     "No insurance",
-     12
-    ],
-    [
-     "2025-10-01",
-     "Private",
-     39
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "A008": {
    "item_sha256": "70b5a5052136a2f8cbe920985e22e307ad2df40e92b7ae12a213ff1c6ed89d23",
    "columns": [
@@ -345,26 +211,6 @@
      1.705
     ]
    ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A009": {
-   "item_sha256": "599e73e9489cd921892a684c9479bddab533ba8a75605cf1426c2e2056fe3691",
-   "columns": [
-    [
-     "last_12_months",
-     "numeric"
-    ],
-    [
-     "previous_12_months",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "8fc203e89f597f99b96c56fe1a3ece6b6d2234e5197d4169598d9ade52a0b053",
-   "rows": null,
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
@@ -433,116 +279,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "A011": {
-   "item_sha256": "14dea0b5739d058083b9c90178314f3b9b90452deaf468426eca4710d1fa2b36",
-   "columns": [
-    [
-     "plan_type",
-     "text"
-    ],
-    [
-     "percent_without_patient_payment",
-     "numeric"
-    ]
-   ],
-   "row_count": 3,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "743639ee48724e23b05c53f9b8c830b424fad25ae68546ecb6c905129475f0ff",
-   "rows": [
-    [
-     "Private",
-     23.35
-    ],
-    [
-     "No insurance",
-     0
-    ],
-    [
-     "Government",
-     53.56
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A012": {
-   "item_sha256": "4f4b6f76b22750023fdf92fe6f1fc8f70954ff2189c9ae751e216446fc6952e7",
-   "columns": [
-    [
-     "county",
-     "text"
-    ],
-    [
-     "emergency_percent",
-     "numeric"
-    ]
-   ],
-   "row_count": 14,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "c6b1cda93e27b8cdb88720c8d0a6c2e907c6bebd7863b7d62e9a6b456ebe5ddf",
-   "rows": [
-    [
-     "Middlesex County",
-     4.28
-    ],
-    [
-     "Suffolk County",
-     3.25
-    ],
-    [
-     "Norfolk County",
-     3.27
-    ],
-    [
-     "Plymouth County",
-     3.23
-    ],
-    [
-     "Bristol County",
-     5.31
-    ],
-    [
-     "Essex County",
-     4.13
-    ],
-    [
-     "Nantucket County",
-     1.94
-    ],
-    [
-     "Franklin County",
-     4.07
-    ],
-    [
-     "Hampden County",
-     3.69
-    ],
-    [
-     "Worcester County",
-     4.21
-    ],
-    [
-     "Barnstable County",
-     2.66
-    ],
-    [
-     "Berkshire County",
-     3.27
-    ],
-    [
-     "Hampshire County",
-     4.48
-    ],
-    [
-     "Dukes County",
-     2.35
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "A013": {
    "item_sha256": "63abaef580bb10ee77bd85fc2356b35fcd4aa2b819e12e512560c566c7834211",
    "columns": [
@@ -579,26 +315,6 @@
     [
      "Cigna Health",
      28
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A014": {
-   "item_sha256": "90914f105691e507dd3da9102a93e246bfc5a06a3134e45b0cc62f6780bce2df",
-   "columns": [
-    [
-     "patients",
-     "bigint"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "9a3215989045a47cd68a2d50368c77647afd6400caced87ff79e2e162b5e7b2f",
-   "rows": [
-    [
-     282
     ]
    ],
    "dataset": "360d42ec437cb7a3",
@@ -644,112 +360,6 @@
     [
      "asian",
      6730906.47
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A016": {
-   "item_sha256": "ac83ac5f88a227760dee2554bb258167a244e9696828049e234e16c1d58e43ce",
-   "columns": [
-    [
-     "income_band",
-     "text"
-    ],
-    [
-     "percent_with_emergency_visit",
-     "numeric"
-    ]
-   ],
-   "row_count": 6,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "20bc730d0d57aed73195cb225320627b6f6120bf4b88d48e685f87413852beb4",
-   "rows": [
-    [
-     "100,000-149,999",
-     13.06
-    ],
-    [
-     "150,000 and over",
-     13.32
-    ],
-    [
-     "25,000-49,999",
-     15.96
-    ],
-    [
-     "50,000-74,999",
-     13.89
-    ],
-    [
-     "75,000-99,999",
-     12.93
-    ],
-    [
-     "under 25,000",
-     15.88
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A017": {
-   "item_sha256": "92031e6fa79afb6b64ede4d332b2c4e30189f9ef014c0fed1cc165ec92828893",
-   "columns": [
-    [
-     "encounter_class",
-     "text"
-    ],
-    [
-     "percent_change",
-     "numeric"
-    ]
-   ],
-   "row_count": 10,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "a1abd6410b0cc91460ba8d33555496696c4b8ad7865da037c00cea7fc1deb197",
-   "rows": [
-    [
-     "hospice",
-     -13.684
-    ],
-    [
-     "ambulatory",
-     2.267
-    ],
-    [
-     "virtual",
-     28.378
-    ],
-    [
-     "outpatient",
-     -0.828
-    ],
-    [
-     "emergency",
-     4.735
-    ],
-    [
-     "urgentcare",
-     -1.626
-    ],
-    [
-     "wellness",
-     0.716
-    ],
-    [
-     "snf",
-     15.328
-    ],
-    [
-     "inpatient",
-     -2.448
-    ],
-    [
-     "home",
-     53.39
     ]
    ],
    "dataset": "360d42ec437cb7a3",
@@ -803,141 +413,6 @@
     [
      "Essex County",
      8815
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A019": {
-   "item_sha256": "ec6fb5a95822d811e641af2e7eb27a49568bbda8d421617b7c1b793b0eb678af",
-   "columns": [
-    [
-     "month",
-     "date"
-    ],
-    [
-     "three_month_average",
-     "numeric"
-    ]
-   ],
-   "row_count": 11,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "219dff491a667dbb7672b0b093512c6af80d8045d9fb8a9fa3b819670b7f2796",
-   "rows": null,
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A020": {
-   "item_sha256": "26c3116176eeeec5de2069f634dd1073181eb495d5a8ec9be3e6347df0965b7b",
-   "columns": [
-    [
-     "month",
-     "date"
-    ],
-    [
-     "percent_change",
-     "numeric"
-    ]
-   ],
-   "row_count": 11,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "d2688d2676651fdec58fc929ad9a0d6c43c515699db0f06c0fda834dc41637a6",
-   "rows": null,
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A021": {
-   "item_sha256": "7fd8a7973439e98bc70aa8c8dda46bb32465b579f832b4f4fb60075c00dca0af",
-   "columns": [
-    [
-     "gender",
-     "text"
-    ],
-    [
-     "age_band",
-     "text"
-    ],
-    [
-     "encounters",
-     "bigint"
-    ]
-   ],
-   "row_count": 14,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "b58007feee06064eac56eb21b04559b2a106703977ba4f79d2814fa8ab3902e3",
-   "rows": [
-    [
-     "M",
-     "50-64",
-     5163
-    ],
-    [
-     "F",
-     "18-34",
-     5965
-    ],
-    [
-     "M",
-     "0-17",
-     3023
-    ],
-    [
-     "F",
-     "35-49",
-     4722
-    ],
-    [
-     "F",
-     "0-17",
-     3653
-    ],
-    [
-     "F",
-     "65-74",
-     3925
-    ],
-    [
-     "M",
-     "75-84",
-     2357
-    ],
-    [
-     "M",
-     "65-74",
-     3648
-    ],
-    [
-     "F",
-     "50-64",
-     5346
-    ],
-    [
-     "F",
-     "85+",
-     1053
-    ],
-    [
-     "F",
-     "75-84",
-     2210
-    ],
-    [
-     "M",
-     "85+",
-     1802
-    ],
-    [
-     "M",
-     "18-34",
-     2165
-    ],
-    [
-     "M",
-     "35-49",
-     2280
     ]
    ],
    "dataset": "360d42ec437cb7a3",
@@ -1159,39 +634,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "A028": {
-   "item_sha256": "d20425f39724d926d25fd3286204f8d449b0dd14c0a5784726269ba634d68218",
-   "columns": [
-    [
-     "plan_type",
-     "text"
-    ],
-    [
-     "percent_of_charges",
-     "numeric"
-    ]
-   ],
-   "row_count": 3,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "217e52f4345c5a09917bc34eeb285b8ab84437f3b9c4a6e0958c4323ced537bc",
-   "rows": [
-    [
-     "Government",
-     45.69
-    ],
-    [
-     "No insurance",
-     5.34
-    ],
-    [
-     "Private",
-     48.97
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "A029": {
    "item_sha256": "fdee62bc64e4583103e966dff0dd98b21a58508654ba3f2e773d61eae4c44fef",
    "columns": [
@@ -1334,26 +776,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "A031": {
-   "item_sha256": "8e34fb3d14f8b0182b654f080facb15184c10c0cceb32bf7b6975096bd7a9279",
-   "columns": [
-    [
-     "percent_change",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "6e5bd3a4f4831186fdfeff8b0321bf490addde64c11aa776fee1ac77b2101312",
-   "rows": [
-    [
-     -6.71
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "A032": {
    "item_sha256": "227dba7871ef64d391ed1b475f6e3620f2992e82e1c88f5e1e56ae5b454bc724",
    "columns": [
@@ -1456,26 +878,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "A034": {
-   "item_sha256": "b56e6fef105c18170e4eacec63595bbdb550d57161a980612b6e179707d62e9e",
-   "columns": [
-    [
-     "median_monthly_claims",
-     "double precision"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "3e0b3fc2ff0409ce400d6cae130ae21a1930df1a8fe80f7352b5a3755116ecec",
-   "rows": [
-    [
-     7065.5
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "A035": {
    "item_sha256": "d0ab748a62a00d4d28311b6c12dc202ddf65840a749bfea3f4c6bd36ed2f2e4e",
    "columns": [
@@ -1536,35 +938,6 @@
     [
      "2026-11-01",
      7071.7
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A036": {
-   "item_sha256": "3e5248a558a22d6ba43ccb73060cde407fde1e08bb0f8ea903778c776b8ccbf2",
-   "columns": [
-    [
-     "payer",
-     "text"
-    ]
-   ],
-   "row_count": 4,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "c2be41064015e0e90f76b01de18a36d71ee23c2fdca628b7a8f562f749f91577",
-   "rows": [
-    [
-     "Dual Eligible"
-    ],
-    [
-     "Humana"
-    ],
-    [
-     "Medicaid"
-    ],
-    [
-     "Medicare"
     ]
    ],
    "dataset": "360d42ec437cb7a3",
@@ -1756,31 +1129,6 @@
     [
      "Worcester County",
      38.4
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "A040": {
-   "item_sha256": "86d1fd10d340209f6151cd2684fd9cbfa1fecbed11a377b1349b7a88d737be78",
-   "columns": [
-    [
-     "month",
-     "date"
-    ],
-    [
-     "charges",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "78d30b8422b316afdccd9972f603ba7eb11bed8d57400de8effc8c08e1ad63b6",
-   "rows": [
-    [
-     "2025-05-01",
-     10529503.07
     ]
    ],
    "dataset": "360d42ec437cb7a3",

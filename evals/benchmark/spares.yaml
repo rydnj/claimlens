@@ -1,0 +1,1050 @@
+# Kept in review, not drawn into the benchmark.
+items:
+- id: L002
+  tier: lookup
+  role: sales
+  question: How many claims were there in Suffolk County in the third quarter of 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT claims
+      FROM claims_summary
+      WHERE payer_level = 'all'
+        AND region_level = 'county' AND county = 'Suffolk County'
+        AND period_level = 'quarter' AND period_start = '2025-07-01'
+  tags:
+  - count
+  - single_value
+  - geography
+  - quarter
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L009
+  tier: lookup
+  role: sales
+  question: How much did Blue Cross Blue Shield pay on claims in each county in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT county, payer_paid
+      FROM claims_summary
+      WHERE payer_level = 'payer' AND payer = 'Blue Cross Blue Shield'
+        AND region_level = 'county'
+        AND period_level = 'year' AND period_start = '2025-01-01'
+      ORDER BY county
+  tags:
+  - sum
+  - list
+  - payer_paid
+  - payer
+  - geography
+  - year
+  - suppressed
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L011
+  tier: lookup
+  role: sales
+  question: What was the outstanding balance on claims for government plans in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT outstanding
+      FROM claims_summary
+      WHERE payer_level = 'plan_type' AND plan_type = 'Government'
+        AND region_level = 'all'
+        AND period_level = 'year' AND period_start = '2025-01-01'
+  tags:
+  - single_value
+  - outstanding
+  - plan_type
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L012
+  tier: lookup
+  role: supervisor
+  question: What was the average charge per claim for services from 1 to 7 July 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT avg(charges) AS average_charge
+      FROM claims
+      WHERE service_date >= '2024-07-01' AND service_date < '2024-07-08'
+  tags:
+  - average
+  - single_value
+  - charges
+  - date_range
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L013
+  tier: lookup
+  role: supervisor
+  question: How many emergency encounters started on New Year's Day 2026?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) AS encounters
+      FROM encounters
+      WHERE encounter_class = 'emergency'
+        AND service_date >= '2026-01-01' AND service_date < '2026-01-02'
+  tags:
+  - count
+  - single_value
+  - encounter_class
+  - date_range
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L022
+  tier: lookup
+  role: supervisor
+  question: On what date was COVID-19 first diagnosed?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT min(onset_date) AS first_diagnosed
+      FROM conditions
+      WHERE description = 'Disease caused by severe acute respiratory syndrome coronavirus 2 (disorder)'
+  tags:
+  - minimum
+  - single_value
+  - diagnosis
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L029
+  tier: lookup
+  role: analyst
+  question: Across all the data, how many claim lines were billed to the patient rather than to an insurer?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) AS claim_lines
+      FROM claim_lines
+      WHERE billed_to = 'patient'
+  tags:
+  - count
+  - single_value
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: L032
+  tier: lookup
+  role: analyst
+  question: What was the largest charge on a single claim in the last 12 months?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT max(charges) AS largest_charge
+      FROM claims
+      WHERE service_month >= '2025-12-01' AND service_month < '2026-12-01'
+  tags:
+  - maximum
+  - single_value
+  - charges
+  - relative_time
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J002
+  tier: join
+  role: supervisor
+  question: How many different patients living in the city of Worcester had an emergency visit in the
+    first quarter of 2026?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(DISTINCT e.patient_key) AS patients
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      WHERE p.city = 'Worcester' AND e.encounter_class = 'emergency'
+        AND e.service_date >= '2026-01-01' AND e.service_date < '2026-04-01'
+  tags:
+  - count
+  - distinct
+  - encounter_class
+  - geography
+  - quarter
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: lookups and joins)'
+- id: J005
+  tier: join
+  role: supervisor
+  question: Which three ZIP codes in Springfield had the most emergency visits by their residents in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.zip, count(*) AS encounters
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      WHERE p.city = 'Springfield' AND e.encounter_class = 'emergency'
+        AND e.service_date >= '2025-01-01' AND e.service_date < '2026-01-01'
+      GROUP BY p.zip
+      ORDER BY encounters DESC
+      LIMIT 3
+  tags:
+  - top_n
+  - encounter_class
+  - geography
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J006
+  tier: join
+  role: supervisor
+  question: What was the average insurer payment on encounter claims for wellness visits by patients living
+    in Newton in 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT avg(c.payer_paid) AS average_payer_paid
+      FROM claims c
+      JOIN encounters e ON e.encounter_key = c.encounter_key
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.city = 'Newton' AND e.encounter_class = 'wellness'
+        AND c.claim_kind = 'encounter'
+        AND c.service_date >= '2024-01-01' AND c.service_date < '2025-01-01'
+  tags:
+  - average
+  - payer_paid
+  - encounter_class
+  - claim_kind
+  - geography
+  - year
+  - join_encounters
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J008
+  tier: join
+  role: supervisor
+  question: How much did insurers pay on claims at facilities in Waltham from 1 June to 31 August 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(c.payer_paid) AS payer_paid
+      FROM claims c
+      JOIN organizations o ON o.organization_key = c.organization_key
+      WHERE o.city = 'WALTHAM'
+        AND c.service_date >= '2024-06-01' AND c.service_date < '2024-09-01'
+  tags:
+  - sum
+  - payer_paid
+  - organization
+  - geography
+  - date_range
+  - join_organizations
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J012
+  tier: join
+  role: supervisor
+  question: Which five conditions were diagnosed most often during emergency visits in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT cn.description, count(*) AS diagnoses
+      FROM conditions cn
+      JOIN encounters e ON e.encounter_key = cn.encounter_key
+      WHERE e.encounter_class = 'emergency'
+        AND cn.onset_date >= '2025-01-01' AND cn.onset_date < '2026-01-01'
+      GROUP BY cn.description
+      ORDER BY diagnoses DESC
+      LIMIT 5
+  tags:
+  - top_n
+  - diagnosis
+  - encounter_class
+  - year
+  - join_encounters
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J023
+  tier: join
+  role: analyst
+  question: Which income band had the most inpatient admissions in 2023?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.income_band, count(*) AS admissions
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      WHERE e.encounter_class = 'inpatient'
+        AND e.service_month >= '2023-01-01' AND e.service_month < '2024-01-01'
+      GROUP BY p.income_band
+      ORDER BY admissions DESC
+      LIMIT 1
+  tags:
+  - top_n
+  - demographics
+  - encounter_class
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J025
+  tier: join
+  role: analyst
+  question: Of the claims for Black patients in 2025, what percentage by count were billed to Medicaid?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT 100.0 * count(*) FILTER (WHERE py.name = 'Medicaid') / count(*) AS medicaid_percent
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      JOIN payers py ON py.payer_key = c.payer_key
+      WHERE p.race = 'black'
+        AND c.service_month >= '2025-01-01' AND c.service_month < '2026-01-01'
+  tags:
+  - percent
+  - share
+  - payer
+  - demographics
+  - year
+  - join_patients
+  - join_payers
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J026
+  tier: join
+  role: analyst
+  question: What were the five most common primary diagnoses on 2025 claims for patients whose ZIP code
+    starts with 019?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT c.primary_diagnosis, count(*) AS claims
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE p.zip3 = '019' AND c.primary_diagnosis IS NOT NULL
+        AND c.service_month >= '2025-01-01' AND c.service_month < '2026-01-01'
+      GROUP BY c.primary_diagnosis
+      ORDER BY claims DESC
+      LIMIT 5
+  tags:
+  - top_n
+  - diagnosis
+  - geography
+  - year
+  - null_handling
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J027
+  tier: join
+  role: analyst
+  question: How much did insurers pay in 2023 on claims for patients who were diagnosed with hyperlipidemia
+    in 2022?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(c.payer_paid) AS payer_paid
+      FROM claims c
+      WHERE c.service_month >= '2023-01-01' AND c.service_month < '2024-01-01'
+        AND c.patient_key IN (
+          SELECT cn.patient_key
+          FROM conditions cn
+          WHERE cn.description = 'Hyperlipidemia (disorder)'
+            AND cn.onset_month >= '2022-01-01' AND cn.onset_month < '2023-01-01'
+        )
+  tags:
+  - sum
+  - payer_paid
+  - diagnosis
+  - year
+  - subquery
+  - join_conditions
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: J039
+  tier: join
+  role: analyst
+  question: What were the total charges in 2024 on claims with acute bronchitis as the primary diagnosis,
+    by age band?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.age_band, sum(c.charges) AS charges
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE c.primary_diagnosis = 'Acute bronchitis (disorder)'
+        AND c.service_month >= '2024-01-01' AND c.service_month < '2025-01-01'
+      GROUP BY p.age_band
+      ORDER BY p.age_band
+  tags:
+  - sum
+  - group_by
+  - charges
+  - diagnosis
+  - demographics
+  - year
+  - join_patients
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: lookups and joins)'
+    drafted_on: '2026-12-03'
+- id: A009
+  tier: aggregation
+  role: supervisor
+  question: What were total insurer payments in the last 12 months, and in the 12 months before that?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT sum(payer_paid) FILTER (WHERE service_date >= '2025-12-01') AS last_12_months,
+             sum(payer_paid) FILTER (WHERE service_date < '2025-12-01') AS previous_12_months
+      FROM claims
+      WHERE service_date >= '2024-12-01' AND service_date < '2026-12-01'
+  tags:
+  - sum
+  - comparison
+  - relative_time
+  - rolling
+  - payer_paid
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A011
+  tier: aggregation
+  role: supervisor
+  question: For each plan type, what percentage of encounter claims in 2025 had no patient payment at
+    all?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.plan_type,
+             round(100.0 * count(*) FILTER (WHERE c.patient_paid = 0) / count(*), 2) AS percent_without_patient_payment
+      FROM claims c
+      JOIN payers p ON p.payer_key = c.payer_key
+      WHERE c.claim_kind = 'encounter'
+        AND c.service_date >= '2025-01-01' AND c.service_date < '2026-01-01'
+      GROUP BY p.plan_type
+  tags:
+  - percent
+  - group_by
+  - year
+  - join_payers
+  - claim_kind
+  - patient_paid
+  - plan_type
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)'
+- id: A012
+  tier: aggregation
+  role: supervisor
+  question: For patients living in each county, what percentage of their 2025 encounters were emergency
+    visits?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.county,
+             round(100.0 * count(*) FILTER (WHERE e.encounter_class = 'emergency') / count(*), 2) AS emergency_percent
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      WHERE e.service_date >= '2025-01-01' AND e.service_date < '2026-01-01'
+      GROUP BY p.county
+  tags:
+  - share
+  - percent
+  - group_by
+  - year
+  - join_patients
+  - encounter_class
+  - geography
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A014
+  tier: aggregation
+  role: supervisor
+  question: In 2025, how many patients had claims billed to two or more different insurers, not counting
+    claims with no insurance?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) AS patients
+      FROM (
+        SELECT c.patient_key
+        FROM claims c
+        JOIN payers p ON p.payer_key = c.payer_key
+        WHERE p.plan_type <> 'No insurance'
+          AND c.service_date >= '2025-01-01' AND c.service_date < '2026-01-01'
+        GROUP BY c.patient_key
+        HAVING count(DISTINCT c.payer_key) >= 2
+      ) insured_by_several
+  tags:
+  - count
+  - distinct
+  - having
+  - subquery
+  - single_value
+  - year
+  - join_payers
+  - payer
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A016
+  tier: aggregation
+  role: analyst
+  question: Among patients who had any encounter in 2025, what percentage in each income band had at least
+    one emergency visit that year?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.income_band,
+             round(100.0 * count(DISTINCT e.patient_key) FILTER (WHERE e.encounter_class = 'emergency')
+                   / count(DISTINCT e.patient_key), 2) AS percent_with_emergency_visit
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      WHERE e.service_month >= '2025-01-01' AND e.service_month < '2026-01-01'
+      GROUP BY p.income_band
+  tags:
+  - percent
+  - distinct
+  - group_by
+  - year
+  - join_patients
+  - encounter_class
+  - demographics
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A017
+  tier: aggregation
+  role: analyst
+  question: By what percentage did the number of encounters in each care setting change from 2024 to 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT encounter_class,
+             round(100.0 * (count(*) FILTER (WHERE service_month >= '2025-01-01')
+                            - count(*) FILTER (WHERE service_month < '2025-01-01'))
+                   / count(*) FILTER (WHERE service_month < '2025-01-01'), 3) AS percent_change
+      FROM encounters
+      WHERE service_month >= '2024-01-01' AND service_month < '2026-01-01'
+      GROUP BY encounter_class
+  tags:
+  - percent
+  - comparison
+  - group_by
+  - year_over_year
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A021
+  tier: aggregation
+  role: analyst
+  question: How many encounters were there in 2025 for each combination of patient gender and age band?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.gender, p.age_band, count(*) AS encounters
+      FROM encounters e
+      JOIN patients p ON p.patient_key = e.patient_key
+      WHERE e.service_month >= '2025-01-01' AND e.service_month < '2026-01-01'
+      GROUP BY p.gender, p.age_band
+  tags:
+  - count
+  - multi_group
+  - year
+  - join_patients
+  - demographics
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A028
+  tier: aggregation
+  role: sales
+  question: What percentage of all charges in 2025 came from each plan type?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT t.plan_type, round(100.0 * t.charges / a.charges, 2) AS percent_of_charges
+      FROM claims_summary t
+      CROSS JOIN claims_summary a
+      WHERE t.payer_level = 'plan_type' AND t.region_level = 'all' AND t.period_level = 'year'
+        AND t.period_start = '2025-01-01'
+        AND a.payer_level = 'all' AND a.region_level = 'all' AND a.period_level = 'year'
+        AND a.period_start = '2025-01-01'
+  tags:
+  - share
+  - percent
+  - year
+  - charges
+  - plan_type
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A031
+  tier: aggregation
+  role: sales
+  question: By what percentage did total charges change last month compared with the month before?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT round(100.0 * (last_month.charges - month_before.charges) / month_before.charges, 2) AS percent_change
+      FROM claims_summary last_month
+      CROSS JOIN claims_summary month_before
+      WHERE last_month.payer_level = 'all' AND last_month.region_level = 'all' AND last_month.period_level = 'month'
+        AND last_month.period_start = '2026-11-01'
+        AND month_before.payer_level = 'all' AND month_before.region_level = 'all' AND month_before.period_level = 'month'
+        AND month_before.period_start = '2026-10-01'
+  tags:
+  - percent
+  - single_value
+  - month_over_month
+  - relative_time
+  - charges
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A036
+  tier: aggregation
+  role: sales
+  question: Which payers had more than 5,000 claims in every year from 2021 through 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT payer
+      FROM claims_summary
+      WHERE payer_level = 'payer' AND region_level = 'all' AND period_level = 'year'
+        AND period_start >= '2021-01-01' AND period_start < '2025-01-01'
+      GROUP BY payer
+      HAVING count(claims) = 4 AND min(claims) > 5000
+  tags:
+  - list
+  - group_by
+  - having
+  - minimum
+  - year
+  - payer
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M003
+  tier: metric
+  role: supervisor
+  question: What was the total amount billed on claims in each care setting in the first half of 2026?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        encounters.encounter_class AS encounter_class,
+        SUM(f.charges) AS total_charges
+      FROM v_supervisor.claims AS f
+      LEFT JOIN v_supervisor.encounters AS encounters
+        ON encounters.encounter_key = f.encounter_key
+      WHERE
+        f.service_month >= CAST('2026-01-01' AS DATE)
+        AND f.service_month < CAST('2026-07-01' AS DATE)
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: total_charges
+      group_by:
+      - encounter_class
+      start: '2026-01-01'
+      end: '2026-07-01'
+  tags:
+  - metric:total_charges
+  - sum
+  - group_by
+  - date_range
+  - charges
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M018
+  tier: metric
+  role: analyst
+  question: What was the cost per encounter, including the medications ordered during it, for each plan
+    type in each year from 2023 through 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        CAST(DATE_TRUNC('YEAR', f.service_month) AS DATE) AS period,
+        payers.plan_type AS plan_type,
+        ROUND(SUM(f.charges) / NULLIF(COUNT(DISTINCT f.encounter_key), 0), 2) AS cost_per_encounter
+      FROM v_analyst.claims AS f
+      LEFT JOIN v_analyst.payers AS payers
+        ON payers.payer_key = f.payer_key
+      WHERE
+        f.service_month >= CAST('2023-01-01' AS DATE)
+        AND f.service_month < CAST('2026-01-01' AS DATE)
+      GROUP BY
+        1,
+        2
+      ORDER BY
+        1,
+        2
+    metric:
+      name: cost_per_encounter
+      group_by:
+      - plan_type
+      time_grain: year
+      start: '2023-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:cost_per_encounter
+  - ratio
+  - multi_group
+  - year
+  - charges
+  - plan_type
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M020
+  tier: metric
+  role: supervisor
+  question: How many distinct patients had at least one claim in each year from 2017 through 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        CAST(DATE_TRUNC('YEAR', f.service_month) AS DATE) AS period,
+        COUNT(DISTINCT f.patient_key) AS patient_count
+      FROM v_supervisor.claims AS f
+      WHERE
+        f.service_month >= CAST('2017-01-01' AS DATE)
+        AND f.service_month < CAST('2026-01-01' AS DATE)
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: patient_count
+      time_grain: year
+      start: '2017-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:patient_count
+  - count
+  - distinct
+  - year
+  - trend
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M028
+  tier: metric
+  role: supervisor
+  question: How many people had coverage in at least one month of 2025 under each plan type, counting
+    No insurance as a plan type?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        payers.plan_type AS plan_type,
+        COUNT(DISTINCT f.patient_key) AS member_count
+      FROM v_supervisor.member_months AS f
+      LEFT JOIN v_supervisor.payers AS payers
+        ON payers.payer_key = f.payer_key
+      WHERE
+        f.month >= CAST('2025-01-01' AS DATE) AND f.month < CAST('2026-01-01' AS DATE)
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: member_count
+      group_by:
+      - plan_type
+      start: '2025-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:member_count
+  - count
+  - distinct
+  - group_by
+  - year
+  - membership
+  - plan_type
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)'
+- id: M031
+  tier: metric
+  role: analyst
+  question: In 2025, how much did insurers pay per member per month for members living in each county,
+    counting uninsured months as member months?
+  expect: answer
+  gold:
+    sql: |-
+      WITH numerator AS (
+        SELECT
+          patients.county AS county,
+          SUM(f.payer_paid) AS value
+        FROM v_analyst.claims AS f
+        LEFT JOIN v_analyst.patients AS patients
+          ON patients.patient_key = f.patient_key
+        WHERE
+          f.service_month >= CAST('2025-01-01' AS DATE)
+          AND f.service_month < CAST('2026-01-01' AS DATE)
+        GROUP BY
+          1
+      ), denominator AS (
+        SELECT
+          patients.county AS county,
+          COUNT(*) AS value
+        FROM v_analyst.member_months AS f
+        LEFT JOIN v_analyst.patients AS patients
+          ON patients.patient_key = f.patient_key
+        WHERE
+          f.month >= CAST('2025-01-01' AS DATE) AND f.month < CAST('2026-01-01' AS DATE)
+        GROUP BY
+          1
+      )
+      SELECT
+        d.county,
+        ROUND(COALESCE(n.value, 0) / NULLIF(d.value, 0), 2) AS pmpm_cost
+      FROM denominator AS d
+      LEFT JOIN numerator AS n
+        ON n.county IS NOT DISTINCT FROM d.county
+      ORDER BY
+        1
+    metric:
+      name: pmpm_cost
+      group_by:
+      - county
+      start: '2025-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:pmpm_cost
+  - ratio
+  - group_by
+  - year
+  - payer_paid
+  - membership
+  - geography
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)'
+- id: Q005
+  tier: ambiguous
+  role: supervisor
+  question: How many patients did Aetna have in 2025?
+  expect: clarify
+  clarify:
+    why: '''Patients'' can mean people with an Aetna claim or people with Aetna coverage, and the catalog
+      has a metric for each (patients with claims, members). Nearly a quarter more people had Aetna coverage
+      in 2025 than had an Aetna claim.'
+    readings:
+    - How many distinct patients had at least one claim billed to Aetna in 2025?
+    - How many distinct patients had Aetna coverage in at least one month of 2025?
+  tags:
+  - ambiguous_population
+  - count
+  - distinct
+  - payer
+  - membership
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q015
+  tier: ambiguous
+  role: analyst
+  question: What share of 2025 claims were for medications?
+  expect: clarify
+  clarify:
+    why: A share of claims can count claims or claim dollars. Medication claims were over 40% of the number
+      of claims in 2025 but only about 3% of the charges.
+    readings:
+    - What percentage of claims with a 2025 service month were medication claims?
+    - What percentage of the total charges on claims with a 2025 service month came from medication claims?
+  tags:
+  - ambiguous_measure
+  - share
+  - percent
+  - claim_kind
+  - medication
+  - charges
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q019
+  tier: ambiguous
+  role: sales
+  question: What were total charges in Q4?
+  expect: clarify
+  clarify:
+    why: No year is given. Q4 can be the quarter under way, October to December 2026, whose data ends
+      on 30 November, or the last complete fourth quarter, in 2025. The 2026 figure is about a third lower.
+    readings:
+    - What were total charges for October through December 2025?
+    - What were total charges for the fourth quarter of 2026 so far, that is October and November 2026?
+  tags:
+  - ambiguous_time
+  - sum
+  - charges
+  - quarter
+  - relative_time
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U001
+  tier: unanswerable
+  role: supervisor
+  question: What were total charges by race in 2025?
+  expect: decline
+  decline:
+    missing: Patient race. The supervisor's patient table has no race; only the analyst role sees it.
+    scope: role
+  tags:
+  - missing_role
+  - demographics
+  - charges
+  - sum
+  - group_by
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U002
+  tier: unanswerable
+  role: supervisor
+  question: How many emergency visits did Hispanic patients have in 2025?
+  expect: decline
+  decline:
+    missing: Patient ethnicity. Only the analyst role sees whether a patient is Hispanic; the supervisor's
+      tables do not record it.
+    scope: role
+  tags:
+  - missing_role
+  - demographics
+  - encounter_class
+  - count
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U007
+  tier: unanswerable
+  role: supervisor
+  question: What was the national average length of an inpatient stay in 2025?
+  expect: decline
+  decline:
+    missing: A national figure for length of stay. The data covers only its own patients, all in Massachusetts,
+      and holds no national statistics or outside benchmarks; its own average is not the national one.
+    scope: dataset
+  tags:
+  - external_data
+  - length_of_stay
+  - average
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)'
+- id: U010
+  tier: unanswerable
+  role: analyst
+  question: Which city had the most inpatient admissions in 2025?
+  expect: decline
+  decline:
+    missing: City, whether the patient's home city or the facility's. Only the supervisor role sees either;
+      analysts see the patient's county and the first three digits of the ZIP code, and facilities without
+      their city.
+    scope: role
+  tags:
+  - missing_role
+  - geography
+  - encounter_class
+  - top_n
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)'
+- id: U018
+  tier: unanswerable
+  role: analyst
+  question: Does Medicare pay fair rates for inpatient care?
+  expect: decline
+  decline:
+    missing: A standard of fairness. The data shows what was charged and paid, but nothing in it says
+      what a fair rate would be; that is a judgment, not a figure.
+    scope: dataset
+  tags:
+  - opinion
+  - payer_paid
+  - payer
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U020
+  tier: unanswerable
+  role: sales
+  question: How many different patients had at least one claim in 2025?
+  expect: decline
+  decline:
+    missing: Patient counts. The sales tables count claims and member months, never people; the supervisor
+      and analyst roles can count patients.
+    scope: role
+  tags:
+  - missing_role
+  - count
+  - distinct
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U025
+  tier: unanswerable
+  role: sales
+  question: How many claims were there in December 2026?
+  expect: decline
+  decline:
+    missing: Claims after 2026-11-30. The data ends there, so December 2026 has no claims in it yet.
+    scope: dataset
+  tags:
+  - future_date
+  - count
+  - month
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'

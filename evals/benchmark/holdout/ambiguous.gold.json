@@ -1,0 +1,5 @@
+{
+ "generated": "by uv run python -m evals gold; do not edit by hand",
+ "tier": "ambiguous",
+ "snapshots": {}
+}

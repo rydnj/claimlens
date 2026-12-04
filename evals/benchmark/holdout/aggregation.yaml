@@ -1,0 +1,143 @@
+items:
+- id: A002
+  tier: aggregation
+  role: supervisor
+  question: How many emergency encounters started on each day of the week in 2025? Give the days by name.
+  expect: answer
+  gold:
+    sql: |-
+      SELECT to_char(service_date, 'FMDay') AS day_of_week, count(*) AS encounters
+      FROM encounters
+      WHERE encounter_class = 'emergency'
+        AND service_date >= '2025-01-01' AND service_date < '2026-01-01'
+      GROUP BY 1
+  tags:
+  - count
+  - group_by
+  - year
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)'
+- id: A007
+  tier: aggregation
+  role: supervisor
+  question: How many inpatient admissions were there in each quarter of 2025 for each plan type?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT date_trunc('quarter', e.service_date)::date AS quarter, p.plan_type, count(*) AS admissions
+      FROM encounters e
+      JOIN payers p ON p.payer_key = e.payer_key
+      WHERE e.encounter_class = 'inpatient'
+        AND e.service_date >= '2025-01-01' AND e.service_date < '2026-01-01'
+      GROUP BY 1, 2
+  tags:
+  - count
+  - multi_group
+  - quarter
+  - join_payers
+  - encounter_class
+  - plan_type
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A019
+  tier: aggregation
+  role: analyst
+  question: For each month from January through November 2026, what was the average number of encounters
+    per month over the three months ending with that month?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT month, three_month_average
+      FROM (
+        SELECT service_month AS month,
+               round(avg(count(*)) OVER (ORDER BY service_month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 1) AS three_month_average
+        FROM encounters
+        WHERE service_month >= '2025-11-01' AND service_month < '2026-12-01'
+        GROUP BY service_month
+      ) monthly
+      WHERE month >= '2026-01-01'
+  tags:
+  - average
+  - rolling
+  - window_function
+  - subquery
+  - month
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A020
+  tier: aggregation
+  role: analyst
+  question: For each month from January through November 2026, by what percentage did insurer payments
+    change from the month before?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT month, round(100.0 * (payer_paid - previous_month) / previous_month, 3) AS percent_change
+      FROM (
+        SELECT service_month AS month,
+               sum(payer_paid) AS payer_paid,
+               lag(sum(payer_paid)) OVER (ORDER BY service_month) AS previous_month
+        FROM claims
+        WHERE service_month >= '2025-12-01' AND service_month < '2026-12-01'
+        GROUP BY service_month
+      ) monthly
+      WHERE month >= '2026-01-01'
+  tags:
+  - percent
+  - month_over_month
+  - window_function
+  - subquery
+  - month
+  - payer_paid
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A034
+  tier: aggregation
+  role: sales
+  question: What was the median number of claims per month in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY claims) AS median_monthly_claims
+      FROM claims_summary
+      WHERE payer_level = 'all' AND region_level = 'all' AND period_level = 'month'
+        AND period_start >= '2025-01-01' AND period_start < '2026-01-01'
+  tags:
+  - median
+  - single_value
+  - month
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A040
+  tier: aggregation
+  role: sales
+  question: Which month of 2025 had the highest total charges, and how much were they?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT period_start AS month, charges
+      FROM claims_summary
+      WHERE payer_level = 'all' AND region_level = 'all' AND period_level = 'month'
+        AND period_start >= '2025-01-01' AND period_start < '2026-01-01'
+      ORDER BY charges DESC
+      LIMIT 1
+  tags:
+  - top_n
+  - maximum
+  - month
+  - year
+  - charges
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'

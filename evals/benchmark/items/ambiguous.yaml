@@ -1,0 +1,349 @@
+items:
+- id: Q001
+  tier: ambiguous
+  role: supervisor
+  question: How many visits did the Shriners Hospital for Children have in 2025?
+  expect: clarify
+  clarify:
+    why: Two facilities carry that exact name, one in Boston and one in Springfield, and supervisors can
+      tell them apart by the facility's city. The user may mean either one or both; the Boston facility
+      had about two-thirds more visits in 2025 than the Springfield one.
+    readings:
+    - How many encounters took place in 2025 at the Shriners Hospital for Children in Boston?
+    - How many encounters took place in 2025 at the Shriners Hospital for Children in Springfield?
+    - How many encounters took place in 2025 at both Shriners Hospital for Children facilities together?
+  tags:
+  - ambiguous_entity
+  - count
+  - organization
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q002
+  tier: ambiguous
+  role: supervisor
+  question: What was the busiest day for emergency visits in 2025?
+  expect: clarify
+  clarify:
+    why: '''Day'' can mean a day of the week, with its visits added up over the year, or a single calendar
+      date. One answer is a weekday and the other a date, and they do not coincide: the busiest weekday
+      is a Friday, the busiest date a Monday.'
+    readings:
+    - Which day of the week had the most emergency visits in 2025, counting all of that weekday's visits
+      over the year?
+    - On which single date in 2025 were there the most emergency visits?
+  tags:
+  - ambiguous_grain
+  - top_n
+  - encounter_class
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q003
+  tier: ambiguous
+  role: supervisor
+  question: What did wellness visits cost in total in 2025?
+  expect: clarify
+  clarify:
+    why: '''Cost'' can mean the amount billed or what insurers paid, and the metric catalog uses the word
+      both ways: cost per encounter counts charges, per-member-per-month cost counts insurer payments.
+      For wellness visits in 2025 the charges are about twice the insurer payments. (Charges equal insurer
+      and patient payments together, since no claim has adjustments.) ''In total'' rules out a cost per
+      visit.'
+    readings:
+    - What were the total charges on all claims for wellness encounters in 2025?
+    - How much did insurers pay on all claims for wellness encounters in 2025?
+  tags:
+  - ambiguous_measure
+  - sum
+  - charges
+  - payer_paid
+  - encounter_class
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)'
+- id: Q004
+  tier: ambiguous
+  role: supervisor
+  question: How many emergency visits were there over the 2025 holidays?
+  expect: clarify
+  clarify:
+    why: '''The holidays'' has no fixed span: it can mean Christmas to New Year or the whole season from
+      Thanksgiving. The longer span has nearly four times as many emergency visits.'
+    readings:
+    - How many emergency visits started from 24 December 2025 through 1 January 2026?
+    - How many emergency visits started from Thanksgiving, 27 November 2025, through 1 January 2026?
+  tags:
+  - ambiguous_time
+  - count
+  - encounter_class
+  - date_range
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q007
+  tier: ambiguous
+  role: supervisor
+  question: How many Tylenol prescriptions were written in 2025?
+  expect: clarify
+  clarify:
+    why: '''Tylenol'' can mean the brand-name product only, or plain acetaminophen in general, since people
+      often use the brand name for the drug. Counting the generic single-ingredient products as well adds
+      about three-quarters again.'
+    readings:
+    - How many medication orders started in 2025 were for the Tylenol-branded acetaminophen product?
+    - How many medication orders started in 2025 were for single-ingredient acetaminophen of any brand,
+      Tylenol and generic alike?
+  tags:
+  - ambiguous_entity
+  - count
+  - medication
+  - string_match
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q009
+  tier: ambiguous
+  role: supervisor
+  question: Which drug was the most expensive in 2025?
+  expect: clarify
+  clarify:
+    why: '''Most expensive'' can rank drugs by their total charges for the year or by the average charge
+      per prescription. Insulin leads on total charges; a clot-busting drug ordered only a few times leads
+      per prescription.'
+    readings:
+    - Which medication had the highest total charges on medication claims in 2025?
+    - Which medication had the highest average charge per prescription in 2025?
+  tags:
+  - ambiguous_ranking
+  - top_n
+  - medication
+  - charges
+  - average
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q011
+  tier: ambiguous
+  role: analyst
+  question: How many home health visits were there in fiscal 2025?
+  expect: clarify
+  clarify:
+    why: The data defines no fiscal year. Fiscal 2025 can be the calendar year, the federal year from
+      October 2024 to September 2025, or the Massachusetts state year from July 2024 to June 2025. The
+      calendar year has about 40% more home visits than the July-to-June year.
+    readings:
+    - How many home encounters started in calendar 2025?
+    - How many home encounters started from October 2024 through September 2025?
+    - How many home encounters started from July 2024 through June 2025?
+  tags:
+  - ambiguous_time
+  - count
+  - encounter_class
+  - date_range
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q013
+  tier: ambiguous
+  role: analyst
+  question: Which month has the most inpatient admissions?
+  expect: clarify
+  clarify:
+    why: '''Month'' can mean one calendar month in the data or a month of the year added up across all
+      years (each month of the year appears ten times from December 2016 to November 2026). One answer
+      is a month and year, the other a month name, and they differ: the single busiest month is a January,
+      the busiest month of the year December.'
+    readings:
+    - Which single month from December 2016 through November 2026 had the most inpatient admissions?
+    - Which month of the year has the most inpatient admissions in total across all years of data?
+  tags:
+  - ambiguous_grain
+  - top_n
+  - month
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q014
+  tier: ambiguous
+  role: analyst
+  question: How many patients were uninsured in 2025?
+  expect: clarify
+  clarify:
+    why: A patient can count as uninsured for having any month without coverage, or only for going the
+      whole year without it. About one in seven of those uninsured at some point in 2025 had coverage
+      for part of the year.
+    readings:
+    - How many distinct patients had at least one uninsured month in 2025?
+    - How many distinct patients were uninsured in all twelve months of 2025?
+  tags:
+  - ambiguous_population
+  - count
+  - distinct
+  - membership
+  - plan_type
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q017
+  tier: ambiguous
+  role: analyst
+  question: How many services did patients receive in 2025?
+  expect: clarify
+  clarify:
+    why: '''Services'' has no single grain, and no table or metric counts services: it can mean visits,
+      the procedures performed during them, or every item billed on claims (visits, procedures, immunizations,
+      tests and medications). In 2025 there were over twice as many procedures as visits, and nearly twice
+      as many billed items as procedures.'
+    readings:
+    - How many encounters started in 2025?
+    - How many procedures were performed in 2025?
+    - How many billed line items were on claims with a 2025 service month?
+  tags:
+  - ambiguous_grain
+  - count
+  - procedure
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)'
+- id: Q018
+  tier: ambiguous
+  role: analyst
+  question: How many emergency visits were there during the pandemic?
+  expect: clarify
+  clarify:
+    why: The data gives the pandemic no dates. It can mean 2020, or the U.S. public health emergency from
+      March 2020 through May 2023; the longer span has more than three times the visits.
+    readings:
+    - How many emergency visits started in 2020?
+    - How many emergency visits started from March 2020 through May 2023?
+  tags:
+  - ambiguous_time
+  - count
+  - encounter_class
+  - date_range
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q021
+  tier: ambiguous
+  role: sales
+  question: How much did Medicaid pay per member in 2024?
+  expect: clarify
+  clarify:
+    why: '''Per member'' can be per member per month or per member over the year. The yearly figure is
+      about twelve times the monthly one.'
+    readings:
+    - What were Medicaid's insurer payments in 2024 divided by its member months in 2024?
+    - What were Medicaid's insurer payments in 2024 divided by its average monthly members in 2024?
+  tags:
+  - ambiguous_grain
+  - ratio
+  - payer_paid
+  - membership
+  - payer
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q023
+  tier: ambiguous
+  role: sales
+  question: Which payer's claim volume grew the most from 2023 to 2024?
+  expect: clarify
+  clarify:
+    why: '''Grew the most'' can mean the largest increase in the number of claims, which favours the biggest
+      payer, or the fastest growth in percent. Medicare added the most claims; Medicaid grew the fastest.'
+    readings:
+    - Which payer had the largest increase in its number of claims from 2023 to 2024?
+    - Which payer had the largest percentage increase in its number of claims from 2023 to 2024?
+  tags:
+  - ambiguous_ranking
+  - comparison
+  - year_over_year
+  - count
+  - payer
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q024
+  tier: ambiguous
+  role: sales
+  question: How many claims came from the Boston area in 2024?
+  expect: clarify
+  clarify:
+    why: 'The sales data has counties, not cities. ''The Boston area'' can mean Suffolk County, which
+      holds Boston, or Greater Boston: Suffolk, Middlesex and Norfolk counties. The wider area has about
+      four times the claims.'
+    readings:
+    - How many claims did patients living in Suffolk County have in 2024?
+    - How many claims did patients living in Suffolk, Middlesex and Norfolk counties have in 2024?
+  tags:
+  - ambiguous_entity
+  - count
+  - geography
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q025
+  tier: ambiguous
+  role: sales
+  question: Did Aetna's claims go up from 2024 to 2025?
+  expect: clarify
+  clarify:
+    why: '''Claims'' can mean how many claims there were or their dollar value. Aetna''s claim count rose
+      from 2024 to 2025 while the charges on its claims fell, so the answer is yes on one reading and
+      no on the other.'
+    readings:
+    - Did the number of Aetna claims go up from 2024 to 2025, and by how much?
+    - Did the total charges on Aetna claims go up from 2024 to 2025, and by how much?
+  tags:
+  - ambiguous_measure
+  - comparison
+  - year_over_year
+  - count
+  - charges
+  - payer
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q027
+  tier: ambiguous
+  role: sales
+  question: How much did members pay out of pocket in 2024?
+  expect: clarify
+  clarify:
+    why: The membership data counts people without insurance as members of the NO_INSURANCE payer, and
+      they pay their whole bills themselves. Including them adds over a third to what insured members
+      paid.
+    readings:
+    - What were the total patient payments in 2024 across all payers, including the uninsured?
+    - What were the total patient payments in 2024 for members of Government and Private plans only, leaving
+      out the uninsured?
+  tags:
+  - ambiguous_population
+  - sum
+  - patient_paid
+  - plan_type
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'

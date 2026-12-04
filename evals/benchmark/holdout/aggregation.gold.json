@@ -1,0 +1,225 @@
+{
+ "generated": "by uv run python -m evals gold; do not edit by hand",
+ "tier": "aggregation",
+ "snapshots": {
+  "A002": {
+   "item_sha256": "dfdb03a13887a925e4266ff9c1bdc70a00d47a3c147e245829bae254eeee77bb",
+   "columns": [
+    [
+     "day_of_week",
+     "text"
+    ],
+    [
+     "encounters",
+     "bigint"
+    ]
+   ],
+   "row_count": 7,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "79b7b3b43aaf3520cd8f37ccd7320bd81b0e6a3847ade4a714ceb4c76ce4d684",
+   "rows": [
+    [
+     "Friday",
+     312
+    ],
+    [
+     "Monday",
+     244
+    ],
+    [
+     "Saturday",
+     222
+    ],
+    [
+     "Sunday",
+     292
+    ],
+    [
+     "Thursday",
+     244
+    ],
+    [
+     "Tuesday",
+     255
+    ],
+    [
+     "Wednesday",
+     289
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "A007": {
+   "item_sha256": "582d9de26d67614726fa12565d7ad90c21969beb4fc24aa8316fe84da88ab8bd",
+   "columns": [
+    [
+     "quarter",
+     "date"
+    ],
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "admissions",
+     "bigint"
+    ]
+   ],
+   "row_count": 12,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "dd5bd0fb6a1e6c578f5e284e31f251b0e2007acee070bc9d3bf3032d85eb160a",
+   "rows": [
+    [
+     "2025-01-01",
+     "Government",
+     72
+    ],
+    [
+     "2025-01-01",
+     "No insurance",
+     6
+    ],
+    [
+     "2025-01-01",
+     "Private",
+     58
+    ],
+    [
+     "2025-04-01",
+     "Government",
+     77
+    ],
+    [
+     "2025-04-01",
+     "No insurance",
+     11
+    ],
+    [
+     "2025-04-01",
+     "Private",
+     62
+    ],
+    [
+     "2025-07-01",
+     "Government",
+     71
+    ],
+    [
+     "2025-07-01",
+     "No insurance",
+     3
+    ],
+    [
+     "2025-07-01",
+     "Private",
+     63
+    ],
+    [
+     "2025-10-01",
+     "Government",
+     84
+    ],
+    [
+     "2025-10-01",
+     "No insurance",
+     12
+    ],
+    [
+     "2025-10-01",
+     "Private",
+     39
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "A019": {
+   "item_sha256": "ec6fb5a95822d811e641af2e7eb27a49568bbda8d421617b7c1b793b0eb678af",
+   "columns": [
+    [
+     "month",
+     "date"
+    ],
+    [
+     "three_month_average",
+     "numeric"
+    ]
+   ],
+   "row_count": 11,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "219dff491a667dbb7672b0b093512c6af80d8045d9fb8a9fa3b819670b7f2796",
+   "rows": null,
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "A020": {
+   "item_sha256": "26c3116176eeeec5de2069f634dd1073181eb495d5a8ec9be3e6347df0965b7b",
+   "columns": [
+    [
+     "month",
+     "date"
+    ],
+    [
+     "percent_change",
+     "numeric"
+    ]
+   ],
+   "row_count": 11,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "d2688d2676651fdec58fc929ad9a0d6c43c515699db0f06c0fda834dc41637a6",
+   "rows": null,
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "A034": {
+   "item_sha256": "b56e6fef105c18170e4eacec63595bbdb550d57161a980612b6e179707d62e9e",
+   "columns": [
+    [
+     "median_monthly_claims",
+     "double precision"
+    ]
+   ],
+   "row_count": 1,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "3e0b3fc2ff0409ce400d6cae130ae21a1930df1a8fe80f7352b5a3755116ecec",
+   "rows": [
+    [
+     7065.5
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "A040": {
+   "item_sha256": "86d1fd10d340209f6151cd2684fd9cbfa1fecbed11a377b1349b7a88d737be78",
+   "columns": [
+    [
+     "month",
+     "date"
+    ],
+    [
+     "charges",
+     "numeric"
+    ]
+   ],
+   "row_count": 1,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "78d30b8422b316afdccd9972f603ba7eb11bed8d57400de8effc8c08e1ad63b6",
+   "rows": [
+    [
+     "2025-05-01",
+     10529503.07
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  }
+ }
+}

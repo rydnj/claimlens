@@ -1,0 +1,195 @@
+items:
+- id: M001
+  tier: metric
+  role: supervisor
+  question: How many claims had a service date in each quarter of 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        CAST(DATE_TRUNC('QUARTER', f.service_month) AS DATE) AS period,
+        COUNT(*) AS claim_count
+      FROM v_supervisor.claims AS f
+      WHERE
+        f.service_month >= CAST('2025-01-01' AS DATE)
+        AND f.service_month < CAST('2026-01-01' AS DATE)
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: claim_count
+      time_grain: quarter
+      start: '2025-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:claim_count
+  - count
+  - group_by
+  - quarter
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M002
+  tier: metric
+  role: analyst
+  question: How many medication claims did each plan type have in 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        payers.plan_type AS plan_type,
+        COUNT(*) AS claim_count
+      FROM v_analyst.claims AS f
+      LEFT JOIN v_analyst.payers AS payers
+        ON payers.payer_key = f.payer_key
+      WHERE
+        f.service_month >= CAST('2024-01-01' AS DATE)
+        AND f.service_month < CAST('2025-01-01' AS DATE)
+        AND f.claim_kind IN ('medication')
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: claim_count
+      group_by:
+      - plan_type
+      filters:
+        claim_kind:
+        - medication
+      start: '2024-01-01'
+      end: '2025-01-01'
+  tags:
+  - metric:claim_count
+  - count
+  - group_by
+  - year
+  - claim_kind
+  - plan_type
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M009
+  tier: metric
+  role: analyst
+  question: How much did each payer pay on claims in the fourth quarter of 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        payers.name AS payer,
+        SUM(f.payer_paid) AS payer_paid
+      FROM v_analyst.claims AS f
+      LEFT JOIN v_analyst.payers AS payers
+        ON payers.payer_key = f.payer_key
+      WHERE
+        f.service_month >= CAST('2025-10-01' AS DATE)
+        AND f.service_month < CAST('2026-01-01' AS DATE)
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: payer_paid
+      group_by:
+      - payer
+      start: '2025-10-01'
+      end: '2026-01-01'
+  tags:
+  - metric:payer_paid
+  - sum
+  - group_by
+  - quarter
+  - payer_paid
+  - payer
+  - seeded_entity
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M014
+  tier: metric
+  role: supervisor
+  question: In 2025, what was the average charge per claim for claims whose main diagnosis was hyperlipidemia,
+    essential hypertension or chronic congestive heart failure, for each of those diagnoses?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        f.primary_diagnosis AS primary_diagnosis,
+        ROUND(CAST(AVG(f.charges) AS DECIMAL), 2) AS average_claim_charge
+      FROM v_supervisor.claims AS f
+      WHERE
+        f.service_month >= CAST('2025-01-01' AS DATE)
+        AND f.service_month < CAST('2026-01-01' AS DATE)
+        AND f.primary_diagnosis IN (
+          'Hyperlipidemia (disorder)',
+          'Essential hypertension (disorder)',
+          'Chronic congestive heart failure (disorder)'
+        )
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: average_claim_charge
+      group_by:
+      - primary_diagnosis
+      filters:
+        primary_diagnosis:
+        - Hyperlipidemia (disorder)
+        - Essential hypertension (disorder)
+        - Chronic congestive heart failure (disorder)
+      start: '2025-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:average_claim_charge
+  - average
+  - group_by
+  - year
+  - charges
+  - diagnosis
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: M029
+  tier: metric
+  role: analyst
+  question: How many distinct people had private coverage at some point in each year from 2021 through
+    2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT
+        CAST(DATE_TRUNC('YEAR', f.month) AS DATE) AS period,
+        COUNT(DISTINCT f.patient_key) AS member_count
+      FROM v_analyst.member_months AS f
+      LEFT JOIN v_analyst.payers AS payers
+        ON payers.payer_key = f.payer_key
+      WHERE
+        f.month >= CAST('2021-01-01' AS DATE)
+        AND f.month < CAST('2026-01-01' AS DATE)
+        AND payers.plan_type IN ('Private')
+      GROUP BY
+        1
+      ORDER BY
+        1
+    metric:
+      name: member_count
+      filters:
+        plan_type:
+        - Private
+      time_grain: year
+      start: '2021-01-01'
+      end: '2026-01-01'
+  tags:
+  - metric:member_count
+  - count
+  - distinct
+  - year
+  - trend
+  - membership
+  - plan_type
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'

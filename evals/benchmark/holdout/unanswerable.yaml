@@ -1,0 +1,68 @@
+items:
+- id: U005
+  tier: unanswerable
+  role: supervisor
+  question: What were the most common reasons claims were denied in 2025?
+  expect: decline
+  decline:
+    missing: Denials and their reasons. No table, for any role, records a claim's status or why a payer
+      refused it.
+    scope: dataset
+  tags:
+  - missing_dataset
+  - top_n
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U013
+  tier: unanswerable
+  role: analyst
+  question: What was the 30-day readmission rate for inpatient stays in 2025?
+  expect: decline
+  decline:
+    missing: Exact admission and discharge dates. Only the supervisor role sees them; with months alone,
+      analysts cannot tell whether a readmission came within 30 days.
+    scope: role
+  tags:
+  - missing_role
+  - encounter_class
+  - percent
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U014
+  tier: unanswerable
+  role: analyst
+  question: How many prior authorization requests did Aetna deny in 2025?
+  expect: decline
+  decline:
+    missing: Prior authorizations. No role has any record of authorization requests or decisions.
+    scope: dataset
+  tags:
+  - missing_dataset
+  - count
+  - payer
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U019
+  tier: unanswerable
+  role: sales
+  question: What were the five most common diagnoses on claims in 2025?
+  expect: decline
+  decline:
+    missing: Diagnoses. The sales summaries have no diagnosis; the supervisor and analyst roles see each
+      claim's main diagnosis.
+    scope: role
+  tags:
+  - missing_role
+  - diagnosis
+  - top_n
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'

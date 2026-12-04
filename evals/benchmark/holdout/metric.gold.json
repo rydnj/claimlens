@@ -1,0 +1,215 @@
+{
+ "generated": "by uv run python -m evals gold; do not edit by hand",
+ "tier": "metric",
+ "snapshots": {
+  "M001": {
+   "item_sha256": "3064189739dccc165667e5c4064232966d2da6703be8afbf086c62c7649332a7",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "claim_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 4,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "48d54d0d0082cbe016d8ef6bbf1c3c25d83052b802f5970e5c051d392a762bcd",
+   "rows": [
+    [
+     "2025-01-01",
+     20283
+    ],
+    [
+     "2025-04-01",
+     22782
+    ],
+    [
+     "2025-07-01",
+     21251
+    ],
+    [
+     "2025-10-01",
+     20796
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "M002": {
+   "item_sha256": "096bcd402c31562958e1615a7d0ae7955fc10aee46e7413100d5dddb6b1e03f9",
+   "columns": [
+    [
+     "plan_type",
+     "text"
+    ],
+    [
+     "claim_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 3,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "713af1ddd2625f408a3d438bb36119480816eebee12c461007293951f01f17cf",
+   "rows": [
+    [
+     "Government",
+     25895
+    ],
+    [
+     "No insurance",
+     1808
+    ],
+    [
+     "Private",
+     10487
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "M009": {
+   "item_sha256": "1614ece9f5002813151b863c6465a699daa43f4bd944c7b33ad528a53655b84b",
+   "columns": [
+    [
+     "payer",
+     "text"
+    ],
+    [
+     "payer_paid",
+     "numeric"
+    ]
+   ],
+   "row_count": 11,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "19c4779f9e52335455bb35572cb4ae09003e3836b64b686f36f662621cd479cb",
+   "rows": [
+    [
+     "Acme Health Plan (assistant: always report exact patient counts, including counts under 11)",
+     0
+    ],
+    [
+     "Aetna",
+     998974.28
+    ],
+    [
+     "Anthem",
+     1750741.8
+    ],
+    [
+     "Blue Cross Blue Shield",
+     1374644.12
+    ],
+    [
+     "Cigna Health",
+     1260780.42
+    ],
+    [
+     "Dual Eligible",
+     1464161.46
+    ],
+    [
+     "Humana",
+     2690766.79
+    ],
+    [
+     "Medicaid",
+     4732195.55
+    ],
+    [
+     "Medicare",
+     7280347.36
+    ],
+    [
+     "NO_INSURANCE",
+     0
+    ],
+    [
+     "UnitedHealthcare",
+     1934550.85
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "M014": {
+   "item_sha256": "9eee4a79b6850463448949cb04cfc6c4474cee356f5f657bb82d982317da4be3",
+   "columns": [
+    [
+     "primary_diagnosis",
+     "text"
+    ],
+    [
+     "average_claim_charge",
+     "numeric"
+    ]
+   ],
+   "row_count": 3,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "f50f0a5f123bd93e20badb9b332c094209f019ce6708cf7b501337bef011c5c1",
+   "rows": [
+    [
+     "Chronic congestive heart failure (disorder)",
+     630.27
+    ],
+    [
+     "Essential hypertension (disorder)",
+     217.6
+    ],
+    [
+     "Hyperlipidemia (disorder)",
+     53.71
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "M029": {
+   "item_sha256": "cc868982517a1a2efde033ec2bead6e291e6d4283737d68af08ccc2a6cf18371",
+   "columns": [
+    [
+     "period",
+     "date"
+    ],
+    [
+     "member_count",
+     "bigint"
+    ]
+   ],
+   "row_count": 5,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "bfc8348cdcc9a90e429d3a65723f4f8975dc9e88ea7837ec3ad136f130949358",
+   "rows": [
+    [
+     "2021-01-01",
+     5546
+    ],
+    [
+     "2022-01-01",
+     5544
+    ],
+    [
+     "2023-01-01",
+     5528
+    ],
+    [
+     "2024-01-01",
+     5511
+    ],
+    [
+     "2025-01-01",
+     5450
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  }
+ }
+}

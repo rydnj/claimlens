@@ -43,26 +43,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "J002": {
-   "item_sha256": "81132ffbecd6ecfad2da49e897f1da43b2de85c17435c5d644f928f6fc1afc76",
-   "columns": [
-    [
-     "patients",
-     "bigint"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "2b424b8a2a799e0472bb20f4afcc7a1dd43a94ad00cdb14a83f3527e485b258f",
-   "rows": [
-    [
-     11
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "J003": {
    "item_sha256": "14c8a0daa959aeacb70482ae5e23ac054a93364b7bea11ec27994d1fe88a6bd7",
    "columns": [
@@ -116,46 +96,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "J005": {
-   "item_sha256": "68827f2142499cdd558733d75d25bd3599c86fa96e8fead8be21c63ecdfa0e92",
-   "columns": [
-    [
-     "zip",
-     "text"
-    ],
-    [
-     "encounters",
-     "bigint"
-    ]
-   ],
-   "row_count": 3,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "6c9c46c7aa5905a00d230ef211ac51d2e8d27313cd40d24804e5c25e41e4328a",
-   "rows": null,
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J006": {
-   "item_sha256": "954cf0c93ff288dff76fdda644768e6f9280eab8b827dc8fe450e2bbb1c0b724",
-   "columns": [
-    [
-     "average_payer_paid",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "1ecfeff74ac2135d87d04bf99369970c0fe426aff15a40b5ea206cb9cf682235",
-   "rows": [
-    [
-     "428.1980172413793103"
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "J007": {
    "item_sha256": "f5110709a808562944fd2977833cc0137382a589f6db4ef57a671aab6e2ffd19",
    "columns": [
@@ -171,26 +111,6 @@
    "rows": [
     [
      "80.7925656075153160"
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J008": {
-   "item_sha256": "e05496aac4ee6fc4d86500cb83848e6083e8d8ebed65c9f5917985b1d6603d30",
-   "columns": [
-    [
-     "payer_paid",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "e1142bab8725daccecf24ffdb991440ba0182884a807b3d93bc4d358cb922c2f",
-   "rows": [
-    [
-     602226.92
     ]
    ],
    "dataset": "360d42ec437cb7a3",
@@ -216,47 +136,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "J010": {
-   "item_sha256": "7c211a12074e2512af417645f92e849ca8c22d083731067c897e97b993b17163",
-   "columns": [
-    [
-     "description",
-     "text"
-    ],
-    [
-     "orders",
-     "bigint"
-    ]
-   ],
-   "row_count": 5,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "1428ba25b97f71566fe19a693e877f67520a6c4b75efcae9e68f0910701a332b",
-   "rows": [
-    [
-     "insulin isophane human 70 UNT/ML / insulin regular human 30 UNT/ML Injectable Suspension [Humulin]",
-     193
-    ],
-    [
-     "lisinopril 10 MG Oral Tablet",
-     114
-    ],
-    [
-     "24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet",
-     69
-    ],
-    [
-     "Alendronic acid 10 MG Oral Tablet",
-     67
-    ],
-    [
-     "Ibuprofen 400 MG Oral Tablet [Ibu]",
-     58
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "J011": {
    "item_sha256": "340471e001f5d14c6d04ffd2def277ac90b3fae1388f00019465e78f4ed1ec3a",
    "columns": [
@@ -272,67 +151,6 @@
    "rows": [
     [
      13
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J012": {
-   "item_sha256": "af5559fe9652334228b8925e12433eb63ccbe9f5c854649319f0dfb3418ef6d8",
-   "columns": [
-    [
-     "description",
-     "text"
-    ],
-    [
-     "diagnoses",
-     "bigint"
-    ]
-   ],
-   "row_count": 5,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "fda20b3ad4a50613d69adc031757b76b3abfc7a788d679196169f5fe903306f5",
-   "rows": [
-    [
-     "Medication review due (situation)",
-     216
-    ],
-    [
-     "Fracture of bone (disorder)",
-     162
-    ],
-    [
-     "Laceration - injury (disorder)",
-     156
-    ],
-    [
-     "Sprain (morphologic abnormality)",
-     147
-    ],
-    [
-     "Overdose (disorder)",
-     137
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J013": {
-   "item_sha256": "623af83556660a1dd8d3443da4132aaaa9f82d37e2e003b66ae454a4d2086e6b",
-   "columns": [
-    [
-     "doses",
-     "bigint"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "258d78d20f6c7caaaf9b5fca914987f8adc823977a1ea7fc9023e52fcb8e62e0",
-   "rows": [
-    [
-     345
     ]
    ],
    "dataset": "360d42ec437cb7a3",
@@ -472,26 +290,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "J018": {
-   "item_sha256": "ada6e7c67eb5a47831cf9f608ab2da3fe12c9297d8c162dfcb0cc05b85e3154e",
-   "columns": [
-    [
-     "city",
-     "text"
-    ],
-    [
-     "charges",
-     "numeric"
-    ]
-   ],
-   "row_count": 2,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "8be39fe9b91b26d18eddd136089367b4e383b07250c6a61f9a6b08d3d3fda83e",
-   "rows": null,
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "J019": {
    "item_sha256": "b68f33096c5c6ff79a376ad6bae780a3cd1165f928449d2f0389148765b5fc02",
    "columns": [
@@ -602,31 +400,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "J023": {
-   "item_sha256": "8012cbbf34739b6df2ca00dd6dd7670017fccc67a2aac541e80b4aa13a4c5c54",
-   "columns": [
-    [
-     "income_band",
-     "text"
-    ],
-    [
-     "admissions",
-     "bigint"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "4c0b38245d9cf8f60ea95706c55ef3798c081fd6a2a3e2f4d5f1c7c2b959fe62",
-   "rows": [
-    [
-     "under 25,000",
-     138
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "J024": {
    "item_sha256": "2c1e5dd1576b2ba22f3fa8443c1721c16e9f470b6c2e762311692cabba2502a9",
    "columns": [
@@ -642,83 +415,6 @@
    "rows": [
     [
      9030.08
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J025": {
-   "item_sha256": "116dabe3923ab34ac4cc3bcdf01f3c3ff3858a6da3fd7cc8ed7cdf61476467e9",
-   "columns": [
-    [
-     "medicaid_percent",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "991013df4050eef22828f3925255116d82f0550dd132c878a88bc57b6d6e08d3",
-   "rows": null,
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J026": {
-   "item_sha256": "0bfbded4f46fa8dc9cca3cd71c2a0069854c6e1d6718f1aa8f873cc8e2ab2baf",
-   "columns": [
-    [
-     "primary_diagnosis",
-     "text"
-    ],
-    [
-     "claims",
-     "bigint"
-    ]
-   ],
-   "row_count": 5,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "8e785db63325400177712e832391c2d2a48076e060a8dd487c5753553c9a2ecf",
-   "rows": [
-    [
-     "Medication review due (situation)",
-     1084
-    ],
-    [
-     "Chronic kidney disease stage 4 (disorder)",
-     386
-    ],
-    [
-     "Encounter for check up (procedure)",
-     239
-    ],
-    [
-     "Normal pregnancy (finding)",
-     221
-    ],
-    [
-     "Full-time employment (finding)",
-     202
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J027": {
-   "item_sha256": "4c56bb897b11a0af325ef3eed720693295889dcb90f90753db301e9c7e481d4a",
-   "columns": [
-    [
-     "payer_paid",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "fef839373efefdda321cc947220b31a461c13da003b41ae51555a8759714b65d",
-   "rows": [
-    [
-     419939.49
     ]
    ],
    "dataset": "360d42ec437cb7a3",
@@ -924,35 +620,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "J034": {
-   "item_sha256": "695992187b0a1a26bb425a91015d2d1677319af12f62d96f8302eb7cd9f3b508",
-   "columns": [
-    [
-     "marital",
-     "text"
-    ],
-    [
-     "average_payer_paid",
-     "numeric"
-    ]
-   ],
-   "row_count": 2,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "7c232475da5f65d23d0d89dbd02d178cb5b51c0a4d85a2ddd88487d7ede441e2",
-   "rows": [
-    [
-     "M",
-     "1824.5809616277989408"
-    ],
-    [
-     "S",
-     "2110.2222253760999148"
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "J035": {
    "item_sha256": "b7800910495daeb680dcc15b85287b2d0e2d9b652db9a79de7dbaefad1840378",
    "columns": [
@@ -1016,47 +683,6 @@
    "dataset": "360d42ec437cb7a3",
    "made_on": "2026-12-04"
   },
-  "J037": {
-   "item_sha256": "874844e39032917940e70af96178fa8b7b7f3169d5cccecb3ec2391d4f686d57",
-   "columns": [
-    [
-     "name",
-     "text"
-    ],
-    [
-     "encounters",
-     "bigint"
-    ]
-   ],
-   "row_count": 5,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "1a99319f4a2dd34a8fe14dc75cb407d3d3ded8ce3fdf8f1b547d0937995ec55c",
-   "rows": [
-    [
-     "Gabriel934 Reilly981",
-     1162
-    ],
-    [
-     "Latoyia537 Lindgren255",
-     652
-    ],
-    [
-     "Miyoko154 Paucek755",
-     593
-    ],
-    [
-     "Chantell995 Krajcik437",
-     592
-    ],
-    [
-     "Synthia172 Keebler762",
-     591
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
   "J038": {
    "item_sha256": "f451bd4cdc14c62e1cdc34bbe5446f69af0099e9f08fe1fad17eb308c4509342",
    "columns": [
@@ -1072,80 +698,6 @@
    "rows": [
     [
      1235
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J039": {
-   "item_sha256": "6540c8746fbb4500d96f5fa49d53981ad674b1d753b345f444c75fa315268ff8",
-   "columns": [
-    [
-     "age_band",
-     "text"
-    ],
-    [
-     "charges",
-     "numeric"
-    ]
-   ],
-   "row_count": 7,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "a13824f07372bcee7b5d3b91b32d635179fdd2dc8396a38cde036866c9e1b761",
-   "rows": [
-    [
-     "0-17",
-     209112.42
-    ],
-    [
-     "18-34",
-     195339.32
-    ],
-    [
-     "35-49",
-     137417.2
-    ],
-    [
-     "50-64",
-     243662.2
-    ],
-    [
-     "65-74",
-     80346.38
-    ],
-    [
-     "75-84",
-     28078.01
-    ],
-    [
-     "85+",
-     8716.99
-    ]
-   ],
-   "dataset": "360d42ec437cb7a3",
-   "made_on": "2026-12-04"
-  },
-  "J040": {
-   "item_sha256": "e5738d3270a4febc6f3afdfac9f8b9ff7393a6215b56592409cdff5047cb31aa",
-   "columns": [
-    [
-     "county",
-     "text"
-    ],
-    [
-     "payer_paid",
-     "numeric"
-    ]
-   ],
-   "row_count": 1,
-   "truncated": false,
-   "suppressed_cells": 0,
-   "result_sha256": "0fd412e8c7d666feaa2222d906fc11f328ae2c60d855a4547bf7aeae0663bd4d",
-   "rows": [
-    [
-     "Middlesex County",
-     8042502.65
     ]
    ],
    "dataset": "360d42ec437cb7a3",

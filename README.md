@@ -121,7 +121,7 @@ Phase 4 built what Phase 5 measures the agent with ([docs/BENCHMARK.md](docs/BEN
 4. **The split.** A seeded draw then keeps 150 items and sets 30 aside, unseen while prompts are tuned.
 
 <!-- BEGIN GENERATED: evals -->
-The benchmark has 200 candidate items (`results/benchmark/summary.json`, 2026-12-04). The review so far: 169 accepted, 24 revised, 7 dropped and 0 waiting. Once every item is reviewed, a seeded draw keeps each tier's quota and holds 30 items out.
+The benchmark holds 150 items: 120 for development and 30 held out, with a 30-item smoke subset, drawn with seed 751026824 from 200 candidates (`results/benchmark/summary.json`, 2026-12-04). The review: 169 accepted, 24 revised, 7 dropped and 0 waiting.
 
 | Tier | Candidates | Quota |
 | --- | ---: | ---: |

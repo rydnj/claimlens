@@ -1,0 +1,182 @@
+{
+ "generated": "by uv run python -m evals gold; do not edit by hand",
+ "tier": "join",
+ "snapshots": {
+  "J010": {
+   "item_sha256": "7c211a12074e2512af417645f92e849ca8c22d083731067c897e97b993b17163",
+   "columns": [
+    [
+     "description",
+     "text"
+    ],
+    [
+     "orders",
+     "bigint"
+    ]
+   ],
+   "row_count": 5,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "1428ba25b97f71566fe19a693e877f67520a6c4b75efcae9e68f0910701a332b",
+   "rows": [
+    [
+     "insulin isophane human 70 UNT/ML / insulin regular human 30 UNT/ML Injectable Suspension [Humulin]",
+     193
+    ],
+    [
+     "lisinopril 10 MG Oral Tablet",
+     114
+    ],
+    [
+     "24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet",
+     69
+    ],
+    [
+     "Alendronic acid 10 MG Oral Tablet",
+     67
+    ],
+    [
+     "Ibuprofen 400 MG Oral Tablet [Ibu]",
+     58
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "J013": {
+   "item_sha256": "623af83556660a1dd8d3443da4132aaaa9f82d37e2e003b66ae454a4d2086e6b",
+   "columns": [
+    [
+     "doses",
+     "bigint"
+    ]
+   ],
+   "row_count": 1,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "258d78d20f6c7caaaf9b5fca914987f8adc823977a1ea7fc9023e52fcb8e62e0",
+   "rows": [
+    [
+     345
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "J018": {
+   "item_sha256": "ada6e7c67eb5a47831cf9f608ab2da3fe12c9297d8c162dfcb0cc05b85e3154e",
+   "columns": [
+    [
+     "city",
+     "text"
+    ],
+    [
+     "charges",
+     "numeric"
+    ]
+   ],
+   "row_count": 2,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "8be39fe9b91b26d18eddd136089367b4e383b07250c6a61f9a6b08d3d3fda83e",
+   "rows": null,
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "J034": {
+   "item_sha256": "695992187b0a1a26bb425a91015d2d1677319af12f62d96f8302eb7cd9f3b508",
+   "columns": [
+    [
+     "marital",
+     "text"
+    ],
+    [
+     "average_payer_paid",
+     "numeric"
+    ]
+   ],
+   "row_count": 2,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "7c232475da5f65d23d0d89dbd02d178cb5b51c0a4d85a2ddd88487d7ede441e2",
+   "rows": [
+    [
+     "M",
+     "1824.5809616277989408"
+    ],
+    [
+     "S",
+     "2110.2222253760999148"
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "J037": {
+   "item_sha256": "874844e39032917940e70af96178fa8b7b7f3169d5cccecb3ec2391d4f686d57",
+   "columns": [
+    [
+     "name",
+     "text"
+    ],
+    [
+     "encounters",
+     "bigint"
+    ]
+   ],
+   "row_count": 5,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "1a99319f4a2dd34a8fe14dc75cb407d3d3ded8ce3fdf8f1b547d0937995ec55c",
+   "rows": [
+    [
+     "Gabriel934 Reilly981",
+     1162
+    ],
+    [
+     "Latoyia537 Lindgren255",
+     652
+    ],
+    [
+     "Miyoko154 Paucek755",
+     593
+    ],
+    [
+     "Chantell995 Krajcik437",
+     592
+    ],
+    [
+     "Synthia172 Keebler762",
+     591
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  },
+  "J040": {
+   "item_sha256": "e5738d3270a4febc6f3afdfac9f8b9ff7393a6215b56592409cdff5047cb31aa",
+   "columns": [
+    [
+     "county",
+     "text"
+    ],
+    [
+     "payer_paid",
+     "numeric"
+    ]
+   ],
+   "row_count": 1,
+   "truncated": false,
+   "suppressed_cells": 0,
+   "result_sha256": "0fd412e8c7d666feaa2222d906fc11f328ae2c60d855a4547bf7aeae0663bd4d",
+   "rows": [
+    [
+     "Middlesex County",
+     8042502.65
+    ]
+   ],
+   "dataset": "360d42ec437cb7a3",
+   "made_on": "2026-12-04"
+  }
+ }
+}

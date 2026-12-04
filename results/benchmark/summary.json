@@ -1,6 +1,6 @@
 {
   "made_on": "2026-12-04",
-  "stage": "candidates",
+  "stage": "final",
   "dataset": "360d42ec437cb7a3",
   "benchmark": {
     "items": 200,
@@ -83,5 +83,10 @@
       "Claude Opus 5.5 (Claude Code review subagent: red team)": 40
     }
   },
-  "split": null
+  "split": {
+    "seed": 751026824,
+    "dev": 120,
+    "holdout": 30,
+    "smoke": 30
+  }
 }

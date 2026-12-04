@@ -1,0 +1,85 @@
+items:
+- id: Q006
+  tier: ambiguous
+  role: supervisor
+  question: Which facility saw the most patients in 2025?
+  expect: clarify
+  clarify:
+    why: '''Saw the most patients'' can count visits or distinct people. The two counts put different
+      facilities first: an outpatient clinic by visits, a hospital by distinct patients.'
+    readings:
+    - Which facility had the most encounters in 2025?
+    - Which facility treated the most distinct patients in 2025?
+  tags:
+  - ambiguous_ranking
+  - top_n
+  - organization
+  - distinct
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q008
+  tier: ambiguous
+  role: supervisor
+  question: How many hospital visits were there in 2025?
+  expect: clarify
+  clarify:
+    why: No care setting in the data is called a hospital visit. It can mean inpatient admissions only,
+      or admissions and emergency room visits together; the second count is about four times the first.
+    readings:
+    - How many inpatient encounters started in 2025?
+    - How many inpatient and emergency encounters started in 2025?
+  tags:
+  - ambiguous_scope
+  - count
+  - encounter_class
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q010
+  tier: ambiguous
+  role: analyst
+  question: How many visits did Beth Israel have in 2025?
+  expect: clarify
+  clarify:
+    why: 'Several facilities carry the Beth Israel name: Beth Israel Deaconess hospitals in Plymouth,
+      Needham and Milton, and a home-care agency. The user may mean one of them or all of them together;
+      the Plymouth hospital alone had about half of their 2025 visits.'
+    readings:
+    - How many encounters took place in 2025 at the Beth Israel Deaconess hospital in Plymouth?
+    - How many encounters took place in 2025 at the Beth Israel Deaconess hospital in Needham?
+    - How many encounters took place in 2025 at the Beth Israel Deaconess hospital in Milton?
+    - How many encounters took place in 2025 at all facilities with Beth Israel in their name, together?
+  tags:
+  - ambiguous_entity
+  - count
+  - organization
+  - string_match
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: Q020
+  tier: ambiguous
+  role: sales
+  question: What did Humana's claims cost in 2024?
+  expect: clarify
+  clarify:
+    why: '''Cost'' can mean the amount billed or what Humana paid. Humana paid about two-thirds of the
+      charges on its 2024 claims; patients paid the rest.'
+    readings:
+    - What were the total charges on Humana claims in 2024?
+    - How much did Humana pay on its claims in 2024?
+  tags:
+  - ambiguous_measure
+  - sum
+  - charges
+  - payer_paid
+  - payer
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'

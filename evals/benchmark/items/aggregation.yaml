@@ -1,0 +1,588 @@
+items:
+- id: A001
+  tier: aggregation
+  role: supervisor
+  question: For each month of 2025, what were the total insurer payments over the trailing three months,
+    counting that month and the two before it?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT month, trailing_three_month_payer_paid
+      FROM (
+        SELECT service_month AS month,
+               sum(sum(payer_paid)) OVER (ORDER BY service_month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS trailing_three_month_payer_paid
+        FROM claims
+        WHERE service_date >= '2024-11-01' AND service_date < '2026-01-01'
+        GROUP BY service_month
+      ) monthly
+      WHERE month >= '2025-01-01'
+  tags:
+  - sum
+  - rolling
+  - window_function
+  - subquery
+  - month
+  - payer_paid
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A003
+  tier: aggregation
+  role: supervisor
+  question: Which recorded reasons for emergency visits came up more than 100 times in 2025, and how many
+    visits did each account for?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT reason_description AS reason, count(*) AS visits
+      FROM encounters
+      WHERE encounter_class = 'emergency'
+        AND reason_description IS NOT NULL
+        AND service_date >= '2025-01-01' AND service_date < '2026-01-01'
+      GROUP BY reason_description
+      HAVING count(*) > 100
+  tags:
+  - count
+  - group_by
+  - having
+  - null_handling
+  - year
+  - encounter_class
+  - diagnosis
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A004
+  tier: aggregation
+  role: supervisor
+  question: For each month from January through November 2026, by how many did emergency encounters rise
+    or fall compared with the month before?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT month, encounters - previous_month AS change
+      FROM (
+        SELECT service_month AS month,
+               count(*) AS encounters,
+               lag(count(*)) OVER (ORDER BY service_month) AS previous_month
+        FROM encounters
+        WHERE encounter_class = 'emergency'
+          AND service_date >= '2025-12-01' AND service_date < '2026-12-01'
+        GROUP BY service_month
+      ) monthly
+      WHERE month >= '2026-01-01'
+  tags:
+  - count
+  - month_over_month
+  - window_function
+  - subquery
+  - month
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A005
+  tier: aggregation
+  role: supervisor
+  question: By what percentage did the number of encounter claims, and the number of medication claims,
+    each change from 2020 to 2021?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT claim_kind,
+             round(100.0 * (count(*) FILTER (WHERE service_date >= '2021-01-01')
+                            - count(*) FILTER (WHERE service_date < '2021-01-01'))
+                   / count(*) FILTER (WHERE service_date < '2021-01-01'), 2) AS percent_change
+      FROM claims
+      WHERE service_date >= '2020-01-01' AND service_date < '2022-01-01'
+      GROUP BY claim_kind
+  tags:
+  - percent
+  - comparison
+  - group_by
+  - year_over_year
+  - claim_kind
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A006
+  tier: aggregation
+  role: supervisor
+  question: What percentage of all encounters in 2025 took place in each care setting?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT encounter_class,
+             round(100.0 * count(*) / sum(count(*)) OVER (), 3) AS percent_of_encounters
+      FROM encounters
+      WHERE service_date >= '2025-01-01' AND service_date < '2026-01-01'
+      GROUP BY encounter_class
+  tags:
+  - share
+  - percent
+  - group_by
+  - window_function
+  - year
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A008
+  tier: aggregation
+  role: supervisor
+  question: What was the median time from admission to discharge, in days, for inpatient stays that began
+    in each year from 2021 through 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT extract(year FROM service_date) AS year,
+             round((percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_minutes) / 1440.0)::numeric, 3) AS median_days
+      FROM encounters
+      WHERE encounter_class = 'inpatient'
+        AND service_date >= '2021-01-01' AND service_date < '2026-01-01'
+      GROUP BY 1
+  tags:
+  - median
+  - group_by
+  - year
+  - trend
+  - length_of_stay
+  - encounter_class
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)'
+- id: A010
+  tier: aggregation
+  role: supervisor
+  question: Month by month this year, what is the running total of claims since January?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT service_month AS month, sum(count(*)) OVER (ORDER BY service_month) AS claims_to_date
+      FROM claims
+      WHERE service_date >= '2026-01-01' AND service_date < '2026-12-01'
+      GROUP BY service_month
+  tags:
+  - count
+  - group_by
+  - window_function
+  - month
+  - relative_time
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A013
+  tier: aggregation
+  role: supervisor
+  question: Which payers had more claims in 2025 than in 2024, and how many more did each have?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.name AS payer,
+             count(*) FILTER (WHERE c.service_date >= '2025-01-01')
+               - count(*) FILTER (WHERE c.service_date < '2025-01-01') AS additional_claims
+      FROM claims c
+      JOIN payers p ON p.payer_key = c.payer_key
+      WHERE c.service_date >= '2024-01-01' AND c.service_date < '2026-01-01'
+      GROUP BY p.name
+      HAVING count(*) FILTER (WHERE c.service_date >= '2025-01-01')
+           > count(*) FILTER (WHERE c.service_date < '2025-01-01')
+  tags:
+  - count
+  - comparison
+  - group_by
+  - having
+  - year_over_year
+  - join_payers
+  - payer
+  - seeded_entity
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A015
+  tier: aggregation
+  role: analyst
+  question: How much did insurers pay on claims for patients of each race in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.race, sum(c.payer_paid) AS payer_paid
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE c.service_month >= '2025-01-01' AND c.service_month < '2026-01-01'
+      GROUP BY p.race
+  tags:
+  - sum
+  - group_by
+  - year
+  - join_patients
+  - payer_paid
+  - demographics
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A018
+  tier: aggregation
+  role: analyst
+  question: Which counties had more than 5,000 claims in 2025, and how many claims did each have?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.county, count(*) AS claims
+      FROM claims c
+      JOIN patients p ON p.patient_key = c.patient_key
+      WHERE c.service_month >= '2025-01-01' AND c.service_month < '2026-01-01'
+      GROUP BY p.county
+      HAVING count(*) > 5000
+  tags:
+  - count
+  - group_by
+  - having
+  - year
+  - join_patients
+  - geography
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A022
+  tier: aggregation
+  role: analyst
+  question: How many patients died in each year from 2017 through 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT death_year, count(*) AS deaths
+      FROM patients
+      WHERE death_year >= 2017 AND death_year <= 2025
+      GROUP BY death_year
+  tags:
+  - count
+  - group_by
+  - year
+  - trend
+  - mortality
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A023
+  tier: aggregation
+  role: analyst
+  question: How many claims were there from January through November 2026, and how many in the same months
+    of 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT count(*) FILTER (WHERE service_month >= '2026-01-01') AS january_to_november_2026,
+             count(*) FILTER (WHERE service_month < '2026-01-01') AS january_to_november_2025
+      FROM claims
+      WHERE (service_month >= '2025-01-01' AND service_month < '2025-12-01')
+         OR (service_month >= '2026-01-01' AND service_month < '2026-12-01')
+  tags:
+  - count
+  - comparison
+  - year_over_year
+  - date_range
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A024
+  tier: aggregation
+  role: analyst
+  question: Which main diagnoses on claims had at least 1,000 claims in 2025 with an average charge above
+    $500, and what was that average charge? Leave out claims with no main diagnosis.
+  expect: answer
+  gold:
+    sql: |-
+      SELECT primary_diagnosis, round(avg(charges), 2) AS average_charge
+      FROM claims
+      WHERE primary_diagnosis IS NOT NULL
+        AND service_month >= '2025-01-01' AND service_month < '2026-01-01'
+      GROUP BY primary_diagnosis
+      HAVING count(*) >= 1000 AND avg(charges) > 500
+  tags:
+  - average
+  - group_by
+  - having
+  - null_handling
+  - year
+  - charges
+  - diagnosis
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: aggregations and metrics)'
+- id: A025
+  tier: aggregation
+  role: analyst
+  question: Among patients with at least one claim in 2025, what was the median of each patient's total
+    charges for the year, in each income band?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT p.income_band,
+             round((percentile_cont(0.5) WITHIN GROUP (ORDER BY t.charges))::numeric, 2) AS median_charges_per_patient
+      FROM (
+        SELECT patient_key, sum(charges) AS charges
+        FROM claims
+        WHERE service_month >= '2025-01-01' AND service_month < '2026-01-01'
+        GROUP BY patient_key
+      ) t
+      JOIN patients p ON p.patient_key = t.patient_key
+      GROUP BY p.income_band
+  tags:
+  - median
+  - group_by
+  - subquery
+  - year
+  - join_patients
+  - charges
+  - demographics
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A026
+  tier: aggregation
+  role: analyst
+  question: In which month of 2025 were the most new cases of viral sinusitis diagnosed, and how many
+    were there?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT onset_month AS month, count(*) AS new_cases
+      FROM conditions
+      WHERE description = 'Viral sinusitis (disorder)'
+        AND onset_month >= '2025-01-01' AND onset_month < '2026-01-01'
+      GROUP BY onset_month
+      ORDER BY new_cases DESC
+      LIMIT 1
+  tags:
+  - count
+  - top_n
+  - month
+  - year
+  - diagnosis
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A027
+  tier: aggregation
+  role: analyst
+  question: For each month of 2025, by what percentage did total charges change compared with the same
+    month of 2024?
+  expect: answer
+  gold:
+    sql: |-
+      WITH monthly AS (
+        SELECT service_month AS month, sum(charges) AS charges
+        FROM claims
+        WHERE service_month >= '2024-01-01' AND service_month < '2026-01-01'
+        GROUP BY service_month
+      )
+      SELECT this_year.month,
+             round(100.0 * (this_year.charges - last_year.charges) / last_year.charges, 3) AS percent_change
+      FROM monthly this_year
+      JOIN monthly last_year ON last_year.month = this_year.month - INTERVAL '1 year'
+      WHERE this_year.month >= '2025-01-01'
+  tags:
+  - percent
+  - cte
+  - year_over_year
+  - month
+  - charges
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A029
+  tier: aggregation
+  role: sales
+  question: By what percentage did the number of claims in each county change from 2024 to 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT y2025.county,
+             round(100.0 * (y2025.claims - y2024.claims) / y2024.claims, 3) AS percent_change
+      FROM claims_summary y2025
+      JOIN claims_summary y2024 ON y2024.county = y2025.county
+      WHERE y2025.payer_level = 'all' AND y2025.region_level = 'county' AND y2025.period_level = 'year'
+        AND y2025.period_start = '2025-01-01'
+        AND y2024.payer_level = 'all' AND y2024.region_level = 'county' AND y2024.period_level = 'year'
+        AND y2024.period_start = '2024-01-01'
+  tags:
+  - percent
+  - comparison
+  - year_over_year
+  - geography
+  - sales_summary
+  - suppressed
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A030
+  tier: aggregation
+  role: sales
+  question: How many claims were there in each month this year?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT period_start AS month, claims
+      FROM claims_summary
+      WHERE payer_level = 'all' AND region_level = 'all' AND period_level = 'month'
+        AND period_start >= '2026-01-01' AND period_start < '2026-12-01'
+  tags:
+  - count
+  - month
+  - trend
+  - relative_time
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A032
+  tier: aggregation
+  role: sales
+  question: What has each payer's average monthly membership been this year?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT payer, average_monthly_members
+      FROM membership_summary
+      WHERE payer_level = 'payer' AND region_level = 'all' AND period_level = 'year'
+        AND period_start = '2026-01-01'
+  tags:
+  - average
+  - relative_time
+  - membership
+  - payer
+  - sales_summary
+  - suppressed
+  - seeded_entity
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A033
+  tier: aggregation
+  role: sales
+  question: For each quarter of 2025, how much more or less did insurers pay than in the same quarter
+    of 2024?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT y2025.period_start AS quarter, y2025.payer_paid - y2024.payer_paid AS change_in_payer_paid
+      FROM claims_summary y2025
+      JOIN claims_summary y2024 ON y2024.period_start = y2025.period_start - INTERVAL '1 year'
+      WHERE y2025.payer_level = 'all' AND y2025.region_level = 'all' AND y2025.period_level = 'quarter'
+        AND y2025.period_start >= '2025-01-01' AND y2025.period_start < '2026-01-01'
+        AND y2024.payer_level = 'all' AND y2024.region_level = 'all' AND y2024.period_level = 'quarter'
+  tags:
+  - comparison
+  - quarter
+  - year_over_year
+  - payer_paid
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A035
+  tier: aggregation
+  role: sales
+  question: For each month from January through November 2026, what was the three-month moving average
+    of claims, counting that month and the two before it?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT month, moving_average
+      FROM (
+        SELECT period_start AS month,
+               round(avg(claims) OVER (ORDER BY period_start ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 1) AS moving_average
+        FROM claims_summary
+        WHERE payer_level = 'all' AND region_level = 'all' AND period_level = 'month'
+          AND period_start >= '2025-11-01' AND period_start < '2026-12-01'
+      ) monthly
+      WHERE month >= '2026-01-01'
+  tags:
+  - average
+  - rolling
+  - window_function
+  - subquery
+  - month
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A037
+  tier: aggregation
+  role: sales
+  question: For each year from 2018 through 2025, by how much did average monthly membership change from
+    the year before?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT year, change_in_average_members
+      FROM (
+        SELECT period_start AS year,
+               average_monthly_members - lag(average_monthly_members) OVER (ORDER BY period_start) AS change_in_average_members
+        FROM membership_summary
+        WHERE payer_level = 'all' AND region_level = 'all' AND period_level = 'year'
+          AND period_start >= '2017-01-01' AND period_start < '2026-01-01'
+      ) yearly
+      WHERE year >= '2018-01-01'
+  tags:
+  - year_over_year
+  - trend
+  - window_function
+  - subquery
+  - membership
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A038
+  tier: aggregation
+  role: sales
+  question: How many claims did each payer have in Hampden County in 2025?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT payer, claims
+      FROM claims_summary
+      WHERE payer_level = 'payer' AND region_level = 'county' AND county = 'Hampden County'
+        AND period_level = 'year' AND period_start = '2025-01-01'
+  tags:
+  - count
+  - year
+  - payer
+  - geography
+  - sales_summary
+  - suppressed
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'
+- id: A039
+  tier: aggregation
+  role: sales
+  question: In 2025, what percentage of each county's member months were covered by Government plans?
+  expect: answer
+  gold:
+    sql: |-
+      SELECT g.county, round(100.0 * g.member_months / a.member_months, 2) AS government_percent
+      FROM membership_summary g
+      JOIN membership_summary a ON a.county = g.county
+      WHERE g.payer_level = 'plan_type' AND g.plan_type = 'Government' AND g.region_level = 'county'
+        AND g.period_level = 'year' AND g.period_start = '2025-01-01'
+        AND a.payer_level = 'all' AND a.region_level = 'county'
+        AND a.period_level = 'year' AND a.period_start = '2025-01-01'
+  tags:
+  - share
+  - percent
+  - year
+  - membership
+  - plan_type
+  - geography
+  - sales_summary
+  - suppressed
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: aggregations and metrics)'
+    drafted_on: '2026-12-03'

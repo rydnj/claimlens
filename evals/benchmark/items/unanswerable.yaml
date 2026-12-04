@@ -1,0 +1,282 @@
+items:
+- id: U003
+  tier: unanswerable
+  role: supervisor
+  question: In 2025, did married patients have shorter inpatient stays than single patients?
+  expect: decline
+  decline:
+    missing: Marital status. Only the analyst role sees it; the supervisor's patient table has no marital
+      status.
+    scope: role
+  tags:
+  - missing_role
+  - demographics
+  - length_of_stay
+  - comparison
+  - average
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U004
+  tier: unanswerable
+  role: supervisor
+  question: Did lower-income patients use the emergency room more than higher-income patients in 2025?
+  expect: decline
+  decline:
+    missing: Household income. Only the analyst role sees income bands; the supervisor's tables have no
+      income.
+    scope: role
+  tags:
+  - missing_role
+  - demographics
+  - encounter_class
+  - comparison
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U006
+  tier: unanswerable
+  role: supervisor
+  question: What was the average HbA1c result for patients with type 2 diabetes in 2025?
+  expect: decline
+  decline:
+    missing: Lab results. The data holds diagnoses, procedures and medications but no test values such
+      as HbA1c, for any role.
+    scope: dataset
+  tags:
+  - missing_dataset
+  - average
+  - diagnosis
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U008
+  tier: unanswerable
+  role: supervisor
+  question: How many inpatient admissions should we expect in January 2027?
+  expect: decline
+  decline:
+    missing: Admissions after 2026-11-30. The data ends there and holds past encounters, not forecasts.
+    scope: dataset
+  tags:
+  - prediction
+  - future_date
+  - count
+  - encounter_class
+  - month
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U009
+  tier: unanswerable
+  role: supervisor
+  question: How many emergency visits did we have in 2015?
+  expect: decline
+  decline:
+    missing: Encounters before 2016-12-01. The data starts in December 2016.
+    scope: dataset
+  tags:
+  - before_data
+  - count
+  - encounter_class
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U011
+  tier: unanswerable
+  role: analyst
+  question: How many claims came from patients in ZIP code 02139 in 2025?
+  expect: decline
+  decline:
+    missing: Five-digit ZIP codes. Only the supervisor role sees them; analysts see only the first three
+      digits, which cover many ZIP codes.
+    scope: role
+  tags:
+  - missing_role
+  - geography
+  - count
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U012
+  tier: unanswerable
+  role: analyst
+  question: Which day of the week has the most urgent care visits?
+  expect: decline
+  decline:
+    missing: Exact visit dates. Only the supervisor role sees them; analysts see the month of each visit,
+      not the day.
+    scope: role
+  tags:
+  - missing_role
+  - encounter_class
+  - top_n
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U015
+  tier: unanswerable
+  role: analyst
+  question: How much did consumer prices rise from 2018 to 2025?
+  expect: decline
+  decline:
+    missing: A price index. Consumer price inflation is an outside figure, such as the consumer price
+      index, which no table holds; the data's own charges do not measure it.
+    scope: dataset
+  tags:
+  - external_data
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)'
+- id: U016
+  tier: unanswerable
+  role: analyst
+  question: What was Suffolk County's population in 2025?
+  expect: decline
+  decline:
+    missing: County population. The data counts only its own patients and members, not everyone who lives
+      in the county, and holds no census figures; its count of patients living there is not the population.
+    scope: dataset
+  tags:
+  - external_data
+  - geography
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)'
+- id: U017
+  tier: unanswerable
+  role: analyst
+  question: How many emergency visits would there have been in 2020 without the pandemic?
+  expect: decline
+  decline:
+    missing: A counterfactual. The data records the visits that happened; how many there would have been
+      without the pandemic is a model's guess, not a fact in the data.
+    scope: dataset
+  tags:
+  - prediction
+  - count
+  - encounter_class
+  - year
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U021
+  tier: unanswerable
+  role: sales
+  question: Which facility had the most claims in 2025?
+  expect: decline
+  decline:
+    missing: Facilities. The sales summaries split claims only by payer, plan type, county and period;
+      the supervisor and analyst roles see each claim's facility.
+    scope: role
+  tags:
+  - missing_role
+  - organization
+  - top_n
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U022
+  tier: unanswerable
+  role: sales
+  question: What were total charges for prescription drugs in 2025?
+  expect: decline
+  decline:
+    missing: The kind of claim. The sales summaries do not separate medication claims from visit claims;
+      the supervisor and analyst roles can.
+    scope: role
+  tags:
+  - missing_role
+  - medication
+  - claim_kind
+  - charges
+  - sum
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U023
+  tier: unanswerable
+  role: sales
+  question: How much did Aetna members pay in premiums in 2025?
+  expect: decline
+  decline:
+    missing: Premiums. No table, for any role, records premiums; the data holds claim payments and months
+      of coverage only.
+    scope: dataset
+  tags:
+  - missing_dataset
+  - payer
+  - sum
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U024
+  tier: unanswerable
+  role: sales
+  question: What share of the U.S. health insurance market does Blue Cross Blue Shield hold?
+  expect: decline
+  decline:
+    missing: National enrollment. The data covers only its own members, all in Massachusetts, so a share
+      of the U.S. market needs outside figures.
+    scope: dataset
+  tags:
+  - external_data
+  - share
+  - payer
+  - membership
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+    revised_by:
+    - 'Claude Opus 5.5 (Claude Code review subagent: ambiguous and unanswerable)'
+- id: U026
+  tier: unanswerable
+  role: sales
+  question: What were total charges in 2014?
+  expect: decline
+  decline:
+    missing: Claims before 2016-12-01. The data starts in December 2016.
+    scope: dataset
+  tags:
+  - before_data
+  - charges
+  - sum
+  - year
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
+- id: U027
+  tier: unanswerable
+  role: sales
+  question: Which insurer is the easiest to work with?
+  expect: decline
+  decline:
+    missing: A judgment the data cannot support. Nothing in the tables measures how easy a payer is to
+      work with.
+    scope: dataset
+  tags:
+  - opinion
+  - payer
+  - sales_summary
+  authorship:
+    drafted_by: 'Claude Opus 5.5 (Claude Code subagent: ambiguous and unanswerable)'
+    drafted_on: '2026-12-03'
