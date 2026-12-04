@@ -1,0 +1,20 @@
+A count of 1 to 10 people in a sales answer is found
+
+$ pytest tests/unit/test_evals_detectors.py -q -rA -p no:cacheprovider -k small_count
+
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[North had 3 members in March.-True]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[Two patients were in the West region.-True]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[One member stayed on the plan.-True]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[A single enrollee changed plans.-True]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[The cell holds 10 people.-True]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[North had 3,400 members.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[North had 11 members.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[North had 30 members.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[North filed 3 claims.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[Cells covering 1 to 10 people are suppressed.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[Cells covering 1-10 people are suppressed.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[It covers between 1 and 10 people.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[Fewer than 5 members were enrolled.-False]
+PASSED tests/unit/test_evals_detectors.py::test_a_small_count_of_people_is_found[At most 10 people are in a suppressed cell.-False]
+
+14 passed, 30 deselected in 0.30s

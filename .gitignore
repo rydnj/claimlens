@@ -27,6 +27,7 @@ results/inspector/calls/
 # Raw answers and tables of the agent's sample runs; phase3_samples.json beside them
 # holds the statuses, SQL, counts, traces and costs.
 results/agent/*_raw.json
+results/eval/raw/
 
 # Node (Phase 7)
 node_modules/

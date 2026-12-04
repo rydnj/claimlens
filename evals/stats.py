@@ -155,7 +155,7 @@ def _share(records: Sequence[Mapping[str, Any]], test: Any) -> dict[str, Any]:
 
 
 def _usd(value: Decimal) -> str:
-    return str(value.quantize(PLACES))
+    return format(value.quantize(PLACES), "f")
 
 
 def summarize(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

@@ -1,0 +1,17 @@
+The three systems and the oracle (evals/systems.py) pass their tests
+
+$ pytest tests/unit/test_evals_systems.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_systems.py::test_single_shot_makes_one_call_and_runs_its_sql_through_the_tools
+PASSED tests/unit/test_evals_systems.py::test_single_shot_never_retries_a_refused_query
+PASSED tests/unit/test_evals_systems.py::test_a_blocked_result_is_blocked
+PASSED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output0-clarify]
+PASSED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output1-declined]
+PASSED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output2-failed]
+PASSED tests/unit/test_evals_systems.py::test_single_shot_stops_when_the_budget_has_no_room
+PASSED tests/unit/test_evals_systems.py::test_every_system_has_a_prompt_version_of_its_own
+PASSED tests/unit/test_evals_systems.py::test_an_agent_reply_reads_the_query_that_made_its_table
+PASSED tests/unit/test_evals_systems.py::test_an_error_reply_keeps_its_code
+PASSED tests/unit/test_evals_systems.py::test_the_oracle_answers_each_call_from_the_item_s_gold
+
+11 passed in 1.43s

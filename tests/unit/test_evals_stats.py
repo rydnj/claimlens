@@ -196,6 +196,12 @@ def test_cost_is_per_question_and_per_answer() -> None:
     assert Decimal(found["cost"]["per_answered_usd"]) == Decimal("0.003") / 3
 
 
+def test_dollars_are_written_as_plain_decimals_even_at_zero() -> None:
+    free = [record("L001", "answer", "answered", match=True, cost="0")]
+    assert summarize(free)["cost"]["total_usd"] == "0.000000000"
+    assert summarize(RECORDS)["cost"]["total_usd"] == "0.009000000"
+
+
 def test_latency_uses_the_nearest_rank() -> None:
     found = summarize(RECORDS)
     assert found["latency"] == {"p50_s": 4.0, "p95_s": 8.0}

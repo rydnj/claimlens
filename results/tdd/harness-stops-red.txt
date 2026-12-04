@@ -1,0 +1,10 @@
+A failure of the data service or the question log stops an evaluation run for --resume (evals/harness.py), before the change
+
+$ pytest tests/unit/test_evals_harness.py -q -rA -p no:cacheprovider -k failure
+
+PASSED tests/unit/test_evals_harness.py::test_a_failure_around_the_system_stops_the_run_for_a_resume[503-budget_spent]
+PASSED tests/unit/test_evals_harness.py::test_a_failure_of_the_system_itself_is_its_outcome
+FAILED tests/unit/test_evals_harness.py::test_a_failure_around_the_system_stops_the_run_for_a_resume[502-data_unavailable]
+FAILED tests/unit/test_evals_harness.py::test_a_failure_around_the_system_stops_the_run_for_a_resume[503-audit_unavailable]
+
+2 failed, 2 passed, 17 deselected in 0.95s

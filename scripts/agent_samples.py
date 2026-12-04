@@ -26,26 +26,19 @@ import argparse
 import asyncio
 import datetime as dt
 import json
-import socket
 import sys
-import threading
 import time
 from collections import Counter
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Literal
 
 import httpx2
-import uvicorn
 import yaml
 from pydantic import BaseModel
-from starlette.types import ASGIApp
 
 from agent.__main__ import build_llm, open_question_log
-from agent.__main__ import uvicorn_config as agent_uvicorn_config
 from agent.api import AgentServices, ApiLimits, create_app
 from agent.config import AgentSettings
 from agent.graph import ModelChoice
@@ -63,6 +56,7 @@ from mcp_server.policy.roles import Role
 from mcp_server.server import build_app, open_services, uvicorn_config
 from scripts.dev_token import mint
 from scripts.private_files import write_private
+from scripts.serving import agent_config, free_port, serving
 
 SAMPLES = ROOT / "evals" / "phase3_samples.yaml"
 OUT_DIR = ROOT / "results" / "agent"
@@ -70,7 +64,6 @@ RESULTS = OUT_DIR / "phase3_samples.json"
 RAW = OUT_DIR / "phase3_samples_raw.json"
 DRY_RESULTS = ROOT / ".dev" / "agent_samples_dry_run.json"  # git-ignored: no model ran
 RUN_ID = "phase3-samples"
-START_TIMEOUT_S = 30.0
 REQUEST_TIMEOUT_S = 180.0
 NEEDED = {"answered": 10, "clarify": 2, "declined": 2}
 
@@ -122,36 +115,6 @@ class FixedLlm:
             latency_s=0.0,
             replayed=False,
         )
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port: int = probe.getsockname()[1]
-        return port
-
-
-@contextmanager
-def serving(config: uvicorn.Config, name: str) -> Iterator[None]:
-    """Runs a uvicorn server in a background thread until the block ends."""
-    server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, name=name, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + START_TIMEOUT_S
-    while not server.started:
-        if not thread.is_alive() or time.monotonic() > deadline:
-            raise RuntimeError(f"the {name} did not start")
-        time.sleep(0.05)
-    try:
-        yield
-    finally:
-        server.should_exit = True
-        thread.join(timeout=15)
-
-
-def agent_config(app: ASGIApp, port: int) -> uvicorn.Config:
-    """The agent API as `python -m agent` serves it, on a free port."""
-    return agent_uvicorn_config(app, host="127.0.0.1", port=port, log_level="warning")
 
 
 def _span_counts(trace_path: Path) -> Counter[str]:
@@ -284,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.model:
         settings = settings.model_copy(update={"cl_agent_model": args.model})
     samples = [s for s in load_samples() if not args.only or s.id in args.only]
-    mcp_port, agent_port = _free_port(), _free_port()
+    mcp_port, agent_port = free_port(), free_port()
     server_settings = ServerSettings(
         cl_mcp_resource_url=f"http://127.0.0.1:{mcp_port}/mcp", cl_mcp_port=mcp_port
     )

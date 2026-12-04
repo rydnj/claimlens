@@ -6,6 +6,9 @@ role's share of the kept items, by largest remainder. Then 30 of the 150 are hel
 stratified by tier, and a 30-item smoke subset for continuous integration is named from
 the other 120. Nothing reviewed is deleted: kept items not drawn are written as spares,
 and dropped items apart, so the record of who wrote what stays whole.
+
+Once final, `final_part` loads the dev or held-out items with their snapshots, and
+`loaded_dataset` fingerprints the dataset loaded now, which every snapshot names.
 """
 
 from __future__ import annotations
@@ -20,8 +23,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from evals.items import (
+    BENCHMARK,
     CATEGORY_COUNTS,
     QUOTAS,
+    ROOT,
     TIERS,
     AttackCase,
     BenchmarkItem,
@@ -29,9 +34,10 @@ from evals.items import (
     Tier,
     dump_items,
     item_hash,
+    load_tier_files,
 )
 from evals.review import KEEPS, Entry, current_decisions
-from evals.snapshot import Snapshot, save_snapshots
+from evals.snapshot import Snapshot, dataset_fingerprint, load_snapshots, save_snapshots
 from mcp_server.policy.roles import Role
 
 HOLDOUT: dict[Tier, int] = {
@@ -44,6 +50,9 @@ HOLDOUT: dict[Tier, int] = {
 }
 SMOKE: dict[Tier, int] = dict(HOLDOUT)
 SHOWN_IDS = 10  # ids listed in a readiness problem
+MANIFEST = ROOT / "results" / "dataset" / "manifest.json"
+SPLIT_PATH = BENCHMARK / "split.json"
+PART_DIRS = {"dev": BENCHMARK / "items", "holdout": BENCHMARK / "holdout"}
 
 
 @dataclass(frozen=True)
@@ -203,3 +212,19 @@ def write_split(
     }
     text = json.dumps(record, indent=2, ensure_ascii=False) + "\n"
     (out_dir / "split.json").write_text(text, encoding="utf-8", newline="\n")
+
+
+def loaded_dataset() -> str:
+    """The fingerprint of the dataset loaded now, from its manifest."""
+    return dataset_fingerprint(json.loads(MANIFEST.read_text(encoding="utf-8")))
+
+
+def final_part(part: str) -> tuple[dict[Tier, list[BenchmarkItem]], dict[str, Snapshot]]:
+    """One part of the finalized benchmark ("dev" or "holdout"): its items and snapshots."""
+    folder = PART_DIRS[part]
+    snapshots = {
+        key: value
+        for tier in TIERS
+        for key, value in load_snapshots(folder / f"{tier}.gold.json").items()
+    }
+    return load_tier_files(folder), snapshots

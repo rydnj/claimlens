@@ -1,0 +1,7 @@
+Dollar amounts in run summaries are plain decimals, even at zero (evals/stats.py), before the change
+
+$ pytest tests/unit/test_evals_stats.py -q -rA -p no:cacheprovider -k dollars
+
+FAILED tests/unit/test_evals_stats.py::test_dollars_are_written_as_plain_decimals_even_at_zero
+
+1 failed, 26 deselected in 0.14s

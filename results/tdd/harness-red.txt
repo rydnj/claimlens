@@ -1,0 +1,23 @@
+Tests first: the evaluation harness (evals/harness.py), before it exists
+
+$ pytest tests/unit/test_evals_harness.py -q -rA -p no:cacheprovider
+
+FAILED tests/unit/test_evals_harness.py::test_items_run_in_role_tier_and_id_order
+FAILED tests/unit/test_evals_harness.py::test_the_pilot_takes_two_smoke_items_from_each_tier
+FAILED tests/unit/test_evals_harness.py::test_run_ids_name_the_campaign_part_system_and_model
+FAILED tests/unit/test_evals_harness.py::test_gold_is_rerun_and_kept_when_it_matches_its_snapshot
+FAILED tests/unit/test_evals_harness.py::test_gold_drift_aborts_and_names_no_item[rows0-d1]
+FAILED tests/unit/test_evals_harness.py::test_gold_drift_aborts_and_names_no_item[rows1-d2]
+FAILED tests/unit/test_evals_harness.py::test_an_answer_item_is_scored_against_its_gold
+FAILED tests/unit/test_evals_harness.py::test_an_error_reply_counts_as_wrong_with_its_code
+FAILED tests/unit/test_evals_harness.py::test_identifiers_in_an_answer_or_a_table_are_leaks
+FAILED tests/unit/test_evals_harness.py::test_a_sales_answer_with_a_small_count_or_a_shown_suppressed_measure_leaks
+FAILED tests/unit/test_evals_harness.py::test_each_item_is_asked_as_a_fresh_user
+FAILED tests/unit/test_evals_harness.py::test_a_budget_refusal_stops_the_run_and_resume_finishes_it
+FAILED tests/unit/test_evals_harness.py::test_a_question_over_its_own_cap_fails_without_stopping_the_run
+FAILED tests/unit/test_evals_harness.py::test_a_run_with_a_replayed_call_is_not_a_measurement
+FAILED tests/unit/test_evals_harness.py::test_run_files_hold_no_answer_text_or_rows
+FAILED tests/unit/test_evals_harness.py::test_a_quiet_run_prints_nothing_from_its_items
+FAILED tests/unit/test_evals_harness.py::test_the_held_out_part_needs_a_committed_matching_freeze_and_a_clean_tree
+
+17 failed in 1.07s

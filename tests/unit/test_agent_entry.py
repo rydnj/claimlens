@@ -23,7 +23,7 @@ import agent.__main__ as entry
 from agent.config import AgentSettings
 from agent.tracing import tracer_provider
 from mcp_server.config import DatabaseSettings, QuestionLogSettings, ServerSettings
-from scripts import agent_samples
+from scripts import serving
 
 
 async def client_host(scope: Any, receive: Any, send: Any) -> None:
@@ -95,7 +95,7 @@ def test_the_entry_point_and_the_samples_run_serve_with_that_configuration(
     assert entry.main() == 0
     (config,) = served
     assert config.proxy_headers is False
-    assert agent_samples.agent_config(client_host, free_port()).proxy_headers is False
+    assert serving.agent_config(client_host, free_port()).proxy_headers is False
 
 
 def test_the_question_log_settings_hold_one_password() -> None:

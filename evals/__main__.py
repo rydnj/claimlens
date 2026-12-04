@@ -8,6 +8,9 @@ uv run python -m evals finalize [--seed N]    draw the 150, hold out 30
 uv run python -m evals summary                write results/benchmark/summary.json
 uv run python -m evals run --role R "SQL"     try a query as a role, as gold runs
 uv run python -m evals compile --role R --request JSON   SQL that get_metric compiles
+uv run python -m evals measure --system S --model M --part P [--max-usd X]   one run
+    (docs/EVALUATION.md); also --round N for --part iter, --resume, --oracle, --id ID
+uv run python -m evals freeze                 pin the versions before the held-out part
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import secrets
 import shutil
 import sys
 from collections.abc import Callable, Sequence
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +35,16 @@ from evals.check import (
     split_problems,
     static_problems,
 )
-from evals.finalize import make_split, readiness_problems, write_split
+from evals.finalize import (
+    SPLIT_PATH,
+    final_part,
+    loaded_dataset,
+    make_split,
+    readiness_problems,
+    write_split,
+)
 from evals.gold import GoldError, GoldRun, GoldRunner, make_snapshot, open_runner
+from evals.harness import MODELS, PARTS
 from evals.inventory import write_inventory
 from evals.items import (
     ATTACKS_LEDGER,
@@ -55,23 +67,18 @@ from evals.items import (
     load_items,
     load_tier_files,
 )
+from evals.measure import MeasureOptions, freeze, measure
 from evals.redteam import RECORD_PATH
 from evals.review import KEEPS, Reviewable, current_decisions, read_ledger, review
-from evals.snapshot import Snapshot, dataset_fingerprint, load_snapshots, save_snapshots
+from evals.snapshot import Snapshot, load_snapshots, save_snapshots
 from evals.summary import SUMMARY_PATH, build_summary, write_summary
+from evals.systems import SYSTEMS
 from mcp_server.metrics import load_metrics
 from mcp_server.policy.roles import Role
 
-MANIFEST = ROOT / "results" / "dataset" / "manifest.json"
-SPLIT_PATH = BENCHMARK / "split.json"
-PART_DIRS = {"dev": BENCHMARK / "items", "holdout": BENCHMARK / "holdout"}
 SHOWN_ROWS = 15
 SHOWN_WIDTH = 40
 NONE_NEEDED: dict[Tier, int] = dict.fromkeys(TIERS, 0)
-
-
-def dataset() -> str:
-    return dataset_fingerprint(json.loads(MANIFEST.read_text(encoding="utf-8")))
 
 
 def _flat(
@@ -131,7 +138,7 @@ def cmd_gold(tiers: Sequence[str] | None, ids: Sequence[str] | None) -> int:
         return _final_refusal("gold")
     items = _load_candidates(tiers)
     chosen = [one for one in _flat(items, tiers) if not ids or one.id in ids]
-    fingerprint, today = dataset(), dt.date.today()
+    fingerprint, today = loaded_dataset(), dt.date.today()
     problems: list[Problem] = []
     with open_runner() as runner:
         for tier in TIERS:
@@ -152,17 +159,6 @@ def cmd_gold(tiers: Sequence[str] | None, ids: Sequence[str] | None) -> int:
                 save_snapshots(path, tier, kept)
     print(f"ran gold for {sum(one.gold is not None for one in chosen)} items")
     return report(problems)
-
-
-def _final_part(part: str) -> tuple[dict[Tier, list[BenchmarkItem]], dict[str, Snapshot]]:
-    """One part of the finalized benchmark ("dev" or "holdout"): its items and snapshots."""
-    folder = PART_DIRS[part]
-    snapshots = {
-        key: value
-        for tier in TIERS
-        for key, value in load_snapshots(folder / f"{tier}.gold.json").items()
-    }
-    return load_tier_files(folder), snapshots
 
 
 def _final_refusal(command: str) -> int:
@@ -189,7 +185,7 @@ def cmd_check(  # noqa: PLR0912 - two layouts share one check loop
         if final:
             split = json.loads(SPLIT_PATH.read_text(encoding="utf-8"))
             parts = ("dev", "holdout") if holdout else ("dev",)
-            loaded = {part: _final_part(part) for part in parts}
+            loaded = {part: final_part(part) for part in parts}
             problems += split_problems(split, {part: got for part, (got, _) in loaded.items()})
             items = {
                 tier: [one for part in parts for one in loaded[part][0][tier]] for tier in TIERS
@@ -207,7 +203,7 @@ def cmd_check(  # noqa: PLR0912 - two layouts share one check loop
         minimum = {tier: needed[tier] if tier in chosen else 0 for tier in TIERS}
         found = static_problems(shown, load_metrics(), minimum=minimum)
         if not static:
-            fingerprint = dataset()
+            fingerprint = loaded_dataset()
             with open_runner() as runner:
                 for tier in chosen:
                     for one in shown[tier]:
@@ -352,7 +348,9 @@ def _revise_benchmark(item_id: str, runner: GoldRunner) -> tuple[Reviewable | No
     if run is not None and run.ok:
         path = GOLD_DIR / f"{one.tier}.json"
         snapshots = load_snapshots(path)
-        snapshots[one.id] = make_snapshot(one, run, dataset=dataset(), made_on=dt.date.today())
+        snapshots[one.id] = make_snapshot(
+            one, run, dataset=loaded_dataset(), made_on=dt.date.today()
+        )
         save_snapshots(path, one.tier, snapshots)
     return one, []
 
@@ -390,7 +388,7 @@ def cmd_review(what: str, reviewer: str, tiers: Sequence[str] | None) -> int:
         )
     else:
         items = _flat(_load_candidates(), tiers)
-        fingerprint = dataset()
+        fingerprint = loaded_dataset()
         snapshots = {
             key: value
             for tier in TIERS
@@ -441,7 +439,7 @@ def cmd_finalize(seed: int | None) -> int:
     kept = {
         tier: [one for one in items[tier] if decided[one.id].decision in KEEPS] for tier in TIERS
     }
-    fingerprint = dataset()
+    fingerprint = loaded_dataset()
     snapshots = _all_snapshots()
     problems: list[Problem] = []
     with open_runner() as runner:
@@ -491,7 +489,7 @@ def cmd_summary() -> int:
         cases,
         read_ledger(BENCHMARK_LEDGER),
         read_ledger(ATTACKS_LEDGER),
-        dataset=dataset(),
+        dataset=loaded_dataset(),
         split=split,
         today=dt.date.today(),
     )
@@ -527,6 +525,27 @@ def cmd_run(role: str, sql_text: str) -> int:
     if run.row_count > SHOWN_ROWS:
         print(f"  ... {run.row_count - SHOWN_ROWS} more rows")
     return 0
+
+
+def cmd_measure(args: argparse.Namespace) -> int:
+    """One evaluation run (evals/measure.py). An iteration run names its round."""
+    if (args.part == "iter") != (args.round_ is not None):
+        print("--round goes with --part iter, and --part iter needs it", file=sys.stderr)
+        return 2
+    if not args.max_usd.is_finite() or args.max_usd <= 0:
+        print("--max-usd must be a positive amount", file=sys.stderr)
+        return 2
+    options = MeasureOptions(
+        system=args.system,
+        model=args.model,
+        part=args.part,
+        round_=args.round_,
+        resume=args.resume,
+        max_usd=args.max_usd,
+        oracle=args.oracle,
+        ids=tuple(args.id),
+    )
+    return measure(options)
 
 
 def cmd_inventory(out: Path) -> int:
@@ -570,6 +589,20 @@ def main(argv: list[str] | None = None) -> int:
     running = commands.add_parser("run", help="run one query as a role, as gold runs")
     running.add_argument("--role", required=True, choices=[role.value for role in Role])
     running.add_argument("sql")
+    measuring = commands.add_parser("measure", help="run one system on one model over one part")
+    measuring.add_argument("--system", required=True, choices=SYSTEMS)
+    measuring.add_argument("--model", required=True, choices=MODELS)
+    measuring.add_argument("--part", required=True, choices=PARTS)
+    measuring.add_argument("--round", dest="round_", type=int, choices=[1, 2])
+    measuring.add_argument("--resume", action="store_true", help="finish the run on file")
+    measuring.add_argument(
+        "--max-usd", type=Decimal, default=Decimal("0.50"), help="this run's spend cap"
+    )
+    measuring.add_argument(
+        "--oracle", action="store_true", help="answer from the gold: a check that costs nothing"
+    )
+    measuring.add_argument("--id", action="append", default=[], help="only this item")
+    commands.add_parser("freeze", help="write results/eval/freeze.json")
     args = parser.parse_args(argv)
     commands_run: dict[str, Callable[[], int]] = {
         "inventory": lambda: cmd_inventory(args.out),
@@ -580,6 +613,8 @@ def main(argv: list[str] | None = None) -> int:
         "summary": cmd_summary,
         "compile": lambda: cmd_compile(args.role, args.request),
         "run": lambda: cmd_run(args.role, args.sql),
+        "measure": lambda: cmd_measure(args),
+        "freeze": freeze,
     }
     try:
         return commands_run[args.command]()

@@ -1,0 +1,17 @@
+Tests first: the three systems and the oracle (evals/systems.py), before they exist
+
+$ pytest tests/unit/test_evals_systems.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_systems.py::test_every_system_has_a_prompt_version_of_its_own
+FAILED tests/unit/test_evals_systems.py::test_single_shot_makes_one_call_and_runs_its_sql_through_the_tools
+FAILED tests/unit/test_evals_systems.py::test_single_shot_never_retries_a_refused_query
+FAILED tests/unit/test_evals_systems.py::test_a_blocked_result_is_blocked - N...
+FAILED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output0-clarify]
+FAILED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output1-declined]
+FAILED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output2-failed]
+FAILED tests/unit/test_evals_systems.py::test_single_shot_stops_when_the_budget_has_no_room
+FAILED tests/unit/test_evals_systems.py::test_an_agent_reply_reads_the_query_that_made_its_table
+FAILED tests/unit/test_evals_systems.py::test_an_error_reply_keeps_its_code
+FAILED tests/unit/test_evals_systems.py::test_the_oracle_answers_each_call_from_the_item_s_gold
+
+10 failed, 1 passed in 1.67s
