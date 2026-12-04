@@ -1,5 +1,6 @@
 """Claude Code PreToolUse hook: Claude's reading tools may not open the held-out benchmark
-items (docs/BENCHMARK.md section 5).
+items (docs/BENCHMARK.md section 5), or the answers the Phase 5 harness keeps for them in
+`.dev/phase5/` (docs/plans/phase-5.md section 3).
 
 SPEC.md asks for 30 benchmark items held out and never looked at while prompts are
 tuned, and Claude Code tunes the prompts in Phases 5 and 6. This denies any Read, Grep,
@@ -17,10 +18,11 @@ import re
 import sys
 
 GUARDED_TOOLS = frozenset({"Read", "Grep", "Glob", "Bash", "NotebookRead"})
-HELD_OUT = re.compile(r"benchmark/+holdout", re.IGNORECASE)
+HELD_OUT = re.compile(r"(?:benchmark|phase5)/+holdout", re.IGNORECASE)
 BACKSLASH = chr(92)
 REASON = (
-    "The held-out benchmark items are not read while prompts are tuned "
+    "The held-out benchmark items, and the agent's answers to them, are not read while "
+    "prompts are tuned "
     "(docs/BENCHMARK.md section 5). Ask the owner if this read is really needed."
 )
 

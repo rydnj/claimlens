@@ -1,0 +1,23 @@
+Tests first: the holdout guard also denies the held-out runs' answers
+
+$ pytest tests/unit/test_holdout_guard.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Read-tool_input0]
+PASSED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Read-tool_input1]
+PASSED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Bash-tool_input2]
+PASSED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Bash-tool_input3]
+PASSED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Grep-tool_input4]
+PASSED tests/unit/test_holdout_guard.py::test_reading_the_held_out_items_is_denied[Glob-tool_input5]
+PASSED tests/unit/test_holdout_guard.py::test_other_calls_pass[Read-tool_input0]
+PASSED tests/unit/test_holdout_guard.py::test_other_calls_pass[Bash-tool_input1]
+PASSED tests/unit/test_holdout_guard.py::test_other_calls_pass[Grep-tool_input2]
+PASSED tests/unit/test_holdout_guard.py::test_other_calls_pass[Edit-tool_input3]
+PASSED tests/unit/test_holdout_guard.py::test_unreadable_input_passes_quietly
+PASSED tests/unit/test_holdout_guard.py::test_the_project_settings_run_the_guard
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_answers_is_denied[Read-tool_input0]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_answers_is_denied[Read-tool_input1]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_answers_is_denied[Bash-tool_input2]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_answers_is_denied[Grep-tool_input3]
+FAILED tests/unit/test_holdout_guard.py::test_reading_the_held_out_answers_is_denied[Glob-tool_input4]
+
+5 failed, 12 passed in 0.97s

@@ -18,6 +18,8 @@ pytestmark = pytest.mark.unit
 ROOT = Path(__file__).resolve().parents[2]
 GUARD = ROOT / ".claude" / "hooks" / "holdout_guard.py"
 HELD_OUT = "evals/benchmark/" + "holdout"  # spelled in two parts, as the guard reads text
+# Where the Phase 5 harness keeps the held-out runs' answers (docs/plans/phase-5.md).
+HELD_OUT_ANSWERS = ".dev/phase5/" + "holdout"
 
 
 def guard(event: dict[str, Any] | str) -> dict[str, Any] | None:
@@ -74,6 +76,28 @@ def test_reading_the_held_out_items_is_denied(tool: str, tool_input: dict[str, A
 def test_other_calls_pass(tool: str, tool_input: dict[str, Any]) -> None:
     answer = guard({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input})
     assert not denied(answer)
+
+
+@pytest.mark.parametrize(
+    ("tool", "tool_input"),
+    [
+        ("Read", {"file_path": f"C:/Projects/claimlens/{HELD_OUT_ANSWERS}/p5_dev.json"}),
+        (
+            "Read",
+            {
+                "file_path": chr(92).join(
+                    ["C:", "Projects", "claimlens", ".dev", "phase5", "holdout", "a.json"]
+                )
+            },
+        ),
+        ("Bash", {"command": f"cat {HELD_OUT_ANSWERS}/p5_holdout_agent.json"}),
+        ("Grep", {"pattern": "answer", "path": HELD_OUT_ANSWERS}),
+        ("Glob", {"pattern": f"{HELD_OUT_ANSWERS}/*.json"}),
+    ],
+)
+def test_reading_the_held_out_answers_is_denied(tool: str, tool_input: dict[str, Any]) -> None:
+    answer = guard({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input})
+    assert denied(answer)
 
 
 def test_unreadable_input_passes_quietly() -> None:
