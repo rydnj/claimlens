@@ -1,6 +1,6 @@
 # ClaimLens roadmap
 
-Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03 after review 2, and brought up to date after the Phase 3 build. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
+Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03 after review 2, and brought up to date after the Phase 3 build and its review. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
 
 ## Where things stand
 
@@ -10,10 +10,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 1. Data and metrics layer | Done. Synthea is loaded with recorded row counts, the role views exist, and the owner checked the 10 metric queries by hand and signed them off (D98) |
 | 2. MCP server and policy | Done. All seven controls have tests that were shown to fail before they passed (`results/tdd/`; a few by mutation runs, D46, D87, D97). The same question returns different columns per role, and MCP Inspector called every tool (`docs/INSPECTOR_RUN.md`) |
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
-| 3. Agent and API | Built on the `phase-3-agent` branch. The done-when was met (`results/agent/phase3_samples.json`); a fresh-eyes review comes before the merge (D120 to D138) |
+| 3. Agent and API | Built and reviewed on the `phase-3-agent` branch (D120 to D156). The done-when was met (`results/agent/phase3_samples.json`). Review 3's findings and what became of each are in `results/reviews/2026-12-03-review-3.md` |
 | 4 to 8 | Not started |
 
-Phases 0 to 2 are committed locally on `main`. Phase 3 waits on its own branch for its review and your go-ahead to merge. Nothing has been pushed anywhere.
+Phases 0 to 2 are committed locally on `main`. Phase 3 waits on its own branch for your go-ahead to merge. Nothing has been pushed anywhere.
 
 ## Your to-do list
 
@@ -32,15 +32,20 @@ Only you can do these. They are listed in the order they block the build.
 ### Before Phase 3 (the agent)
 
 - [x] **Create an OpenAI API key** for this project and put it in `.env` yourself, as `OPENAI_API_KEY=...`. Never paste it into a chat. Re-running `scripts/init_env.py` keeps that line.
-- [ ] **Set a monthly budget** on the OpenAI project (SPEC.md: "set a monthly budget on your OpenAI project"), and **keep auto-recharge off** in OpenAI's billing settings. The prepaid balance is not an instant cutoff, so the agent's own ledger is the real stop: it refuses any call that would take total spend past $9.00 or a day's past $0.25 (D120).
+- [ ] **Set a monthly budget** on the OpenAI project (SPEC.md: "set a monthly budget on your OpenAI project"), and **keep auto-recharge off** in OpenAI's billing settings. The prepaid balance is not an instant cutoff, so the agent's own ledger is the real stop: it refuses any call that would take total spend past $9.00, a day's past $0.25 or one user's day past $0.05 (D120, D152).
+- [ ] **Check the ledger's opening balance.** The spend ledger now records what was spent before it, and it was started with $0 (D140). Compare its total (`uv run python -m scripts.llm_spend`) with the OpenAI billing page, and tell Claude if the billing page shows more, so the opening line can be corrected.
 - [x] **Choose the three models**, chosen by Claude in the Phase 3 plan at your request: `gpt-6-luna`, `gpt-5.6-luna` and `gpt-6.1-terra` (D122). Phase 3 used only the first. You can change the other two before Phase 5.
 - [ ] **Say whether to add one Claude model** as a fourth run in Phase 5 (the spec allows it).
 - [ ] **Review Phase 3's policy choices**, made by Claude at your request and open to your review (POLICY.md status table):
   - **D126:** the agent API accepts tokens issued for the MCP server, until Phase 7 gives it an audience of its own.
-  - **D128:** an answer loses its links and images instead of being withheld whole, as POLICY.md first said.
+  - **D139:** an answer that holds any markup, link or URL is withheld whole. It replaced D128, which removed links and images and kept the rest; review 3 got links past those edits.
   - **D129:** every text a model writes is checked by the server for identifier values, as SPEC.md rule 6 asks; the plan had checked SSN patterns only.
   - **D130:** every question is recorded before anything runs, through a database login of the agent API's own that can only append questions.
   - **D132:** the answer model reads a fresh envelope of the first 25 rows, not the server's enveloped text.
+  - **D149:** the planner's SQL is shown to the user unscreened, since the planner reads no data.
+  - **D150:** a clarification's question is taken as the user's claim, with no signature to prove the agent asked it.
+  - **D151:** answer-check hits count toward the lockout even when injected text caused them, so that `check_answer` cannot be used to probe.
+  - **D152:** each user may spend $0.05 of the day's $0.25.
 
 ### Phase 4 (benchmark and red-team suite), the slowest step
 
@@ -68,7 +73,7 @@ Only you can do these. They are listed in the order they block the build.
 
 ## Next steps by phase
 
-### Phase 3: agent and API (built)
+### Phase 3: agent and API (built and reviewed)
 
 Done when the LangGraph agent answers 10 sample questions end to end with SQL and a trace, and clarifies and declines correctly on two examples each. Met; see the README and `results/agent/`. What was built follows.
 
@@ -79,6 +84,7 @@ Done when the LangGraph agent answers 10 sample questions end to end with SQL an
 - OpenTelemetry spans for each node, model call and tool call. They are exported to Langfuse in Phase 6.
 - Every text a model writes also goes through the server's `check_answer`, which knows the identifier values (D129).
 - Spend is held in code: a ledger reserves each call's worst case against the caps, and repeated requests replay from a local cache for $0 (D120, D121).
+- A fresh-eyes review (review 3) found ways past the final filter, holes in the spend controls and smaller issues. Each finding and what became of it is in `results/reviews/2026-12-03-review-3.md` (D139 to D156).
 
 ### Phase 4: benchmark and red-team suite
 

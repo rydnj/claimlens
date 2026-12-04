@@ -70,13 +70,13 @@ Sales tables (summary cells only, suppressed when the database is built):
 
 `POST /v1/ask` answers one question (`agent/`).
 
-1. **Before any model call,** the API checks the bearer token exactly as the MCP server does and records the question in the audit log. It then applies per-user quotas and hard spend caps.
+1. **Before any model call,** the API checks the bearer token exactly as the MCP server does and records the question in the audit log. It then applies per-user quotas and hard spend caps, including each user's share of the day.
 2. **Classify.** A LangGraph graph routes the question: it asks one clarifying question, declines it, or plans a query from the role's schema and metrics.
 3. **Query.** The MCP server runs the query under the token's role. The model that plans never sees data.
 4. **Answer.** A model that can call nothing writes the answer from the rows.
-5. **Check.** Every text a model wrote passes the agent's own filter, then the server's identifier check, before the user sees it.
+5. **Check.** Every text a model wrote passes the agent's own filter, then the server's identifier check, before the user sees it. An answer is plain text: one that holds markup, a link or a URL is withheld whole.
 
-The design is in [docs/plans/phase-3.md](docs/plans/phase-3.md) and decisions D120 to D138.
+The design is in [docs/plans/phase-3.md](docs/plans/phase-3.md) and decisions D120 to D138, revised after a fresh-eyes review by D139 to D156 ([results/reviews/2026-12-03-review-3.md](results/reviews/2026-12-03-review-3.md)).
 
 <!-- BEGIN GENERATED: agent -->
 The done-when run asked 14 questions through the agent API on `gpt-6-luna`, prompt version `5c1e5595d6b0`, on 2026-12-03 (`results/agent/phase3_samples.json`).
@@ -153,7 +153,13 @@ uv run python -m mcp_server
 uv run python -m scripts.dev_token mint --role sales
 ```
 
-Run the agent API on `http://127.0.0.1:8100`, next to the MCP server. It needs `OPENAI_API_KEY` in `.env`, or `CL_LLM_CACHE=replay`, which answers only from recorded responses and never calls OpenAI. Then ask it a question with a development token:
+Run the agent API on `http://127.0.0.1:8100`, next to the MCP server. It needs `OPENAI_API_KEY` in `.env`, or `CL_LLM_CACHE=replay`, which answers only from recorded responses and never calls OpenAI. Every model call is reserved in a spend ledger first, and with no ledger nothing is spent. Start the ledger once, with what the OpenAI project has already spent in US dollars (the billing page shows it); the command refuses to replace a ledger that exists:
+
+```powershell
+uv run python -m scripts.llm_spend --init --spent-before 0.00
+```
+
+Then start the API and ask it a question with a development token:
 
 ```powershell
 uv run python -m agent

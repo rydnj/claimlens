@@ -1,0 +1,16 @@
+The largest prompt the agent builds for each call, in bytes as the spend bound counts
+them (instructions, input and the answer schema), and what that call reserves on
+gpt-6-luna: the ledger's worst case at a token per byte, with the call's output cap,
+doubled as every reservation is (UNPRICED_TIER_FACTOR).
+
+Measured on 2026-12-03 over the 14 questions of evals/phase3_samples.yaml, through the
+samples script's dry run: a fixed fake model, so nothing was sent to OpenAI. Each
+request's size was read with agent.llm.openai_client._input_bytes.
+
+answer    largest prompt   1506 bytes; reserves $0.0014 on gpt-6-luna
+classify  largest prompt  20094 bytes; reserves $0.0105 on gpt-6-luna
+plan      largest prompt  20926 bytes; reserves $0.0125 on gpt-6-luna
+
+The dry run's results are one row, so a real answer's prompt is larger: its data block
+is capped at 12,000 bytes (agent/prompts.py). A plan retry adds the first plan's SQL
+(at most 2,000 output tokens) and the server's refusal (at most 1,000 characters).

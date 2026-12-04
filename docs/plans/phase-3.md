@@ -152,7 +152,15 @@ The decisions are D120 to D138 in DECISIONS.md. Where the build departs from thi
 
 - **The server checks every model-written text (D129).** Section 5's filter checked only the SSN pattern, trusting that every result had already been checked. SPEC.md safety rule 6 also blocks values from the identifier columns, so the server now runs its own filter over every text the agent is about to show, through a fifth tool, `check_answer`.
 - **The API records every question (D130).** POLICY.md section 9 had promised this for Phase 3, and the plan had left it out.
-- **Links are removed, not refused (D128).** An answer loses its links and images and keeps the rest.
+- **Links are removed, not refused (D128).** An answer loses its links and images and keeps the rest. Review 3 reversed this: any markup now withholds the answer whole (D139).
 - **The answer model reads a fresh envelope of 25 rows (D132),** built from the validated result, not the server's text.
 - **No `prompt_cache_key` (D133).** OpenAI's documentation says the key is not needed from GPT-5.6 on.
 - **The done-when took two runs (D138).** One planner rule changed after the first run. The second run's miss was left as measured, rather than paying to tune prompts.
+- **Review 3 changed the build (D139 to D156; `results/reviews/2026-12-03-review-3.md`).** Beyond the final filter:
+  - the ledger stops spending when its file is missing, and a ledger is started on purpose with the spend so far (D140);
+  - the worst case counts a token per byte, every reservation is doubled, and a call that may have been billed settles at its reservation (D141);
+  - the answer's data block is bounded in columns and bytes (D142);
+  - each user may spend $0.05 of the day, and the lock is checked before any model call (D152, D153);
+  - a flood limit runs before the question log (D144);
+  - the cache replays answers and retries, and is for development only (D146);
+  - a failed query's message quotes no value, so the planner still never sees data (D145).

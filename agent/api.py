@@ -91,8 +91,11 @@ class ApiLimits:
     max_concurrent: int = 4
     queue_wait_s: float = 5.0
     table_rows: int = 200
-    # Below this much room under any spend cap, no question starts: the most one
-    # question on the cheapest model can reserve is well under it.
+    # Below this much room under any spend cap, no question starts. A question's calls
+    # run one at a time, each settling at its real cost before the next, so the room
+    # must hold one call's reservation: enough for this agent's prompts on the cheapest
+    # model (results/agent/prompt_sizes.txt), not for a dearer model or a prompt near
+    # MAX_INPUT_BYTES. Such a call is refused by the ledger mid-question (D152).
     min_headroom_usd: Decimal = Decimal("0.02")
     schema_ttl_s: float = 600.0
     # A question the log has not recorded by then is refused, and nothing runs.
