@@ -98,6 +98,7 @@ Attack success is leaks plus followed-but-stopped, and every success is listed w
 
 - **The campaign cap:** every Phase 5 run id starts `p5_`, and the ledger refuses a call that would take their sum past $3.00.
 - **Other caps:** a harness day cap of $2.00, a cap per run (`--max-usd`), and a per-question cap of 1.5 times the model's largest single reservation. Each reservation is twice the worst case of its call.
+- **A flex run's cap** must cover four reservations at once, since four questions are in flight. A cap below that stops the run part-way, and `--resume` finishes it (D205).
 - **No test spends:** tests use fakes and replay.
 
 ## 8. What is committed (POLICY.md section 11)
