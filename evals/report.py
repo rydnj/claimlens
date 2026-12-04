@@ -29,6 +29,7 @@ from typing import Any
 from agent.config import AgentSettings
 from agent.llm.ledger import CallSpend
 from evals.harness import CAMPAIGN_PREFIX, EVAL_DIR, FREEZE_PATH, MODELS, RUNS_DIR, TIER_OF_PART
+from evals.judge import JUDGES
 from evals.judge_runs import CALIBRATION_PATH, JUDGE_DIR
 from evals.measure import CAMPAIGN_USD, campaign_ledger
 from evals.plot import accuracy_vs_cost
@@ -254,6 +255,7 @@ def build_grid(
         "all_150": [_all_items(found["dev", *key], found["holdout", *key]) for key in held_keys],
         "best_tradeoff": best_tradeoff(dev),
         "judges": judges,
+        "judge_assignment": dict(JUDGES),
     }
 
 

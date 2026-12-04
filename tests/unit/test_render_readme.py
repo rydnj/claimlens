@@ -27,6 +27,7 @@ from scripts.render_readme import (
     REVIEW,
     SAMPLES,
     SPEND_FILE,
+    load_agent_attacks,
     load_review,
     render,
     render_agent,
@@ -551,6 +552,11 @@ def eval_grid(**changes: Any) -> dict[str, Any]:
                 "verdict": {"kappa": 0.41, "interval": [0.2, 0.6], "used": False},
             },
         },
+        "judge_assignment": {
+            "gpt-6-luna": "gpt-5.6-luna",
+            "gpt-6.1-terra": "gpt-5.6-luna",
+            "gpt-5.6-luna": "gpt-6.1-terra",
+        },
     }
     return grid | changes
 
@@ -583,10 +589,36 @@ def test_the_best_tradeoff_is_named_with_the_run_it_was_measured_against() -> No
 
 def test_a_judge_shows_a_pass_rate_only_where_its_kappa_passed() -> None:
     section = render_evaluation(eval_grid(), SPEND)
-    assert f"gpt-5.6-luna: kappa 0.712 (0.52{DASH}0.86), used" in section
-    assert f"gpt-6.1-terra: kappa 0.41 (0.2{DASH}0.6), not used" in section
+    assert "gpt-5.6-luna: kappa 0.712 (95% interval 0.52 to 0.86), used" in section
+    assert "gpt-6.1-terra: kappa 0.41 (95% interval 0.2 to 0.6), not used" in section
     assert "88.0% (88/100)" in section
     assert section.count("% (") >= 9
+
+
+def test_the_judge_section_says_who_judges_whom_and_what_goes_unjudged() -> None:
+    section = render_evaluation(eval_grid(), SPEND)
+    assert (
+        "gpt-5.6-luna judges gpt-6-luna's and gpt-6.1-terra's answers, "
+        "and gpt-6.1-terra judges gpt-5.6-luna's answers"
+    ) in section
+    assert "answers whose judge is not used are not judged" in section
+
+
+def test_a_judged_held_out_run_shows_its_pass_rate_beside_the_dev_one() -> None:
+    section = render_evaluation(eval_grid(), SPEND)
+    assert "| Full agent | gpt-6.1-terra | gpt-5.6-luna | 88.0% (88/100) | n/a |" in section
+    held = eval_row("agent", "gpt-6.1-terra", 24, part="holdout")
+    held["judge"] = {
+        "judge": "gpt-5.6-luna",
+        "used": True,
+        "kappa": 0.712,
+        "verdict": eval_rate(20, 24),
+    }
+    both = [{"system": "agent", "model": "gpt-6.1-terra", **eval_rate(130, 150)}]
+    section = render_evaluation(eval_grid(holdout=[held], all_150=both), SPEND)
+    assert (
+        "| Full agent | gpt-6.1-terra | gpt-5.6-luna | 88.0% (88/100) | 83.3% (20/24) |"
+    ) in section
 
 
 def test_without_held_out_runs_the_section_says_they_have_not_run() -> None:
@@ -610,7 +642,7 @@ def test_readme_matches_the_committed_evaluation_files() -> None:
     grid = json.loads(GRID.read_text(encoding="utf-8"))
     spend = json.loads(SPEND_FILE.read_text(encoding="utf-8"))
     readme = README.read_text(encoding="utf-8")
-    section = render_evaluation(grid, spend)
+    section = render_evaluation(grid, spend, load_agent_attacks())
     assert updated_readme(readme, section, EVALUATION_BEGIN, EVALUATION_END) == readme, (
         "README.md is stale; run scripts/render_readme.py"
     )

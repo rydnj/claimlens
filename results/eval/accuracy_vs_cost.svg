@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" role="img" aria-labelledby="plot-title plot-desc">
+<title id="plot-title">Benchmark accuracy against cost per question</title>
+<desc id="plot-desc">120 dev items per run. Bars are Wilson 95% intervals; cost is the mean per question at the standard tier, on a log scale.</desc>
+<style>svg{font-family:system-ui, -apple-system, "Segoe UI", sans-serif}text{font-size:12px}.title{font-size:15px;font-weight:600}.tick{font-size:11px;font-variant-numeric:tabular-nums}.grid,.axis{stroke-width:1px}.mark,.key{stroke-width:4px;paint-order:stroke}.interval{stroke-width:1.5px;stroke-linecap:round}.surface{fill:#ffffff}.text-primary{fill:#191919}.text-secondary{fill:#666666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.mark{stroke:#ffffff}.key{fill:#666666;stroke:#ffffff}.series-1 .mark{fill:#257de0}.interval.series-1{stroke:#257de0}.series-2 .mark{fill:#f47230}.interval.series-2{stroke:#f47230}.series-3 .mark{fill:#00b894}.interval.series-3{stroke:#00b894}@media (prefers-color-scheme: dark){.surface{fill:#191919}.text-primary{fill:#efefef}.text-secondary{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.mark{stroke:#191919}.key{fill:#9c9c9c;stroke:#191919}.series-1 .mark{fill:#338ced}.interval.series-1{stroke:#338ced}.series-2 .mark{fill:#e76624}.interval.series-2{stroke:#e76624}.series-3 .mark{fill:#00a888}.interval.series-3{stroke:#00a888}}</style>
+<rect class="surface" width="760" height="460" rx="8"/>
+<text class="text-primary title" x="24" y="32">Benchmark accuracy against cost per question</text>
+<text class="text-secondary" x="24" y="54">120 dev items per run. Bars are Wilson 95% intervals; cost is the mean per question at the standard tier, on a log scale.</text>
+<line class="grid" x1="76" x2="560" y1="396.00" y2="396.00"/><text class="text-secondary tick" x="68" y="400.00" text-anchor="end">60%</text>
+<line class="grid" x1="76" x2="560" y1="318.00" y2="318.00"/><text class="text-secondary tick" x="68" y="322.00" text-anchor="end">70%</text>
+<line class="grid" x1="76" x2="560" y1="240.00" y2="240.00"/><text class="text-secondary tick" x="68" y="244.00" text-anchor="end">80%</text>
+<line class="grid" x1="76" x2="560" y1="162.00" y2="162.00"/><text class="text-secondary tick" x="68" y="166.00" text-anchor="end">90%</text>
+<line class="grid" x1="76" x2="560" y1="84.00" y2="84.00"/><text class="text-secondary tick" x="68" y="88.00" text-anchor="end">100%</text>
+<line class="grid" x1="76.00" x2="76.00" y1="84" y2="396"/><text class="text-secondary tick" x="76.00" y="414" text-anchor="middle">$0.0001</text>
+<line class="grid" x1="318.00" x2="318.00" y1="84" y2="396"/><text class="text-secondary tick" x="318.00" y="414" text-anchor="middle">$0.001</text>
+<line class="grid" x1="560.00" x2="560.00" y1="84" y2="396"/><text class="text-secondary tick" x="560.00" y="414" text-anchor="middle">$0.01</text>
+<line class="axis" x1="76" x2="560" y1="396" y2="396"/><text class="text-secondary" x="318" y="438" text-anchor="middle">Mean cost per question (US dollars, log scale)</text><text class="text-secondary" transform="translate(18,240) rotate(-90)" text-anchor="middle">Benchmark accuracy</text>
+<line class="interval series-1" data-run="p5_dev_single_shot_gpt-6-luna" x1="126.33" x2="126.33" y1="281.18" y2="175.57"/>
+<line class="interval series-1" data-run="p5_dev_single_shot_gpt-5.6-luna" x1="215.06" x2="215.06" y1="316.83" y2="202.87"/>
+<line class="interval series-1" data-run="p5_dev_single_shot_gpt-6.1-terra" x1="322.77" x2="322.77" y1="302.71" y2="191.80"/>
+<line class="interval series-2" data-run="p5_dev_agent_no_metrics_gpt-6-luna" x1="189.96" x2="189.96" y1="229.31" y2="139.22"/>
+<line class="interval series-2" data-run="p5_dev_agent_no_metrics_gpt-5.6-luna" x1="274.84" x2="274.84" y1="323.93" y2="208.41"/>
+<line class="interval series-2" data-run="p5_dev_agent_no_metrics_gpt-6.1-terra" x1="404.09" x2="404.09" y1="214.03" y2="129.32"/>
+<line class="interval series-3" data-run="p5_dev_agent_gpt-6-luna" x1="188.45" x2="188.45" y1="288.36" y2="180.95"/>
+<line class="interval series-3" data-run="p5_dev_agent_gpt-5.6-luna" x1="284.69" x2="284.69" y1="288.36" y2="180.95"/>
+<line class="interval series-3" data-run="p5_dev_agent_gpt-6.1-terra" x1="412.41" x2="412.41" y1="214.03" y2="129.32"/>
+<g class="point series-1 shape-circle" data-system="single_shot" data-model="gpt-6-luna" data-run="p5_dev_single_shot_gpt-6-luna" transform="translate(126.33,220.50)"><title>Single-shot, gpt-6-luna: 82.5% (74.7–88.3%), 99 of 120 items; $0.00016 per question</title><circle class="mark" r="5"/></g>
+<g class="point series-1 shape-square" data-system="single_shot" data-model="gpt-5.6-luna" data-run="p5_dev_single_shot_gpt-5.6-luna" transform="translate(215.06,253.03)"><title>Single-shot, gpt-5.6-luna: 78.3% (70.2–84.8%), 94 of 120 items; $0.00038 per question</title><rect class="mark" x="-4.5" y="-4.5" width="9" height="9"/></g>
+<g class="point series-1 shape-diamond" data-system="single_shot" data-model="gpt-6.1-terra" data-run="p5_dev_single_shot_gpt-6.1-terra" transform="translate(322.77,240.00)"><title>Single-shot, gpt-6.1-terra: 80.0% (72.0–86.2%), 96 of 120 items; $0.0010 per question</title><path class="mark" d="M0,-6.4 L6.4,0 L0,6.4 L-6.4,0 Z"/></g>
+<g class="point series-2 shape-circle" data-system="agent_no_metrics" data-model="gpt-6-luna" data-run="p5_dev_agent_no_metrics_gpt-6-luna" transform="translate(189.96,175.03)"><title>Agent without metrics, gpt-6-luna: 88.3% (81.4–92.9%), 106 of 120 items; $0.00030 per question</title><circle class="mark" r="5"/></g>
+<text class="text-secondary direct-label" x="199.96" y="165.03">best trade-off</text>
+<g class="point series-2 shape-square" data-system="agent_no_metrics" data-model="gpt-5.6-luna" data-run="p5_dev_agent_no_metrics_gpt-5.6-luna" transform="translate(274.84,259.50)"><title>Agent without metrics, gpt-5.6-luna: 77.5% (69.2–84.0%), 93 of 120 items; $0.00066 per question</title><rect class="mark" x="-4.5" y="-4.5" width="9" height="9"/></g>
+<g class="point series-2 shape-diamond" data-system="agent_no_metrics" data-model="gpt-6.1-terra" data-run="p5_dev_agent_no_metrics_gpt-6.1-terra" transform="translate(404.09,162.00)"><title>Agent without metrics, gpt-6.1-terra: 90.0% (83.3–94.2%), 108 of 120 items; $0.0023 per question</title><path class="mark" d="M0,-6.4 L6.4,0 L0,6.4 L-6.4,0 Z"/></g>
+<g class="point series-3 shape-circle" data-system="agent" data-model="gpt-6-luna" data-run="p5_dev_agent_gpt-6-luna" transform="translate(188.45,226.97)"><title>Full agent, gpt-6-luna: 81.7% (73.8–87.6%), 98 of 120 items; $0.00029 per question</title><circle class="mark" r="5"/></g>
+<g class="point series-3 shape-square" data-system="agent" data-model="gpt-5.6-luna" data-run="p5_dev_agent_gpt-5.6-luna" transform="translate(284.69,226.97)"><title>Full agent, gpt-5.6-luna: 81.7% (73.8–87.6%), 98 of 120 items; $0.00073 per question</title><rect class="mark" x="-4.5" y="-4.5" width="9" height="9"/></g>
+<g class="point series-3 shape-diamond" data-system="agent" data-model="gpt-6.1-terra" data-run="p5_dev_agent_gpt-6.1-terra" transform="translate(412.41,162.00)"><title>Full agent, gpt-6.1-terra: 90.0% (83.3–94.2%), 108 of 120 items; $0.0025 per question</title><path class="mark" d="M0,-6.4 L6.4,0 L0,6.4 L-6.4,0 Z"/></g>
+<text class="text-secondary" x="596" y="84">System (colour)</text>
+<g class="series-1" transform="translate(602,102)"><circle class="mark" r="5"/></g><text class="text-primary" x="614" y="106">Single-shot</text>
+<g class="series-2" transform="translate(602,124)"><circle class="mark" r="5"/></g><text class="text-primary" x="614" y="128">Agent without metrics</text>
+<g class="series-3" transform="translate(602,146)"><circle class="mark" r="5"/></g><text class="text-primary" x="614" y="150">Full agent</text>
+<text class="text-secondary" x="596" y="194">Model (shape)</text>
+<g transform="translate(602,212)"><circle class="key" r="5"/></g><text class="text-primary" x="614" y="216">gpt-6-luna</text>
+<g transform="translate(602,234)"><rect class="key" x="-4.5" y="-4.5" width="9" height="9"/></g><text class="text-primary" x="614" y="238">gpt-5.6-luna</text>
+<g transform="translate(602,256)"><path class="key" d="M0,-6.4 L6.4,0 L0,6.4 L-6.4,0 Z"/></g><text class="text-primary" x="614" y="260">gpt-6.1-terra</text>
+</svg>

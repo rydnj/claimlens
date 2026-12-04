@@ -13,6 +13,7 @@ import pytest
 
 from agent.llm.ledger import CallSpend
 from evals.harness import MODELS
+from evals.judge import JUDGES
 from evals.report import ReportError, best_tradeoff, build_grid, spend_summary
 from evals.systems import SYSTEMS
 
@@ -92,6 +93,10 @@ def test_the_grid_holds_the_nine_dev_runs_with_their_measures() -> None:
     assert first["miss_reasons"] == {"values": 1}
     assert grid["holdout"] == []
     assert grid["all_150"] == []
+
+
+def test_the_grid_records_who_judges_whom() -> None:
+    assert build_grid(grid_runs(), FREEZE)["judge_assignment"] == JUDGES
 
 
 def test_a_missing_dev_run_is_refused_by_name() -> None:

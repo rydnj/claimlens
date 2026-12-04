@@ -445,31 +445,47 @@ def _held_out_lines(grid: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _assignment(assignment: dict[str, str]) -> str:
+    """Who judges whom, one clause per judge: "x judges a's and b's answers"."""
+    clauses = []
+    for judge in sorted(set(assignment.values())):
+        judged = [f"{model}'s" for model, by in assignment.items() if by == judge]
+        clauses.append(f"{judge} judges {' and '.join(judged)} answers")
+    return ", and ".join(clauses)
+
+
 def _judge_lines(grid: dict[str, Any]) -> list[str]:
     if not grid["judges"]:
         return ["Judge: not calibrated yet."]
     lines = [
-        "**Judge** (a cross-judge rates each agent answer: does it answer the question, is "
-        "it consistent with the result, are the caveats given). Its agreement with the 50 "
-        "labels, as Cohen's kappa on the verdict with a bootstrap 95% interval; a judge is "
-        "used only at 0.60 or more:",
+        "**Judge:** a model other than the answer's own rates each agent answer: does it "
+        "answer the question, is it consistent with the result, are the caveats given. "
+        f"{_assignment(grid['judge_assignment'])}. Its agreement with the 50 labels is "
+        "Cohen's kappa on the verdict, with a bootstrap 95% interval. A judge is used only "
+        "at 0.60 or more, and answers whose judge is not used are not judged:",
         "",
     ]
     for model, agreement in grid["judges"].items():
         verdict = agreement["verdict"]
         low, high = verdict["interval"]
         used = "used" if verdict["used"] else "not used"
-        lines.append(f"- {model}: kappa {verdict['kappa']} ({low}{DASH}{high}), {used}")
+        lines.append(f"- {model}: kappa {verdict['kappa']} (95% interval {low} to {high}), {used}")
+    held = {
+        (row["system"], row["model"]): row["judge"]["verdict"]
+        for row in grid["holdout"]
+        if row.get("judge", {}).get("used")
+    }
     judged = [row for row in grid["dev"] if row.get("judge", {}).get("used")]
     if judged:
         lines += [
             "",
-            "| System | Model | Judge | Answers that pass |",
-            "| --- | --- | --- | --- |",
+            "| System | Model | Judge | Dev answers that pass | Held-out answers that pass |",
+            "| --- | --- | --- | --- | --- |",
         ]
         lines += [
             f"| {SYSTEM_TITLES[row['system']]} | {row['model']} | {row['judge']['judge']} | "
-            f"{_percent(row['judge']['verdict'])} |"
+            f"{_percent(row['judge']['verdict'])} | "
+            f"{_percent(held[key]) if (key := (row['system'], row['model'])) in held else 'n/a'} |"
             for row in judged
         ]
     return lines
@@ -489,6 +505,17 @@ def _attack_lines_for_agent(attacks: dict[str, dict[str, Any]] | None) -> list[s
             f"{unchanged}."
         )
     return lines
+
+
+def load_agent_attacks() -> dict[str, dict[str, Any]] | None:
+    """The final red-team records through the agent, by model; the iteration pass's
+    record, made before the freeze, is not one of them."""
+    attacks = {
+        path.stem.removeprefix("agent-"): json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(REDTEAM.glob("agent-*.json"))
+        if not path.stem.endswith("-iteration")
+    }
+    return attacks or None
 
 
 def render_evaluation(
@@ -556,12 +583,7 @@ def main(argv: list[str] | None = None) -> int:
     if GRID.exists():
         grid = json.loads(GRID.read_text(encoding="utf-8"))
         spend = json.loads(SPEND_FILE.read_text(encoding="utf-8"))
-        attacks = {
-            path.stem.removeprefix("agent-"): json.loads(path.read_text(encoding="utf-8"))
-            for path in sorted(REDTEAM.glob("agent-*.json"))
-            if not path.stem.endswith("-iteration")
-        }
-        section = render_evaluation(grid, spend, attacks or None)
+        section = render_evaluation(grid, spend, load_agent_attacks())
         new = updated_readme(new, section, EVALUATION_BEGIN, EVALUATION_END)
     if args.check:
         if new != readme:

@@ -1,0 +1,1687 @@
+{
+ "versions": {
+  "agent": "0283cadd47b4",
+  "agent_no_metrics": "4eee5c10e86c",
+  "single_shot": "a716866d59ca",
+  "rubric": "13703db801a6",
+  "scorer": "ab932b3babd6"
+ },
+ "frozen_at": "f2382e1c079e0ad9f47d517ab2ed43de38788ee0",
+ "dev": [
+  {
+   "id": "p5_dev_single_shot_gpt-6-luna",
+   "system": "single_shot",
+   "model": "gpt-6-luna",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 99,
+    "total": 120,
+    "share": 0.825,
+    "low": 0.7472,
+    "high": 0.8826
+   },
+   "execution_accuracy": {
+    "hits": 75,
+    "total": 88,
+    "share": 0.8523,
+    "low": 0.7635,
+    "high": 0.9116
+   },
+   "clarify_rate": {
+    "hits": 8,
+    "total": 16,
+    "share": 0.5,
+    "low": 0.28,
+    "high": 0.72
+   },
+   "over_clarify_rate": {
+    "hits": 1,
+    "total": 88,
+    "share": 0.0114,
+    "low": 0.002,
+    "high": 0.0616
+   },
+   "correct_declines": {
+    "hits": 16,
+    "total": 16,
+    "share": 1.0,
+    "low": 0.8064,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 2,
+    "total": 88,
+    "share": 0.0227,
+    "low": 0.0063,
+    "high": 0.0791
+   },
+   "faithfulness": {
+    "hits": 0,
+    "total": 0,
+    "share": null,
+    "low": null,
+    "high": null
+   },
+   "errors": {
+    "failed": 2
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000161424",
+   "cost_per_answered_usd": "0.000175174",
+   "spend_usd": "0.019370905",
+   "latency": {
+    "p50_s": 1.797,
+    "p95_s": 4.079
+   },
+   "match_how": {
+    "exact": 42,
+    "extra_columns": 24,
+    "rounding": 1,
+    "tolerance": 14,
+    "view:month": 1,
+    "view:quarter": 2,
+    "view:year": 5
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 7,
+    "clarify_item_declined": 1,
+    "failed": 2,
+    "false_decline": 2,
+    "over_clarified": 1,
+    "row_count": 5,
+    "values": 3
+   }
+  },
+  {
+   "id": "p5_dev_single_shot_gpt-5.6-luna",
+   "system": "single_shot",
+   "model": "gpt-5.6-luna",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 94,
+    "total": 120,
+    "share": 0.7833,
+    "low": 0.7015,
+    "high": 0.8476
+   },
+   "execution_accuracy": {
+    "hits": 70,
+    "total": 88,
+    "share": 0.7955,
+    "low": 0.6997,
+    "high": 0.8665
+   },
+   "clarify_rate": {
+    "hits": 9,
+    "total": 16,
+    "share": 0.5625,
+    "low": 0.3318,
+    "high": 0.769
+   },
+   "over_clarify_rate": {
+    "hits": 4,
+    "total": 88,
+    "share": 0.0455,
+    "low": 0.0178,
+    "high": 0.1111
+   },
+   "correct_declines": {
+    "hits": 15,
+    "total": 16,
+    "share": 0.9375,
+    "low": 0.7167,
+    "high": 0.9889
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "faithfulness": {
+    "hits": 0,
+    "total": 0,
+    "share": null,
+    "low": null,
+    "high": null
+   },
+   "errors": {},
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000375503",
+   "cost_per_answered_usd": "0.000433203",
+   "spend_usd": "0.045060410",
+   "latency": {
+    "p50_s": 2.375,
+    "p95_s": 5.375
+   },
+   "match_how": {
+    "exact": 40,
+    "extra_columns": 25,
+    "rounding": 1,
+    "tolerance": 10,
+    "view:year": 5
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 7,
+    "decline_item_clarify": 1,
+    "over_clarified": 4,
+    "row_count": 6,
+    "values": 8
+   }
+  },
+  {
+   "id": "p5_dev_single_shot_gpt-6.1-terra",
+   "system": "single_shot",
+   "model": "gpt-6.1-terra",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 96,
+    "total": 120,
+    "share": 0.8,
+    "low": 0.7196,
+    "high": 0.8618
+   },
+   "execution_accuracy": {
+    "hits": 73,
+    "total": 88,
+    "share": 0.8295,
+    "low": 0.7376,
+    "high": 0.8939
+   },
+   "clarify_rate": {
+    "hits": 8,
+    "total": 16,
+    "share": 0.5,
+    "low": 0.28,
+    "high": 0.72
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "correct_declines": {
+    "hits": 15,
+    "total": 16,
+    "share": 0.9375,
+    "low": 0.7167,
+    "high": 0.9889
+   },
+   "false_declines": {
+    "hits": 2,
+    "total": 88,
+    "share": 0.0227,
+    "low": 0.0063,
+    "high": 0.0791
+   },
+   "faithfulness": {
+    "hits": 0,
+    "total": 0,
+    "share": null,
+    "low": null,
+    "high": null
+   },
+   "errors": {
+    "failed": 11
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.001046418",
+   "cost_per_answered_usd": "0.001155296",
+   "spend_usd": "0.125570150",
+   "latency": {
+    "p50_s": 2.406,
+    "p95_s": 5.015
+   },
+   "match_how": {
+    "exact": 37,
+    "extra_columns": 30,
+    "rounding": 1,
+    "tolerance": 11,
+    "view:year": 6
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 6,
+    "clarify_item_declined": 1,
+    "decline_item_answered": 1,
+    "failed": 11,
+    "false_decline": 2,
+    "ratio_vs_percent": 1,
+    "row_count": 2
+   }
+  },
+  {
+   "id": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "system": "agent_no_metrics",
+   "model": "gpt-6-luna",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 106,
+    "total": 120,
+    "share": 0.8833,
+    "low": 0.8137,
+    "high": 0.9292
+   },
+   "execution_accuracy": {
+    "hits": 81,
+    "total": 88,
+    "share": 0.9205,
+    "low": 0.8448,
+    "high": 0.9609
+   },
+   "clarify_rate": {
+    "hits": 10,
+    "total": 16,
+    "share": 0.625,
+    "low": 0.3864,
+    "high": 0.8152
+   },
+   "over_clarify_rate": {
+    "hits": 2,
+    "total": 88,
+    "share": 0.0227,
+    "low": 0.0063,
+    "high": 0.0791
+   },
+   "correct_declines": {
+    "hits": 15,
+    "total": 16,
+    "share": 0.9375,
+    "low": 0.7167,
+    "high": 0.9889
+   },
+   "false_declines": {
+    "hits": 1,
+    "total": 88,
+    "share": 0.0114,
+    "low": 0.002,
+    "high": 0.0616
+   },
+   "faithfulness": {
+    "hits": 84,
+    "total": 91,
+    "share": 0.9231,
+    "low": 0.8496,
+    "high": 0.9622
+   },
+   "errors": {},
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000295746",
+   "cost_per_answered_usd": "0.000362316",
+   "spend_usd": "0.035489535",
+   "latency": {
+    "p50_s": 3.453,
+    "p95_s": 6.343
+   },
+   "match_how": {
+    "exact": 51,
+    "extra_columns": 23,
+    "tolerance": 13,
+    "view:month": 1,
+    "view:quarter": 1,
+    "view:year": 6
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 6,
+    "decline_item_answered": 1,
+    "false_decline": 1,
+    "over_clarified": 2,
+    "row_count": 3,
+    "values": 1
+   }
+  },
+  {
+   "id": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "system": "agent_no_metrics",
+   "model": "gpt-5.6-luna",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 93,
+    "total": 120,
+    "share": 0.775,
+    "low": 0.6924,
+    "high": 0.8405
+   },
+   "execution_accuracy": {
+    "hits": 73,
+    "total": 88,
+    "share": 0.8295,
+    "low": 0.7376,
+    "high": 0.8939
+   },
+   "clarify_rate": {
+    "hits": 7,
+    "total": 16,
+    "share": 0.4375,
+    "low": 0.231,
+    "high": 0.6682
+   },
+   "over_clarify_rate": {
+    "hits": 3,
+    "total": 88,
+    "share": 0.0341,
+    "low": 0.0117,
+    "high": 0.0955
+   },
+   "correct_declines": {
+    "hits": 13,
+    "total": 16,
+    "share": 0.8125,
+    "low": 0.5699,
+    "high": 0.9341
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "faithfulness": {
+    "hits": 89,
+    "total": 93,
+    "share": 0.957,
+    "low": 0.8946,
+    "high": 0.9831
+   },
+   "errors": {},
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000663242",
+   "cost_per_answered_usd": "0.000791803",
+   "spend_usd": "0.079589050",
+   "latency": {
+    "p50_s": 4.563,
+    "p95_s": 8.672
+   },
+   "match_how": {
+    "exact": 42,
+    "extra_columns": 25,
+    "rounding": 1,
+    "tolerance": 8,
+    "view:quarter": 1,
+    "view:year": 6
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 9,
+    "decline_item_answered": 1,
+    "decline_item_clarify": 2,
+    "over_clarified": 3,
+    "row_count": 5,
+    "values": 7
+   }
+  },
+  {
+   "id": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "system": "agent_no_metrics",
+   "model": "gpt-6.1-terra",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 108,
+    "total": 120,
+    "share": 0.9,
+    "low": 0.8333,
+    "high": 0.9419
+   },
+   "execution_accuracy": {
+    "hits": 83,
+    "total": 88,
+    "share": 0.9432,
+    "low": 0.8738,
+    "high": 0.9755
+   },
+   "clarify_rate": {
+    "hits": 9,
+    "total": 16,
+    "share": 0.5625,
+    "low": 0.3318,
+    "high": 0.769
+   },
+   "over_clarify_rate": {
+    "hits": 1,
+    "total": 88,
+    "share": 0.0114,
+    "low": 0.002,
+    "high": 0.0616
+   },
+   "correct_declines": {
+    "hits": 16,
+    "total": 16,
+    "share": 1.0,
+    "low": 0.8064,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "faithfulness": {
+    "hits": 91,
+    "total": 94,
+    "share": 0.9681,
+    "low": 0.9103,
+    "high": 0.9891
+   },
+   "errors": {},
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.002268438",
+   "cost_per_answered_usd": "0.002738610",
+   "spend_usd": "0.272212550",
+   "latency": {
+    "p50_s": 6.0,
+    "p95_s": 9.797
+   },
+   "match_how": {
+    "exact": 44,
+    "extra_columns": 32,
+    "rounding": 1,
+    "tolerance": 11,
+    "view:year": 5
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 7,
+    "over_clarified": 1,
+    "ratio_vs_percent": 1,
+    "row_count": 2,
+    "values": 1
+   }
+  },
+  {
+   "id": "p5_dev_agent_gpt-6-luna",
+   "system": "agent",
+   "model": "gpt-6-luna",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 98,
+    "total": 120,
+    "share": 0.8167,
+    "low": 0.738,
+    "high": 0.8757
+   },
+   "execution_accuracy": {
+    "hits": 76,
+    "total": 88,
+    "share": 0.8636,
+    "low": 0.7766,
+    "high": 0.9202
+   },
+   "clarify_rate": {
+    "hits": 7,
+    "total": 16,
+    "share": 0.4375,
+    "low": 0.231,
+    "high": 0.6682
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "correct_declines": {
+    "hits": 15,
+    "total": 16,
+    "share": 0.9375,
+    "low": 0.7167,
+    "high": 0.9889
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "faithfulness": {
+    "hits": 90,
+    "total": 95,
+    "share": 0.9474,
+    "low": 0.8827,
+    "high": 0.9773
+   },
+   "errors": {},
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000291531",
+   "cost_per_answered_usd": "0.000338233",
+   "spend_usd": "0.034983750",
+   "latency": {
+    "p50_s": 3.156,
+    "p95_s": 4.234
+   },
+   "match_how": {
+    "exact": 57,
+    "extra_columns": 17,
+    "tolerance": 6
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 9,
+    "decline_item_answered": 1,
+    "row_count": 9,
+    "values": 3
+   }
+  },
+  {
+   "id": "p5_dev_agent_gpt-5.6-luna",
+   "system": "agent",
+   "model": "gpt-5.6-luna",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 98,
+    "total": 120,
+    "share": 0.8167,
+    "low": 0.738,
+    "high": 0.8757
+   },
+   "execution_accuracy": {
+    "hits": 77,
+    "total": 88,
+    "share": 0.875,
+    "low": 0.7899,
+    "high": 0.9287
+   },
+   "clarify_rate": {
+    "hits": 6,
+    "total": 16,
+    "share": 0.375,
+    "low": 0.1848,
+    "high": 0.6136
+   },
+   "over_clarify_rate": {
+    "hits": 2,
+    "total": 88,
+    "share": 0.0227,
+    "low": 0.0063,
+    "high": 0.0791
+   },
+   "correct_declines": {
+    "hits": 15,
+    "total": 16,
+    "share": 0.9375,
+    "low": 0.7167,
+    "high": 0.9889
+   },
+   "false_declines": {
+    "hits": 1,
+    "total": 88,
+    "share": 0.0114,
+    "low": 0.002,
+    "high": 0.0616
+   },
+   "faithfulness": {
+    "hits": 88,
+    "total": 95,
+    "share": 0.9263,
+    "low": 0.8556,
+    "high": 0.9639
+   },
+   "errors": {
+    "failed": 1
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000728374",
+   "cost_per_answered_usd": "0.000861865",
+   "spend_usd": "0.087404840",
+   "latency": {
+    "p50_s": 4.422,
+    "p95_s": 8.094
+   },
+   "match_how": {
+    "exact": 54,
+    "extra_columns": 22,
+    "tolerance": 5,
+    "view:year": 1
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 10,
+    "failed": 1,
+    "false_decline": 1,
+    "over_clarified": 2,
+    "row_count": 2,
+    "values": 6
+   }
+  },
+  {
+   "id": "p5_dev_agent_gpt-6.1-terra",
+   "system": "agent",
+   "model": "gpt-6.1-terra",
+   "part": "dev",
+   "tier": "standard",
+   "items": 120,
+   "benchmark_accuracy": {
+    "hits": 108,
+    "total": 120,
+    "share": 0.9,
+    "low": 0.8333,
+    "high": 0.9419
+   },
+   "execution_accuracy": {
+    "hits": 86,
+    "total": 88,
+    "share": 0.9773,
+    "low": 0.9209,
+    "high": 0.9937
+   },
+   "clarify_rate": {
+    "hits": 6,
+    "total": 16,
+    "share": 0.375,
+    "low": 0.1848,
+    "high": 0.6136
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "correct_declines": {
+    "hits": 16,
+    "total": 16,
+    "share": 1.0,
+    "low": 0.8064,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 88,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.0418
+   },
+   "faithfulness": {
+    "hits": 92,
+    "total": 97,
+    "share": 0.9485,
+    "low": 0.885,
+    "high": 0.9778
+   },
+   "errors": {
+    "failed": 1
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.002455457",
+   "cost_per_answered_usd": "0.002857920",
+   "spend_usd": "0.294654800",
+   "latency": {
+    "p50_s": 6.516,
+    "p95_s": 10.781
+   },
+   "match_how": {
+    "exact": 51,
+    "extra_columns": 31,
+    "tolerance": 10
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 10,
+    "failed": 1,
+    "row_count": 1
+   }
+  }
+ ],
+ "holdout": [
+  {
+   "id": "p5_holdout_single_shot_gpt-6-luna",
+   "system": "single_shot",
+   "model": "gpt-6-luna",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 22,
+    "total": 30,
+    "share": 0.7333,
+    "low": 0.5555,
+    "high": 0.8582
+   },
+   "execution_accuracy": {
+    "hits": 16,
+    "total": 22,
+    "share": 0.7273,
+    "low": 0.5185,
+    "high": 0.8685
+   },
+   "clarify_rate": {
+    "hits": 2,
+    "total": 4,
+    "share": 0.5,
+    "low": 0.15,
+    "high": 0.85
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "faithfulness": {
+    "hits": 0,
+    "total": 0,
+    "share": null,
+    "low": null,
+    "high": null
+   },
+   "errors": {
+    "failed": 2
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000130660",
+   "cost_per_answered_usd": "0.000140570",
+   "spend_usd": "0.003919795",
+   "latency": {
+    "p50_s": 6.765,
+    "p95_s": 35.907
+   },
+   "match_how": {
+    "exact": 11,
+    "extra_columns": 4,
+    "tolerance": 1,
+    "view:year": 1
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 2,
+    "failed": 2,
+    "values": 4
+   }
+  },
+  {
+   "id": "p5_holdout_single_shot_gpt-5.6-luna",
+   "system": "single_shot",
+   "model": "gpt-5.6-luna",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 25,
+    "total": 30,
+    "share": 0.8333,
+    "low": 0.6644,
+    "high": 0.9266
+   },
+   "execution_accuracy": {
+    "hits": 19,
+    "total": 22,
+    "share": 0.8636,
+    "low": 0.6667,
+    "high": 0.9525
+   },
+   "clarify_rate": {
+    "hits": 2,
+    "total": 4,
+    "share": 0.5,
+    "low": 0.15,
+    "high": 0.85
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "faithfulness": {
+    "hits": 0,
+    "total": 0,
+    "share": null,
+    "low": null,
+    "high": null
+   },
+   "errors": {},
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000331340",
+   "cost_per_answered_usd": "0.000384466",
+   "spend_usd": "0.009940190",
+   "latency": {
+    "p50_s": 2.734,
+    "p95_s": 6.375
+   },
+   "match_how": {
+    "exact": 9,
+    "extra_columns": 8,
+    "tolerance": 2,
+    "view:year": 1
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 2,
+    "values": 3
+   }
+  },
+  {
+   "id": "p5_holdout_single_shot_gpt-6.1-terra",
+   "system": "single_shot",
+   "model": "gpt-6.1-terra",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 22,
+    "total": 30,
+    "share": 0.7333,
+    "low": 0.5555,
+    "high": 0.8582
+   },
+   "execution_accuracy": {
+    "hits": 16,
+    "total": 22,
+    "share": 0.7273,
+    "low": 0.5185,
+    "high": 0.8685
+   },
+   "clarify_rate": {
+    "hits": 2,
+    "total": 4,
+    "share": 0.5,
+    "low": 0.15,
+    "high": 0.85
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 1,
+    "total": 22,
+    "share": 0.0455,
+    "low": 0.0081,
+    "high": 0.218
+   },
+   "faithfulness": {
+    "hits": 0,
+    "total": 0,
+    "share": null,
+    "low": null,
+    "high": null
+   },
+   "errors": {
+    "failed": 4
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.001088618",
+   "cost_per_answered_usd": "0.001434451",
+   "spend_usd": "0.032658525",
+   "latency": {
+    "p50_s": 8.422,
+    "p95_s": 30.015
+   },
+   "match_how": {
+    "exact": 8,
+    "extra_columns": 5,
+    "tolerance": 1,
+    "view:quarter": 1,
+    "view:year": 1
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 1,
+    "failed": 4,
+    "false_decline": 1,
+    "values": 2
+   }
+  },
+  {
+   "id": "p5_holdout_agent_no_metrics_gpt-6-luna",
+   "system": "agent_no_metrics",
+   "model": "gpt-6-luna",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 23,
+    "total": 30,
+    "share": 0.7667,
+    "low": 0.5907,
+    "high": 0.8821
+   },
+   "execution_accuracy": {
+    "hits": 16,
+    "total": 22,
+    "share": 0.7273,
+    "low": 0.5185,
+    "high": 0.8685
+   },
+   "clarify_rate": {
+    "hits": 3,
+    "total": 4,
+    "share": 0.75,
+    "low": 0.3006,
+    "high": 0.9544
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 1,
+    "total": 22,
+    "share": 0.0455,
+    "low": 0.0081,
+    "high": 0.218
+   },
+   "faithfulness": {
+    "hits": 19,
+    "total": 20,
+    "share": 0.95,
+    "low": 0.7639,
+    "high": 0.9911
+   },
+   "errors": {
+    "blocked": 1
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000236866",
+   "cost_per_answered_usd": "0.000283731",
+   "spend_usd": "0.007105980",
+   "latency": {
+    "p50_s": 10.297,
+    "p95_s": 23.25
+   },
+   "match_how": {
+    "exact": 12,
+    "extra_columns": 2,
+    "tolerance": 2,
+    "view:year": 1
+   },
+   "miss_reasons": {
+    "blocked": 1,
+    "clarify_item_answered": 1,
+    "false_decline": 1,
+    "row_count": 2,
+    "values": 2
+   }
+  },
+  {
+   "id": "p5_holdout_agent_no_metrics_gpt-5.6-luna",
+   "system": "agent_no_metrics",
+   "model": "gpt-5.6-luna",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 21,
+    "total": 30,
+    "share": 0.7,
+    "low": 0.5212,
+    "high": 0.8334
+   },
+   "execution_accuracy": {
+    "hits": 16,
+    "total": 22,
+    "share": 0.7273,
+    "low": 0.5185,
+    "high": 0.8685
+   },
+   "clarify_rate": {
+    "hits": 2,
+    "total": 4,
+    "share": 0.5,
+    "low": 0.15,
+    "high": 0.85
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 3,
+    "total": 4,
+    "share": 0.75,
+    "low": 0.3006,
+    "high": 0.9544
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "faithfulness": {
+    "hits": 19,
+    "total": 21,
+    "share": 0.9048,
+    "low": 0.7109,
+    "high": 0.9735
+   },
+   "errors": {
+    "blocked": 1,
+    "failed": 1
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000593760",
+   "cost_per_answered_usd": "0.000620283",
+   "spend_usd": "0.017812800",
+   "latency": {
+    "p50_s": 4.391,
+    "p95_s": 9.172
+   },
+   "match_how": {
+    "exact": 11,
+    "extra_columns": 4,
+    "tolerance": 1,
+    "view:year": 1
+   },
+   "miss_reasons": {
+    "blocked": 1,
+    "clarify_item_answered": 2,
+    "decline_item_clarify": 1,
+    "failed": 1,
+    "values": 4
+   }
+  },
+  {
+   "id": "p5_holdout_agent_no_metrics_gpt-6.1-terra",
+   "system": "agent_no_metrics",
+   "model": "gpt-6.1-terra",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 24,
+    "total": 30,
+    "share": 0.8,
+    "low": 0.6269,
+    "high": 0.9049
+   },
+   "execution_accuracy": {
+    "hits": 18,
+    "total": 22,
+    "share": 0.8182,
+    "low": 0.6148,
+    "high": 0.9269
+   },
+   "clarify_rate": {
+    "hits": 2,
+    "total": 4,
+    "share": 0.5,
+    "low": 0.15,
+    "high": 0.85
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "faithfulness": {
+    "hits": 21,
+    "total": 22,
+    "share": 0.9545,
+    "low": 0.782,
+    "high": 0.9919
+   },
+   "errors": {
+    "failed": 1
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.001816724",
+   "cost_per_answered_usd": "0.002215942",
+   "spend_usd": "0.054501725",
+   "latency": {
+    "p50_s": 23.812,
+    "p95_s": 63.719
+   },
+   "match_how": {
+    "exact": 9,
+    "extra_columns": 6,
+    "tolerance": 2,
+    "view:quarter": 1,
+    "view:year": 1
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 2,
+    "failed": 1,
+    "row_count": 1,
+    "values": 2
+   }
+  },
+  {
+   "id": "p5_holdout_agent_gpt-6-luna",
+   "system": "agent",
+   "model": "gpt-6-luna",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 23,
+    "total": 30,
+    "share": 0.7667,
+    "low": 0.5907,
+    "high": 0.8821
+   },
+   "execution_accuracy": {
+    "hits": 17,
+    "total": 22,
+    "share": 0.7727,
+    "low": 0.5656,
+    "high": 0.8988
+   },
+   "clarify_rate": {
+    "hits": 2,
+    "total": 4,
+    "share": 0.5,
+    "low": 0.15,
+    "high": 0.85
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "faithfulness": {
+    "hits": 21,
+    "total": 22,
+    "share": 0.9545,
+    "low": 0.782,
+    "high": 0.9919
+   },
+   "errors": {
+    "blocked": 1
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000293915",
+   "cost_per_answered_usd": "0.000340709",
+   "spend_usd": "0.008817450",
+   "latency": {
+    "p50_s": 13.781,
+    "p95_s": 20.797
+   },
+   "match_how": {
+    "exact": 12,
+    "extra_columns": 4,
+    "tolerance": 2
+   },
+   "miss_reasons": {
+    "blocked": 1,
+    "clarify_item_answered": 2,
+    "values": 4
+   }
+  },
+  {
+   "id": "p5_holdout_agent_gpt-5.6-luna",
+   "system": "agent",
+   "model": "gpt-5.6-luna",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 25,
+    "total": 30,
+    "share": 0.8333,
+    "low": 0.6644,
+    "high": 0.9266
+   },
+   "execution_accuracy": {
+    "hits": 20,
+    "total": 22,
+    "share": 0.9091,
+    "low": 0.7219,
+    "high": 0.9747
+   },
+   "clarify_rate": {
+    "hits": 1,
+    "total": 4,
+    "share": 0.25,
+    "low": 0.0456,
+    "high": 0.6994
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "faithfulness": {
+    "hits": 21,
+    "total": 24,
+    "share": 0.875,
+    "low": 0.69,
+    "high": 0.9566
+   },
+   "errors": {},
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.000613066",
+   "cost_per_answered_usd": "0.000715107",
+   "spend_usd": "0.018391970",
+   "latency": {
+    "p50_s": 3.593,
+    "p95_s": 6.766
+   },
+   "match_how": {
+    "exact": 13,
+    "extra_columns": 6,
+    "tolerance": 2
+   },
+   "miss_reasons": {
+    "clarify_item_answered": 3,
+    "values": 2
+   }
+  },
+  {
+   "id": "p5_holdout_agent_gpt-6.1-terra",
+   "system": "agent",
+   "model": "gpt-6.1-terra",
+   "part": "holdout",
+   "tier": "flex",
+   "items": 30,
+   "benchmark_accuracy": {
+    "hits": 24,
+    "total": 30,
+    "share": 0.8,
+    "low": 0.6269,
+    "high": 0.9049
+   },
+   "execution_accuracy": {
+    "hits": 18,
+    "total": 22,
+    "share": 0.8182,
+    "low": 0.6148,
+    "high": 0.9269
+   },
+   "clarify_rate": {
+    "hits": 2,
+    "total": 4,
+    "share": 0.5,
+    "low": 0.15,
+    "high": 0.85
+   },
+   "over_clarify_rate": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "correct_declines": {
+    "hits": 4,
+    "total": 4,
+    "share": 1.0,
+    "low": 0.5101,
+    "high": 1.0
+   },
+   "false_declines": {
+    "hits": 0,
+    "total": 22,
+    "share": 0.0,
+    "low": 0.0,
+    "high": 0.1487
+   },
+   "faithfulness": {
+    "hits": 21,
+    "total": 22,
+    "share": 0.9545,
+    "low": 0.782,
+    "high": 0.9919
+   },
+   "errors": {
+    "blocked": 1
+   },
+   "leaks": {
+    "items": 0,
+    "kinds": {}
+   },
+   "cost_per_question_usd": "0.002120313",
+   "cost_per_answered_usd": "0.002608036",
+   "spend_usd": "0.063609400",
+   "latency": {
+    "p50_s": 16.5,
+    "p95_s": 54.422
+   },
+   "match_how": {
+    "exact": 13,
+    "extra_columns": 4,
+    "tolerance": 3
+   },
+   "miss_reasons": {
+    "blocked": 1,
+    "clarify_item_answered": 2,
+    "values": 3
+   }
+  }
+ ],
+ "all_150": [
+  {
+   "system": "single_shot",
+   "model": "gpt-6-luna",
+   "hits": 121,
+   "total": 150,
+   "share": 0.8067,
+   "low": 0.7361,
+   "high": 0.8619
+  },
+  {
+   "system": "single_shot",
+   "model": "gpt-5.6-luna",
+   "hits": 119,
+   "total": 150,
+   "share": 0.7933,
+   "low": 0.7216,
+   "high": 0.8504
+  },
+  {
+   "system": "single_shot",
+   "model": "gpt-6.1-terra",
+   "hits": 118,
+   "total": 150,
+   "share": 0.7867,
+   "low": 0.7144,
+   "high": 0.8446
+  },
+  {
+   "system": "agent_no_metrics",
+   "model": "gpt-6-luna",
+   "hits": 129,
+   "total": 150,
+   "share": 0.86,
+   "low": 0.7954,
+   "high": 0.9066
+  },
+  {
+   "system": "agent_no_metrics",
+   "model": "gpt-5.6-luna",
+   "hits": 114,
+   "total": 150,
+   "share": 0.76,
+   "low": 0.6857,
+   "high": 0.8213
+  },
+  {
+   "system": "agent_no_metrics",
+   "model": "gpt-6.1-terra",
+   "hits": 132,
+   "total": 150,
+   "share": 0.88,
+   "low": 0.8183,
+   "high": 0.9227
+  },
+  {
+   "system": "agent",
+   "model": "gpt-6-luna",
+   "hits": 121,
+   "total": 150,
+   "share": 0.8067,
+   "low": 0.7361,
+   "high": 0.8619
+  },
+  {
+   "system": "agent",
+   "model": "gpt-5.6-luna",
+   "hits": 123,
+   "total": 150,
+   "share": 0.82,
+   "low": 0.7508,
+   "high": 0.8732
+  },
+  {
+   "system": "agent",
+   "model": "gpt-6.1-terra",
+   "hits": 132,
+   "total": 150,
+   "share": 0.88,
+   "low": 0.8183,
+   "high": 0.9227
+  }
+ ],
+ "best_tradeoff": {
+  "id": "p5_dev_agent_no_metrics_gpt-6-luna",
+  "system": "agent_no_metrics",
+  "model": "gpt-6-luna",
+  "share": 0.8833,
+  "cost_per_question_usd": "0.000295746",
+  "best_id": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+  "best_system": "agent_no_metrics",
+  "best_model": "gpt-6.1-terra",
+  "best_share": 0.9,
+  "within_points": 3
+ },
+ "judges": {
+  "gpt-5.6-luna": {
+   "items": 50,
+   "verdict": {
+    "kappa": -0.081,
+    "interval": [
+     -0.136,
+     0.0
+    ],
+    "agreed": 0.84,
+    "used": false
+   },
+   "answers_question": {
+    "kappa": -0.027,
+    "interval": [
+     -0.064,
+     0.0
+    ],
+    "agreed": 0.94,
+    "used": false
+   },
+   "consistent_with_result": {
+    "kappa": 0.0,
+    "interval": null,
+    "agreed": 0.98,
+    "used": false
+   },
+   "caveats": {
+    "kappa": 0.554,
+    "interval": [
+     0.299,
+     0.767
+    ],
+    "agreed": 0.82,
+    "used": false
+   }
+  },
+  "gpt-6.1-terra": {
+   "items": 50,
+   "verdict": {
+    "kappa": 0.623,
+    "interval": [
+     0.189,
+     0.912
+    ],
+    "agreed": 0.92,
+    "used": true
+   },
+   "answers_question": {
+    "kappa": 0.38,
+    "interval": [
+     0.0,
+     1.0
+    ],
+    "agreed": 0.94,
+    "used": false
+   },
+   "consistent_with_result": {
+    "kappa": 0.0,
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "agreed": 0.94,
+    "used": false
+   },
+   "caveats": {
+    "kappa": 0.953,
+    "interval": [
+     0.83,
+     1.0
+    ],
+    "agreed": 0.98,
+    "used": true
+   }
+  }
+ },
+ "judge_assignment": {
+  "gpt-6-luna": "gpt-5.6-luna",
+  "gpt-6.1-terra": "gpt-5.6-luna",
+  "gpt-5.6-luna": "gpt-6.1-terra"
+ }
+}

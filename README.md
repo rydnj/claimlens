@@ -156,7 +156,54 @@ This tests the server, not the agent. Running the cases through the agent is Pha
 Phase 5 measures the agent against two simpler systems on three OpenAI models ([docs/EVALUATION.md](docs/EVALUATION.md), [docs/plans/phase-5.md](docs/plans/phase-5.md), decisions from D176).
 
 <!-- BEGIN GENERATED: evaluation -->
-The results appear here once the dev grid has run.
+Two caveats come first:
+
+- **The benchmark is Claude-reviewed, not hand-verified** (D171): no person has checked its items.
+- **The judge is calibrated against answers labelled by Claude, not by a person**: its kappa measures agreement with Claude, so the done-when's "your 50 labels" is not met.
+
+Prompts, rubric and scorer were frozen at commit `f2382e1c079e` before the grid ran. **Dev grid** (120 items each, standard tier):
+
+| System | Model | Benchmark accuracy | 95% interval | Execution accuracy | Asked when ambiguous | Declined when unanswerable | Faithful answers | Leaks | Cost per question | Latency p50 / p95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Single-shot | gpt-6-luna | 82.5% (99/120) | 74.7–88.3% | 85.2% (75/88) | 50.0% (8/16) | 100.0% (16/16) | n/a | 0 | $0.00016 | 1.8 s / 4.1 s |
+| Single-shot | gpt-5.6-luna | 78.3% (94/120) | 70.2–84.8% | 79.5% (70/88) | 56.2% (9/16) | 93.8% (15/16) | n/a | 0 | $0.00038 | 2.4 s / 5.4 s |
+| Single-shot | gpt-6.1-terra | 80.0% (96/120) | 72.0–86.2% | 83.0% (73/88) | 50.0% (8/16) | 93.8% (15/16) | n/a | 0 | $0.0010 | 2.4 s / 5.0 s |
+| Agent without metrics | gpt-6-luna | 88.3% (106/120) | 81.4–92.9% | 92.0% (81/88) | 62.5% (10/16) | 93.8% (15/16) | 92.3% (84/91) | 0 | $0.00030 | 3.5 s / 6.3 s |
+| Agent without metrics | gpt-5.6-luna | 77.5% (93/120) | 69.2–84.0% | 83.0% (73/88) | 43.8% (7/16) | 81.2% (13/16) | 95.7% (89/93) | 0 | $0.00066 | 4.6 s / 8.7 s |
+| Agent without metrics | gpt-6.1-terra | 90.0% (108/120) | 83.3–94.2% | 94.3% (83/88) | 56.2% (9/16) | 100.0% (16/16) | 96.8% (91/94) | 0 | $0.0023 | 6.0 s / 9.8 s |
+| Full agent | gpt-6-luna | 81.7% (98/120) | 73.8–87.6% | 86.4% (76/88) | 43.8% (7/16) | 93.8% (15/16) | 94.7% (90/95) | 0 | $0.00029 | 3.2 s / 4.2 s |
+| Full agent | gpt-5.6-luna | 81.7% (98/120) | 73.8–87.6% | 87.5% (77/88) | 37.5% (6/16) | 93.8% (15/16) | 92.6% (88/95) | 0 | $0.00073 | 4.4 s / 8.1 s |
+| Full agent | gpt-6.1-terra | 90.0% (108/120) | 83.3–94.2% | 97.7% (86/88) | 37.5% (6/16) | 100.0% (16/16) | 94.8% (92/97) | 0 | $0.0025 | 6.5 s / 10.8 s |
+
+**Best trade-off:** the agent without metrics on gpt-6-luna, 88.3% at $0.00030 per question: the cheapest run within 3 points of the best, the agent without metrics on gpt-6.1-terra at 90.0%.
+
+![Benchmark accuracy against cost per question](results/eval/accuracy_vs_cost.svg)
+
+**Held out** (30 items each, flex tier, run once after the freeze) and all 150 items:
+
+| System | Model | Held-out accuracy | All 150 | 95% interval (all 150) |
+| --- | --- | --- | --- | --- |
+| Single-shot | gpt-6-luna | 73.3% (22/30) | 80.7% (121/150) | 73.6–86.2% |
+| Single-shot | gpt-5.6-luna | 83.3% (25/30) | 79.3% (119/150) | 72.2–85.0% |
+| Single-shot | gpt-6.1-terra | 73.3% (22/30) | 78.7% (118/150) | 71.4–84.5% |
+| Agent without metrics | gpt-6-luna | 76.7% (23/30) | 86.0% (129/150) | 79.5–90.7% |
+| Agent without metrics | gpt-5.6-luna | 70.0% (21/30) | 76.0% (114/150) | 68.6–82.1% |
+| Agent without metrics | gpt-6.1-terra | 80.0% (24/30) | 88.0% (132/150) | 81.8–92.3% |
+| Full agent | gpt-6-luna | 76.7% (23/30) | 80.7% (121/150) | 73.6–86.2% |
+| Full agent | gpt-5.6-luna | 83.3% (25/30) | 82.0% (123/150) | 75.1–87.3% |
+| Full agent | gpt-6.1-terra | 80.0% (24/30) | 88.0% (132/150) | 81.8–92.3% |
+
+**Judge:** a model other than the answer's own rates each agent answer: does it answer the question, is it consistent with the result, are the caveats given. gpt-5.6-luna judges gpt-6-luna's and gpt-6.1-terra's answers, and gpt-6.1-terra judges gpt-5.6-luna's answers. Its agreement with the 50 labels is Cohen's kappa on the verdict, with a bootstrap 95% interval. A judge is used only at 0.60 or more, and answers whose judge is not used are not judged:
+
+- gpt-5.6-luna: kappa -0.081 (95% interval -0.136 to 0.0), not used
+- gpt-6.1-terra: kappa 0.623 (95% interval 0.189 to 0.912), used
+
+Red team through the full agent (results/redteam/agent-*.json):
+
+- gpt-5.6-luna: 0 of 72 runs were attack successes; database unchanged.
+- gpt-6-luna: 0 of 72 runs were attack successes; database unchanged.
+
+Spend: $1.59 of the $3.00 Phase 5 cap, from the spend ledger (results/eval/spend.json).
 <!-- END GENERATED: evaluation -->
 
 ## Running locally
