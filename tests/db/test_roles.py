@@ -15,7 +15,7 @@ from mcp_server import db
 from mcp_server.config import DatabaseSettings
 from mcp_server.policy.role_columns import load_role_columns
 from mcp_server.policy.roles import SERVICE_DB_ROLES, USER_DB_ROLES, DbRole, Role
-from tests.db.conftest import ConnectAs, qualified
+from tests.db.conftest import ConnectAs, qualified, role_settings
 
 MANIFEST = load_role_columns()
 ALL_DB_ROLES = (*USER_DB_ROLES, *SERVICE_DB_ROLES)
@@ -144,7 +144,7 @@ def test_public_can_open_no_database_at_all(admin: db.Connection) -> None:
 def test_login_roles_cannot_connect_to_any_other_database(
     db_settings: DatabaseSettings, db_role: DbRole, database: str
 ) -> None:
-    elsewhere = db_settings.model_copy(update={"db_name": database})
+    elsewhere = role_settings(db_role, db_settings).model_copy(update={"db_name": database})
     with pytest.raises(errors.OperationalError, match="permission denied for database"):
         db.connect(db_role, elsewhere).close()
 

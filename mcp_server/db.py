@@ -802,8 +802,14 @@ def _password(role: DbRole, settings: DatabaseSettings | QuestionLogSettings) ->
     return value
 
 
-def connect(role: DbRole, settings: DatabaseSettings, *, autocommit: bool = False) -> Connection:
-    """Open a connection as one of the login roles."""
+def connect(
+    role: DbRole,
+    settings: DatabaseSettings | QuestionLogSettings,
+    *,
+    autocommit: bool = False,
+) -> Connection:
+    """Open a connection as one of the login roles; the question writer's password
+    is in QuestionLogSettings, every other role's in DatabaseSettings."""
     return psycopg.connect(**_connect_kwargs(role, settings), autocommit=autocommit)
 
 

@@ -171,15 +171,17 @@ def test_hmac_with_the_public_key_as_secret_is_rejected(verifier: JwtVerifier) -
 @pytest.mark.parametrize(
     "changes",
     [
-        {"exp": int(time.time()) - 20},
-        {"nbf": int(time.time()) + 20},
+        lambda: {"exp": int(time.time()) - 20},
+        lambda: {"nbf": int(time.time()) + 20},
     ],
     ids=["expired within the skew", "not yet valid within the skew"],
 )
 def test_thirty_seconds_of_clock_skew_are_allowed(
-    verifier: JwtVerifier, changes: dict[str, int]
+    verifier: JwtVerifier, changes: Callable[[], dict[str, int]]
 ) -> None:
-    assert verifier.verify(token(claims(**changes))) is not None
+    # The times are taken when the test runs, not when it is collected: the full suite
+    # can take longer than the 10 seconds of margin to reach it.
+    assert verifier.verify(token(claims(**changes()))) is not None
 
 
 def test_a_list_audience_containing_this_server_is_accepted(verifier: JwtVerifier) -> None:

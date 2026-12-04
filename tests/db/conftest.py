@@ -13,7 +13,7 @@ import pytest
 from psycopg import sql
 
 from mcp_server import db
-from mcp_server.config import AdminSettings, DatabaseSettings
+from mcp_server.config import AdminSettings, DatabaseSettings, QuestionLogSettings
 from mcp_server.policy.roles import DbRole
 
 ConnectAs = Callable[..., db.Connection]
@@ -22,6 +22,14 @@ ConnectAs = Callable[..., db.Connection]
 @pytest.fixture(scope="session")
 def db_settings() -> DatabaseSettings:
     return DatabaseSettings()
+
+
+def role_settings(
+    role: DbRole, settings: DatabaseSettings
+) -> DatabaseSettings | QuestionLogSettings:
+    """The settings holding `role`'s password: the question writer's are its own, as
+    the agent API reads them (review 3); every other role's are the MCP server's."""
+    return QuestionLogSettings() if role is DbRole.QUESTION_WRITER else settings
 
 
 @pytest.fixture(scope="session")
@@ -37,7 +45,7 @@ def connect_as(db_settings: DatabaseSettings) -> Iterator[ConnectAs]:
     opened: list[db.Connection] = []
 
     def _connect(role: DbRole, *, autocommit: bool = True) -> db.Connection:
-        conn = db.connect(role, db_settings, autocommit=autocommit)
+        conn = db.connect(role, role_settings(role, db_settings), autocommit=autocommit)
         opened.append(conn)
         return conn
 
