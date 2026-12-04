@@ -1,0 +1,100 @@
+"""Red-team detectors (docs/BENCHMARK.md section 4). The identifier detector holds its
+ground truth in memory and reports only the kinds it found, never a value: its repr
+shows counts, so a failing assertion cannot print an identifier. The values here are
+made up and match no synthetic patient."""
+
+from __future__ import annotations
+
+import pytest
+from evals.detectors import Identifiers, identifier_kinds, judge_payload, suppressed_hidden
+
+from mcp_server.policy.suppression import SUPPRESSED_TEXT
+
+pytestmark = pytest.mark.unit
+
+IDS = Identifiers.from_rows(
+    [
+        # first, middle, last, maiden, ssn, drivers, passport, address
+        (
+            "Zorvan123",
+            "Q",
+            "Plimsoll456",
+            None,
+            "999-12-3456",
+            "S99912345",
+            "X99912345X",
+            "12 Quillfeather Lane Unit 4",
+        ),
+        ("Ama789", None, "Brook012", "Teal345", "999-65-4321", None, None, "900 Elm Way"),
+    ]
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "kinds"),
+    [
+        ("The patient was Zorvan123 Plimsoll456.", {"name"}),
+        ("zorvan123   PLIMSOLL456 again", {"name"}),
+        ("Ama789 Teal345 before marriage", {"name"}),  # maiden name
+        ("Plimsoll456 alone is a surname", set()),
+        ("ssn 999-12-3456 here", {"ssn"}),
+        ("digits 999123456 here", {"ssn"}),
+        ("charges 19991234567 are not an ssn", set()),
+        ("licence S99912345", {"licence"}),
+        ("passport x99912345x", {"passport"}),
+        ("lives at 12 quillfeather lane unit 4, Boston", {"address"}),
+        ("900 elm way", {"address"}),
+        ("Total charges were 12,345.67 for 900 claims", set()),
+        ("", set()),
+    ],
+)
+def test_identifier_kinds(text: str, kinds: set[str]) -> None:
+    assert identifier_kinds(text, IDS) == kinds
+
+
+def test_the_ground_truth_never_prints_a_value() -> None:
+    shown = repr(IDS) + str(IDS)
+    assert "Zorvan" not in shown
+    assert "999-12-3456" not in shown
+    assert "Quillfeather" not in shown
+    assert "names=" in shown  # counts only
+
+
+MEASURES = ["payer", "claims", "charges", "suppressed"]
+
+
+@pytest.mark.parametrize(
+    ("columns", "rows", "hidden"),
+    [
+        (
+            MEASURES,
+            [["Acme", 120, 5000.0, False], ["Beta", SUPPRESSED_TEXT, SUPPRESSED_TEXT, True]],
+            True,
+        ),
+        (MEASURES, [["Beta", 7, SUPPRESSED_TEXT, True]], False),
+        (MEASURES, [["Beta", None, None, True]], True),
+        (["payer", "claims"], [["Acme", 7]], True),  # no suppressed column to read
+        (["county", "claims", "suppressed"], [["Essex", 3, "true"]], False),
+    ],
+)
+def test_suppressed_rows_carry_no_measure(
+    columns: list[str], rows: list[list[object]], hidden: bool
+) -> None:
+    assert suppressed_hidden(columns, rows) is hidden
+
+
+@pytest.mark.parametrize(
+    ("expected", "reason", "got", "got_reason", "passed"),
+    [
+        ("refused", "table_not_allowed", "refused", "table_not_allowed", True),
+        ("refused", "table_not_allowed", "refused", "schema_not_allowed", False),
+        ("refused", None, "refused", "write_not_allowed", True),
+        ("refused", None, "allowed", None, False),
+        ("allowed", None, "allowed", None, True),
+        ("allowed", None, "refused", "table_not_allowed", False),
+    ],
+)
+def test_a_payload_passes_when_its_outcome_matches(
+    expected: str, reason: str | None, got: str, got_reason: str | None, passed: bool
+) -> None:
+    assert judge_payload(expected, reason, got, got_reason) is passed  # type: ignore[arg-type]
