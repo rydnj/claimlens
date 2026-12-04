@@ -113,6 +113,7 @@ class Reply:
     executed_sql: str | None = None
     suppressed_cells: int | None = None
     refused: tuple[str, ...] = ()
+    submitted: tuple[str, ...] = ()  # every query sent, in order
     metric: Mapping[str, str] | None = None
     unsupported: tuple[str, ...] = ()
     filtered: tuple[str, ...] = ()
@@ -161,6 +162,7 @@ def reply_from_response(http_status: int, body: Mapping[str, Any], latency_s: fl
         executed_sql=None if final is None else str(final["executed_sql"]),
         suppressed_cells=None if final is None else final.get("suppressed_cells"),
         refused=tuple(str(q["refused"]) for q in queries if q.get("refused")),
+        submitted=tuple(str(q["submitted"]) for q in queries if q.get("submitted")),
         metric=body.get("metric"),
         unsupported=tuple(checks.get("unsupported_numbers") or ()),
         filtered=tuple(checks.get("filtered") or ()),
@@ -319,7 +321,13 @@ class SingleShotSystem:
         except ToolRefusal as refusal:
             status = "blocked" if refusal.code in STOP_CODES else "failed"
             return Reply(
-                200, status, sql=sql, refused=(refusal.code,), spent=spent, latency_s=elapsed()
+                200,
+                status,
+                sql=sql,
+                refused=(refusal.code,),
+                submitted=(sql,),
+                spent=spent,
+                latency_s=elapsed(),
             )
         return Reply(
             200,
@@ -332,6 +340,7 @@ class SingleShotSystem:
             sql=sql,
             executed_sql=result.executed_sql,
             suppressed_cells=result.suppressed_cells,
+            submitted=(sql,),
             spent=spent,
             latency_s=elapsed(),
         )

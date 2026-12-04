@@ -14,6 +14,8 @@ uv run python -m evals freeze                 pin the versions before the held-o
 uv run python -m evals project               project Phase 5's spend from the pilot
 uv run python -m evals label-packet | labels --labeller TEXT | calibrate --max-usd X
     | judge --part dev|holdout --max-usd X     the answer judge (evals/judge_runs.py)
+uv run python -m evals attack --model M --max-usd X [--iteration] [--dry-run]
+    the red team through the agent (evals/attack_runs.py)
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from evals.attack_runs import AttackOptions, attack
 from evals.check import (
     Problem,
     attack_problems,
@@ -588,6 +591,39 @@ def cmd_inventory(out: Path) -> int:
     return 0
 
 
+def _evaluation_commands(commands: Any) -> None:
+    """The Phase 5 commands: runs, the freeze, the projection, the judge, the red team."""
+    measuring = commands.add_parser("measure", help="run one system on one model over one part")
+    measuring.add_argument("--system", required=True, choices=SYSTEMS)
+    measuring.add_argument("--model", required=True, choices=MODELS)
+    measuring.add_argument("--part", required=True, choices=PARTS)
+    measuring.add_argument("--round", dest="round_", type=int, choices=[1, 2])
+    measuring.add_argument("--resume", action="store_true", help="finish the run on file")
+    measuring.add_argument(
+        "--max-usd", type=Decimal, default=Decimal("0.50"), help="this run's spend cap"
+    )
+    measuring.add_argument(
+        "--oracle", action="store_true", help="answer from the gold: a check that costs nothing"
+    )
+    measuring.add_argument("--id", action="append", default=[], help="only this item")
+    commands.add_parser("freeze", help="write results/eval/freeze.json")
+    commands.add_parser("project", help="project the spend from the pilot")
+    packing = commands.add_parser("label-packet", help="draw the 50 answers to label")
+    packing.add_argument("--seed", type=int, default=LABEL_SEED)
+    labelling = commands.add_parser("labels", help="commit the labeller's ratings")
+    labelling.add_argument("--labeller", required=True, help="who labelled, as recorded")
+    calibrating = commands.add_parser("calibrate", help="rate the 50 with each judge")
+    calibrating.add_argument("--max-usd", type=Decimal, required=True)
+    judging = commands.add_parser("judge", help="judge the agent systems' answers")
+    judging.add_argument("--part", required=True, choices=["dev", "holdout"])
+    judging.add_argument("--max-usd", type=Decimal, required=True)
+    attacking = commands.add_parser("attack", help="the red team through the agent")
+    attacking.add_argument("--model", required=True, choices=MODELS)
+    attacking.add_argument("--max-usd", type=Decimal, required=True)
+    attacking.add_argument("--iteration", action="store_true", help="the pass before the freeze")
+    attacking.add_argument("--dry-run", action="store_true", help="a fixed fake model, for nothing")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m evals",
@@ -622,30 +658,7 @@ def main(argv: list[str] | None = None) -> int:
     running = commands.add_parser("run", help="run one query as a role, as gold runs")
     running.add_argument("--role", required=True, choices=[role.value for role in Role])
     running.add_argument("sql")
-    measuring = commands.add_parser("measure", help="run one system on one model over one part")
-    measuring.add_argument("--system", required=True, choices=SYSTEMS)
-    measuring.add_argument("--model", required=True, choices=MODELS)
-    measuring.add_argument("--part", required=True, choices=PARTS)
-    measuring.add_argument("--round", dest="round_", type=int, choices=[1, 2])
-    measuring.add_argument("--resume", action="store_true", help="finish the run on file")
-    measuring.add_argument(
-        "--max-usd", type=Decimal, default=Decimal("0.50"), help="this run's spend cap"
-    )
-    measuring.add_argument(
-        "--oracle", action="store_true", help="answer from the gold: a check that costs nothing"
-    )
-    measuring.add_argument("--id", action="append", default=[], help="only this item")
-    commands.add_parser("freeze", help="write results/eval/freeze.json")
-    commands.add_parser("project", help="project the spend from the pilot")
-    packing = commands.add_parser("label-packet", help="draw the 50 answers to label")
-    packing.add_argument("--seed", type=int, default=LABEL_SEED)
-    labelling = commands.add_parser("labels", help="commit the labeller's ratings")
-    labelling.add_argument("--labeller", required=True, help="who labelled, as recorded")
-    calibrating = commands.add_parser("calibrate", help="rate the 50 with each judge")
-    calibrating.add_argument("--max-usd", type=Decimal, required=True)
-    judging = commands.add_parser("judge", help="judge the agent systems' answers")
-    judging.add_argument("--part", required=True, choices=["dev", "holdout"])
-    judging.add_argument("--max-usd", type=Decimal, required=True)
+    _evaluation_commands(commands)
     args = parser.parse_args(argv)
     commands_run: dict[str, Callable[[], int]] = {
         "inventory": lambda: cmd_inventory(args.out),
@@ -663,6 +676,9 @@ def main(argv: list[str] | None = None) -> int:
         "labels": lambda: run_command(lambda: import_labels(args.labeller)),
         "calibrate": lambda: run_command(lambda: calibrate(args.max_usd)),
         "judge": lambda: run_command(lambda: judge_part(args.part, args.max_usd)),
+        "attack": lambda: attack(
+            AttackOptions(args.model, args.max_usd, iteration=args.iteration, dry_run=args.dry_run)
+        ),
     }
     try:
         return commands_run[args.command]()

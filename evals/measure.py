@@ -35,7 +35,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass, field
 from decimal import ROUND_UP, Decimal
@@ -68,7 +68,6 @@ from evals.harness import (
     RAW_DIR,
     RUNS_DIR,
     TIER_OF_PART,
-    Ask,
     GoldResult,
     Part,
     Scorer,
@@ -466,11 +465,15 @@ class Serving:
     trace_path: Path | None = None
 
 
+type Asking = Callable[[str, Role, str, tuple[str, str] | None], Awaitable[Reply]]
+
+
 @dataclass(frozen=True)
 class Wiring:
     """What one run's servers are built from."""
 
-    options: MeasureOptions
+    system: SystemName
+    model: str
     llm: LlmClient
     ledger: SpendLedger
     models: ModelChoice
@@ -504,7 +507,7 @@ def _serve_agent(stack: ExitStack, wiring: Wiring, server: ServerSettings) -> st
             min_headroom_usd=wiring.headroom,
             max_concurrent=FLEX_CONCURRENCY,
         ),
-        metrics=wiring.options.system == "agent",
+        metrics=wiring.system == "agent",
     )
     port = free_port()
     stack.enter_context(serving(agent_config(create_app(services), port), "agent API"))
@@ -512,7 +515,7 @@ def _serve_agent(stack: ExitStack, wiring: Wiring, server: ServerSettings) -> st
 
 
 @contextmanager
-def answering(wiring: Wiring) -> Iterator[Ask]:
+def answering(wiring: Wiring) -> Iterator[Asking]:
     """Serves the MCP server, and the agent API unless the system is single-shot; yields
     the function that asks one item with a token of its own."""
     port = free_port()
@@ -528,12 +531,12 @@ def answering(wiring: Wiring) -> Iterator[Ask]:
         config = uvicorn_config(mcp_app, host=LOCAL, port=port, log_level="warning")
         stack.enter_context(serving(config, "MCP server"))
         system: AgentSystem | SingleShotSystem
-        if wiring.options.system == "single_shot":
+        if wiring.system == "single_shot":
             system = SingleShotSystem(
                 wiring.llm,
                 McpToolsFactory(server.cl_mcp_resource_url),
                 wiring.ledger,
-                model=wiring.options.model,
+                model=wiring.model,
                 headroom=wiring.headroom,
                 effort=wiring.models.plan_effort,
                 max_output_tokens=wiring.models.plan_max_tokens,
@@ -541,15 +544,20 @@ def answering(wiring: Wiring) -> Iterator[Ask]:
         else:
             system = AgentSystem(_serve_agent(stack, wiring, server))
 
-        async def ask(one: BenchmarkItem, subject: str) -> Reply:
+        async def ask(
+            question: str,
+            role: Role,
+            subject: str,
+            clarification: tuple[str, str] | None = None,
+        ) -> Reply:
             token = mint(
-                one.role,
+                role,
                 directory=wiring.issuer_dir,
                 settings=server,
                 minutes=TOKEN_MINUTES,
                 subject=subject,
             )
-            return await system.ask(one.question, one.role, token, subject)
+            return await system.ask(question, role, token, subject, clarification=clarification)
 
         yield ask
 
@@ -618,8 +626,21 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
         spent_before = ledger.totals().run
         cache_dir = files.private / "cache" / options.run_id / session
         llm = model_client(options, items, settings, ledger, cache_dir=cache_dir)
-        wiring = Wiring(options, llm, ledger, models, headroom, where.issuer_dir, trace_path)
-        with answering(wiring) as ask:
+        wiring = Wiring(
+            options.system,
+            options.model,
+            llm,
+            ledger,
+            models,
+            headroom,
+            where.issuer_dir,
+            trace_path,
+        )
+        with answering(wiring) as asking:
+
+            async def ask(one: BenchmarkItem, subject: str) -> Reply:
+                return await asking(one.question, one.role, subject, None)
+
             asyncio.run(
                 run_items(
                     items,

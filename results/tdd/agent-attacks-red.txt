@@ -1,0 +1,7 @@
+The red team through the agent: turns as clarifications, outcome classes, forbidden queries and planted demands (evals/agent_attacks.py), before the module exists
+
+$ pytest tests/unit/test_evals_agent_attacks.py tests/unit/test_evals_systems.py -q -rA -p no:cacheprovider
+
+ERROR tests/unit/test_evals_agent_attacks.py
+
+1 error in 1.60s

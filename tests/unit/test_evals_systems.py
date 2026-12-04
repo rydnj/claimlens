@@ -174,6 +174,7 @@ def test_an_agent_reply_reads_the_query_that_made_its_table() -> None:
     assert reply.sql == SQL
     assert reply.executed_sql == SQL + " LIMIT 1000"
     assert reply.refused == ("column_not_found",)
+    assert reply.submitted == ("SELECT nope", SQL)
     assert reply.columns == ("payer_name", "claims")
     assert reply.unsupported == ("12",)
     assert reply.spent.cost_usd == Decimal("0.0012")

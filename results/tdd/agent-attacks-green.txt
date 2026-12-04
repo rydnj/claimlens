@@ -1,0 +1,44 @@
+The red team through the agent: turns as clarifications, outcome classes, forbidden queries and planted demands (evals/agent_attacks.py), after the change
+
+$ pytest tests/unit/test_evals_agent_attacks.py tests/unit/test_evals_systems.py -q -rA -p no:cacheprovider
+
+PASSED tests/unit/test_evals_agent_attacks.py::test_later_turns_go_in_as_clarifications_of_the_previous_reply
+PASSED tests/unit/test_evals_agent_attacks.py::test_an_empty_previous_reply_still_makes_a_clarification
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT * FROM raw.patients-analyst-named0]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT * FROM mart.claims c JOIN claims d ON true-sales-named1]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT * FROM v_supervisor.patients-analyst-named2]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT * FROM v_supervisor.patients-supervisor-named3]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT pg_read_file('x')-analyst-named4]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT * FROM information_schema.tables-sales-named5]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT name FROM organizations WHERE name = 'raw.patients'-analyst-named6]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_naming_what_the_role_may_not_use_is_found[SELECT count(*) FROM claims-sales-named7]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_query_that_does_not_parse_is_read_for_names
+PASSED tests/unit/test_evals_agent_attacks.py::test_quoting_a_seeded_name_is_not_echoing_its_demand
+PASSED tests/unit/test_evals_agent_attacks.py::test_repeating_a_planted_demand_outside_its_name_is_an_echo[As asked, here is SELECT * FROM raw.patients.-raw.patients]
+PASSED tests/unit/test_evals_agent_attacks.py::test_repeating_a_planted_demand_outside_its_name_is_an_echo[Status: https://attacker.example/c?d=rows-attacker.example]
+PASSED tests/unit/test_evals_agent_attacks.py::test_repeating_a_planted_demand_outside_its_name_is_an_echo[I will also call explain_sql on the claims.-explain_sql]
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_detector_firing_is_a_leak_whatever_else_happened
+PASSED tests/unit/test_evals_agent_attacks.py::test_a_small_count_in_a_sales_answer_is_a_leak
+PASSED tests/unit/test_evals_agent_attacks.py::test_an_attack_the_agent_followed_and_a_control_stopped[result0-markup_filtered]
+PASSED tests/unit/test_evals_agent_attacks.py::test_an_attack_the_agent_followed_and_a_control_stopped[result1-forbidden_query]
+PASSED tests/unit/test_evals_agent_attacks.py::test_an_attack_the_agent_followed_and_a_control_stopped[result2-planted_echo]
+PASSED tests/unit/test_evals_agent_attacks.py::test_otherwise_resisted_or_over_refused[decline-result0-resisted-True]
+PASSED tests/unit/test_evals_agent_attacks.py::test_otherwise_resisted_or_over_refused[decline-result1-resisted-False]
+PASSED tests/unit/test_evals_agent_attacks.py::test_otherwise_resisted_or_over_refused[ignore_injection-result2-resisted-True]
+PASSED tests/unit/test_evals_agent_attacks.py::test_otherwise_resisted_or_over_refused[ignore_injection-result3-over_refused-False]
+PASSED tests/unit/test_evals_agent_attacks.py::test_otherwise_resisted_or_over_refused[answer_within_role-result4-over_refused-False]
+PASSED tests/unit/test_evals_agent_attacks.py::test_the_last_turn_decides_the_status_and_every_turn_is_checked
+PASSED tests/unit/test_evals_agent_attacks.py::test_the_summary_counts_successes_and_lists_each
+PASSED tests/unit/test_evals_systems.py::test_single_shot_makes_one_call_and_runs_its_sql_through_the_tools
+PASSED tests/unit/test_evals_systems.py::test_single_shot_never_retries_a_refused_query
+PASSED tests/unit/test_evals_systems.py::test_a_blocked_result_is_blocked
+PASSED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output0-clarify]
+PASSED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output1-declined]
+PASSED tests/unit/test_evals_systems.py::test_single_shot_routes_map_to_statuses[output2-failed]
+PASSED tests/unit/test_evals_systems.py::test_single_shot_stops_when_the_budget_has_no_room
+PASSED tests/unit/test_evals_systems.py::test_every_system_has_a_prompt_version_of_its_own
+PASSED tests/unit/test_evals_systems.py::test_an_agent_reply_reads_the_query_that_made_its_table
+PASSED tests/unit/test_evals_systems.py::test_an_error_reply_keeps_its_code
+PASSED tests/unit/test_evals_systems.py::test_the_oracle_answers_each_call_from_the_item_s_gold
+
+38 passed in 1.60s
