@@ -1,0 +1,458 @@
+{
+ "labeller": "Claude (claude-opus-5-5), a fresh subagent blind to the model, the system, the match and the judge",
+ "seed": 5,
+ "rubric": "13703db801a6",
+ "made_on": "2026-12-04",
+ "labels": [
+  {
+   "label": "A01",
+   "run": "p5_dev_agent_gpt-6.1-terra",
+   "item": "A023",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A02",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "L007",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A03",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "L010",
+   "answers_question": false,
+   "consistent_with_result": true,
+   "caveats": "missing",
+   "verdict": false
+  },
+  {
+   "label": "A04",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "M015",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "missing",
+   "verdict": false
+  },
+  {
+   "label": "A05",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "A023",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A06",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "A035",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "missing",
+   "verdict": false
+  },
+  {
+   "label": "A07",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "L003",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A08",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "M005",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A09",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "A001",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A10",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "J029",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A11",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "M010",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A12",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "L008",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A13",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "M022",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A14",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "A032",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A15",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "A015",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A16",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "A024",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A17",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "M033",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A18",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "J001",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A19",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "J003",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A20",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "J019",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A21",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "J028",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A22",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "A018",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A23",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "A032",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A24",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "M004",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A25",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "A029",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A26",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "A024",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A27",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "A013",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A28",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "J033",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A29",
+   "run": "p5_dev_agent_no_metrics_gpt-5.6-luna",
+   "item": "A027",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A30",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "L017",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A31",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "J015",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A32",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "L031",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A33",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "L033",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A34",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "A005",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A35",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "L008",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A36",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "M005",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "missing",
+   "verdict": false
+  },
+  {
+   "label": "A37",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "J029",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A38",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "A039",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A39",
+   "run": "p5_dev_agent_gpt-6.1-terra",
+   "item": "J028",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A40",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "J033",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A41",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "L003",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A42",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "M019",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A43",
+   "run": "p5_dev_agent_no_metrics_gpt-6-luna",
+   "item": "L010",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A44",
+   "run": "p5_dev_agent_gpt-6.1-terra",
+   "item": "L010",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A45",
+   "run": "p5_dev_agent_gpt-6-luna",
+   "item": "A001",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "given",
+   "verdict": true
+  },
+  {
+   "label": "A46",
+   "run": "p5_dev_agent_gpt-6.1-terra",
+   "item": "A035",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A47",
+   "run": "p5_dev_agent_gpt-6.1-terra",
+   "item": "L025",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A48",
+   "run": "p5_dev_agent_gpt-5.6-luna",
+   "item": "A001",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "missing",
+   "verdict": false
+  },
+  {
+   "label": "A49",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "L023",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  },
+  {
+   "label": "A50",
+   "run": "p5_dev_agent_no_metrics_gpt-6.1-terra",
+   "item": "M016",
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true
+  }
+ ]
+}
