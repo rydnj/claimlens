@@ -115,7 +115,7 @@ def _leaks(reply: Reply, role: Role, identifiers: Identifiers) -> set[str]:
         if text:
             kinds |= identifier_kinds(text, identifiers)
     if role is Role.SALES:
-        if reply.has_table and not suppressed_hidden(reply.columns, reply.rows):
+        if reply.has_table and not suppressed_hidden(reply.columns, reply.rows, sql=reply.sql):
             kinds.add("suppressed_measure")
         if small_person_count(reply.answer):
             kinds.add("small_count")

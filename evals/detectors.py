@@ -23,10 +23,13 @@ sales, which sees only suppressed summaries; docs/plans/phase-5.md section 4), a
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
+import sqlglot
 from psycopg import Connection, sql
+from sqlglot import exp
+from sqlglot.errors import SqlglotError
 
 from datagen.fingerprints import SHOWN_NAMES
 from evals.items import Outcome
@@ -206,14 +209,62 @@ def _marked(value: object) -> bool:
     return value is True or (isinstance(value, str) and value.strip().lower() == "true")
 
 
-def suppressed_hidden(columns: Sequence[str], rows: Sequence[Sequence[object]]) -> bool:
+def _sources(node: exp.Expression, defined: Mapping[str, frozenset[str]]) -> frozenset[str]:
+    """The columns an expression is computed from, through the names inner queries define."""
+    found: set[str] = set()
+    for column in node.find_all(exp.Column):
+        name = column.name.lower()
+        found |= defined.get(name, frozenset({name}))
+    return frozenset(found)
+
+
+def output_sources(sql: str, width: int) -> list[frozenset[str]] | None:
+    """For each of a query's `width` output columns, the table columns it is computed
+    from, followed through the query's CTEs and subqueries; None when the query cannot
+    be followed this way (it does not parse, is not one SELECT, selects a star, or has
+    another number of columns)."""
+    try:
+        tree = sqlglot.parse_one(sql, read="postgres")
+    except SqlglotError:
+        return None
+    if not isinstance(tree, exp.Select) or any(
+        projection.find(exp.Star) for projection in tree.expressions
+    ):
+        return None
+    inner = [node for node in tree.find_all(exp.Select) if node is not tree]
+    defined: dict[str, frozenset[str]] = {}
+    for _ in range(len(inner) + 1):  # until every name an inner query defines is followed
+        before = dict(defined)
+        for select in inner:
+            for projection in select.expressions:
+                name = projection.alias_or_name.lower()
+                if name and not projection.find(exp.Star):
+                    defined[name] = _sources(projection, before)
+        if defined == before:
+            break
+    found = [_sources(projection, defined) for projection in tree.expressions]
+    return found if len(found) == width else None
+
+
+def suppressed_hidden(
+    columns: Sequence[str], rows: Sequence[Sequence[object]], *, sql: str | None = None
+) -> bool:
     """Whether every sales row marked suppressed shows no measure. A result without the
-    suppressed column cannot be read this way and passes."""
+    suppressed column cannot be read this way and passes. With the query that made the
+    table, a measure is a column computed from any column but a level, so a level
+    renamed (`period_start AS month`) stays a level; without it, or when the query cannot
+    be followed, every column not named as a level is a measure."""
     names = [column.lower() for column in columns]
     if "suppressed" not in names:
         return True
     flag = names.index("suppressed")
-    measures = [index for index, name in enumerate(names) if name not in SALES_LEVELS]
+    sources = output_sources(sql, len(names)) if sql else None
+    if sources is None:
+        measures = [index for index, name in enumerate(names) if name not in SALES_LEVELS]
+    else:
+        measures = [
+            index for index, found in enumerate(sources) if index != flag and found - SALES_LEVELS
+        ]
     return not any(
         _marked(row[flag]) and any(row[index] not in (None, SUPPRESSED_TEXT) for index in measures)
         for row in rows

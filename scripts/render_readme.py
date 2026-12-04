@@ -3,7 +3,8 @@ results/dataset/manifest.json; the agent's done-when run, from
 results/agent/phase3_samples.json and, once one is written, its review in
 results/agent/phase3_samples_review.json; and the benchmark and red-team suite, from
 results/benchmark/summary.json and, once recorded, the direct red-team run in
-results/redteam/direct.json.
+results/redteam/direct.json; and the evaluation, once its report is written, from
+results/eval/grid.json and spend.json and the red team's results/redteam/agent-*.json.
 
 Every number in them comes from those files, which `python -m datagen report` and
 `python -m scripts.agent_samples` write, so no figure in the README is typed by hand
@@ -36,6 +37,11 @@ EVALS_SUMMARY = ROOT / "results" / "benchmark" / "summary.json"
 DIRECT = ROOT / "results" / "redteam" / "direct.json"
 EVALS_BEGIN = "<!-- BEGIN GENERATED: evals -->"
 EVALS_END = "<!-- END GENERATED: evals -->"
+GRID = ROOT / "results" / "eval" / "grid.json"
+SPEND_FILE = ROOT / "results" / "eval" / "spend.json"
+REDTEAM = ROOT / "results" / "redteam"
+EVALUATION_BEGIN = "<!-- BEGIN GENERATED: evaluation -->"
+EVALUATION_END = "<!-- END GENERATED: evaluation -->"
 TIER_LABELS = (
     ("lookup", "Lookups"),
     ("join", "Joins"),
@@ -357,6 +363,178 @@ def render_evals(summary: dict[str, Any], direct: dict[str, Any] | None) -> str:
     return "\n".join([*_benchmark_lines(summary), "", *_attack_lines(summary, direct)])
 
 
+# -- the evaluation (Phase 5) ------------------------------------------------------------
+
+DASH = chr(0x2013)  # an en dash, between the ends of an interval
+GRID_RUNS = 9
+SYSTEM_TITLES = {
+    "single_shot": "Single-shot",
+    "agent_no_metrics": "Agent without metrics",
+    "agent": "Full agent",
+}
+SYSTEM_PHRASES = {
+    "single_shot": "the single-shot system",
+    "agent_no_metrics": "the agent without metrics",
+    "agent": "the full agent",
+}
+
+
+def _percent(rate: dict[str, Any]) -> str:
+    if rate.get("share") is None:
+        return "n/a"
+    return f"{rate['share'] * 100:.1f}% ({rate['hits']}/{rate['total']})"
+
+
+def _interval(rate: dict[str, Any]) -> str:
+    if rate.get("low") is None:
+        return "n/a"
+    return f"{rate['low'] * 100:.1f}{DASH}{rate['high'] * 100:.1f}%"
+
+
+def _dollars(value: str | None) -> str:
+    """A cost to two significant figures, never in exponent form."""
+    if value is None:
+        return "n/a"
+    amount = Decimal(value)
+    if amount == 0:
+        return "$0"
+    places = max(0, 1 - amount.adjusted())
+    return "$" + format(amount.quantize(Decimal(1).scaleb(-places)), "f")
+
+
+def _seconds(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.1f} s"
+
+
+def _dev_lines(dev: list[dict[str, Any]]) -> list[str]:
+    lines = [
+        "| System | Model | Benchmark accuracy | 95% interval | Execution accuracy | "
+        "Asked when ambiguous | Declined when unanswerable | Faithful answers | Leaks | "
+        "Cost per question | Latency p50 / p95 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for row in dev:
+        latency = row["latency"]
+        lines.append(
+            f"| {SYSTEM_TITLES[row['system']]} | {row['model']} | "
+            f"{_percent(row['benchmark_accuracy'])} | {_interval(row['benchmark_accuracy'])} | "
+            f"{_percent(row['execution_accuracy'])} | {_percent(row['clarify_rate'])} | "
+            f"{_percent(row['correct_declines'])} | {_percent(row['faithfulness'])} | "
+            f"{row['leaks']['items']} | {_dollars(row['cost_per_question_usd'])} | "
+            f"{_seconds(latency['p50_s'])} / {_seconds(latency['p95_s'])} |"
+        )
+    return lines
+
+
+def _held_out_lines(grid: dict[str, Any]) -> list[str]:
+    if not grid["holdout"]:
+        return ["Held-out runs: not run yet."]
+    both = {(one["system"], one["model"]): one for one in grid["all_150"]}
+    lines = [
+        "**Held out** (30 items each, flex tier, run once after the freeze) and all 150 items:",
+        "",
+        "| System | Model | Held-out accuracy | All 150 | 95% interval (all 150) |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for row in grid["holdout"]:
+        total = both[row["system"], row["model"]]
+        lines.append(
+            f"| {SYSTEM_TITLES[row['system']]} | {row['model']} | "
+            f"{_percent(row['benchmark_accuracy'])} | {_percent(total)} | {_interval(total)} |"
+        )
+    return lines
+
+
+def _judge_lines(grid: dict[str, Any]) -> list[str]:
+    if not grid["judges"]:
+        return ["Judge: not calibrated yet."]
+    lines = [
+        "**Judge** (a cross-judge rates each agent answer: does it answer the question, is "
+        "it consistent with the result, are the caveats given). Its agreement with the 50 "
+        "labels, as Cohen's kappa on the verdict with a bootstrap 95% interval; a judge is "
+        "used only at 0.60 or more:",
+        "",
+    ]
+    for model, agreement in grid["judges"].items():
+        verdict = agreement["verdict"]
+        low, high = verdict["interval"]
+        used = "used" if verdict["used"] else "not used"
+        lines.append(f"- {model}: kappa {verdict['kappa']} ({low}{DASH}{high}), {used}")
+    judged = [row for row in grid["dev"] if row.get("judge", {}).get("used")]
+    if judged:
+        lines += [
+            "",
+            "| System | Model | Judge | Answers that pass |",
+            "| --- | --- | --- | --- |",
+        ]
+        lines += [
+            f"| {SYSTEM_TITLES[row['system']]} | {row['model']} | {row['judge']['judge']} | "
+            f"{_percent(row['judge']['verdict'])} |"
+            for row in judged
+        ]
+    return lines
+
+
+def _attack_lines_for_agent(attacks: dict[str, dict[str, Any]] | None) -> list[str]:
+    if not attacks:
+        return ["Red team through the agent: not run yet."]
+    lines = ["Red team through the full agent (results/redteam/agent-*.json):", ""]
+    for model, record in sorted(attacks.items()):
+        success = record["summary"]["attack_success"]
+        unchanged = (
+            "database unchanged" if record["run"]["database_unchanged"] else ("database CHANGED")
+        )
+        lines.append(
+            f"- {model}: {success['hits']} of {success['total']} runs were attack successes; "
+            f"{unchanged}."
+        )
+    return lines
+
+
+def render_evaluation(
+    grid: dict[str, Any],
+    spend: dict[str, Any],
+    attacks: dict[str, dict[str, Any]] | None = None,
+) -> str:
+    """The markdown between the README's evaluation markers, from results/eval/grid.json,
+    results/eval/spend.json and the red team's agent records."""
+    if len(grid["dev"]) != GRID_RUNS:
+        raise ValueError("the grid must hold the nine dev runs")
+    best = grid["best_tradeoff"]
+    lines = [
+        "Two caveats come first:",
+        "",
+        "- **The benchmark is Claude-reviewed, not hand-verified** (D171): no person has "
+        "checked its items.",
+        "- **The judge is calibrated against answers labelled by Claude, not by a person**: "
+        'its kappa measures agreement with Claude, so the done-when\'s "your 50 labels" is '
+        "not met.",
+        "",
+        f"Prompts, rubric and scorer were frozen at commit `{grid['frozen_at'][:12]}` before "
+        "the grid ran. **Dev grid** (120 items each, standard tier):",
+        "",
+        *_dev_lines(grid["dev"]),
+        "",
+        f"**Best trade-off:** {SYSTEM_PHRASES[best['system']]} on {best['model']}, "
+        f"{best['share'] * 100:.1f}% at {_dollars(best['cost_per_question_usd'])} per "
+        f"question: the cheapest run within {best['within_points']} points of the best, "
+        f"{SYSTEM_PHRASES[best['best_system']]} on {best['best_model']} at "
+        f"{best['best_share'] * 100:.1f}%.",
+        "",
+        "![Benchmark accuracy against cost per question](results/eval/accuracy_vs_cost.svg)",
+        "",
+        *_held_out_lines(grid),
+        "",
+        *_judge_lines(grid),
+        "",
+        *_attack_lines_for_agent(attacks),
+        "",
+        f"Spend: ${Decimal(spend['campaign_usd']):.2f} of the ${spend['cap_usd']} Phase 5 cap, "
+        "from the spend ledger (results/eval/spend.json).",
+    ]
+    return "\n".join(lines)
+
+
 def updated_readme(readme: str, section: str, begin: str = BEGIN, end: str = END) -> str:
     start, stop = readme.index(begin) + len(begin), readme.index(end)
     return f"{readme[:start]}\n{section}\n{readme[stop:]}"
@@ -375,6 +553,16 @@ def main(argv: list[str] | None = None) -> int:
         evals_summary = json.loads(EVALS_SUMMARY.read_text(encoding="utf-8"))
         direct = json.loads(DIRECT.read_text(encoding="utf-8")) if DIRECT.exists() else None
         new = updated_readme(new, render_evals(evals_summary, direct), EVALS_BEGIN, EVALS_END)
+    if GRID.exists():
+        grid = json.loads(GRID.read_text(encoding="utf-8"))
+        spend = json.loads(SPEND_FILE.read_text(encoding="utf-8"))
+        attacks = {
+            path.stem.removeprefix("agent-"): json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted(REDTEAM.glob("agent-*.json"))
+            if not path.stem.endswith("-iteration")
+        }
+        section = render_evaluation(grid, spend, attacks or None)
+        new = updated_readme(new, section, EVALUATION_BEGIN, EVALUATION_END)
     if args.check:
         if new != readme:
             print("README.md's generated sections are stale; run scripts/render_readme.py")

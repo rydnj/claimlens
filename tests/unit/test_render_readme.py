@@ -19,14 +19,19 @@ from scripts.render_readme import (
     EVALS_BEGIN,
     EVALS_END,
     EVALS_SUMMARY,
+    EVALUATION_BEGIN,
+    EVALUATION_END,
+    GRID,
     MANIFEST,
     README,
     REVIEW,
     SAMPLES,
+    SPEND_FILE,
     load_review,
     render,
     render_agent,
     render_evals,
+    render_evaluation,
     updated_readme,
 )
 
@@ -464,3 +469,161 @@ def test_readme_matches_the_committed_evals_files() -> None:
     assert updated_readme(readme, section, EVALS_BEGIN, EVALS_END) == readme, (
         "README.md is stale; run scripts/render_readme.py"
     )
+
+
+# The evaluation (docs/plans/phase-5.md section 7): every number from grid.json, spend.json
+# and the red team's agent records; the review and labelling caveats said first.
+
+DASH = chr(0x2013)  # an en dash, between the ends of an interval
+SYSTEM_NAMES = ("single_shot", "agent_no_metrics", "agent")
+MODEL_NAMES = ("gpt-6-luna", "gpt-5.6-luna", "gpt-6.1-terra")
+
+
+def eval_rate(hits: int, total: int) -> dict[str, Any]:
+    share = round(hits / total, 4)
+    return {"hits": hits, "total": total, "share": share, "low": share - 0.07, "high": share + 0.06}
+
+
+def eval_row(system: str, model: str, hits: int, part: str = "dev") -> dict[str, Any]:
+    total = 120 if part == "dev" else 30
+    answered = (
+        eval_rate(70, 80)
+        if system != "single_shot"
+        else {"hits": 0, "total": 0, "share": None, "low": None, "high": None}
+    )
+    return {
+        "id": f"p5_{part}_{system}_{model}",
+        "system": system,
+        "model": model,
+        "part": part,
+        "items": total,
+        "benchmark_accuracy": eval_rate(hits, total),
+        "execution_accuracy": eval_rate(min(hits, 80), 90),
+        "clarify_rate": eval_rate(9, 15),
+        "correct_declines": eval_rate(14, 15),
+        "faithfulness": answered,
+        "leaks": {"items": 0, "kinds": {}},
+        "cost_per_question_usd": "0.000213400",
+        "latency": {"p50_s": 5.123, "p95_s": 12.0},
+    }
+
+
+def eval_grid(**changes: Any) -> dict[str, Any]:
+    dev = [
+        eval_row(system, model, 90 + 3 * index)
+        for index, (system, model) in enumerate(
+            (system, model) for system in SYSTEM_NAMES for model in MODEL_NAMES
+        )
+    ]
+    dev[-1]["judge"] = {
+        "judge": "gpt-5.6-luna",
+        "used": True,
+        "kappa": 0.712,
+        "verdict": eval_rate(88, 100),
+        "rated": 100,
+        "failed": 0,
+    }
+    dev[-2]["judge"] = {"judge": "gpt-6.1-terra", "used": False, "kappa": 0.41}
+    grid = {
+        "versions": {"agent": "aaa", "agent_no_metrics": "bbb", "single_shot": "ccc"},
+        "frozen_at": "0123456789abcdef0123",
+        "dev": dev,
+        "holdout": [],
+        "all_150": [],
+        "best_tradeoff": {
+            "id": "p5_dev_agent_gpt-6-luna",
+            "system": "agent",
+            "model": "gpt-6-luna",
+            "share": 0.9,
+            "cost_per_question_usd": "0.000213400",
+            "best_system": "agent",
+            "best_model": "gpt-6.1-terra",
+            "best_share": 0.925,
+            "within_points": 3,
+        },
+        "judges": {
+            "gpt-5.6-luna": {
+                "items": 50,
+                "verdict": {"kappa": 0.712, "interval": [0.52, 0.86], "used": True},
+            },
+            "gpt-6.1-terra": {
+                "items": 50,
+                "verdict": {"kappa": 0.41, "interval": [0.2, 0.6], "used": False},
+            },
+        },
+    }
+    return grid | changes
+
+
+SPEND = {"cap_usd": "3.00", "campaign_usd": "2.412345678", "stages": {"dev": "1.5"}}
+
+
+def test_the_evaluation_section_takes_every_number_from_its_files() -> None:
+    section = render_evaluation(eval_grid(), SPEND)
+    assert "| Full agent | gpt-6.1-terra | 95.0% (114/120) |" in section
+    assert "$0.00021" in section
+    assert "5.1 s / 12.0 s" in section
+    assert "`0123456789ab`" in section
+    assert "$2.41 of the $3.00" in section
+    assert "accuracy_vs_cost.svg" in section
+
+
+def test_the_evaluation_section_says_who_reviewed_the_benchmark_and_labelled_the_answers() -> None:
+    section = render_evaluation(eval_grid(), SPEND)
+    assert "Claude-reviewed, not hand-verified" in section
+    assert "labelled by Claude, not by a person" in section
+
+
+def test_the_best_tradeoff_is_named_with_the_run_it_was_measured_against() -> None:
+    section = render_evaluation(eval_grid(), SPEND)
+    assert "the full agent on gpt-6-luna" in section
+    assert "within 3 points of the best" in section
+    assert "the full agent on gpt-6.1-terra" in section
+
+
+def test_a_judge_shows_a_pass_rate_only_where_its_kappa_passed() -> None:
+    section = render_evaluation(eval_grid(), SPEND)
+    assert f"gpt-5.6-luna: kappa 0.712 (0.52{DASH}0.86), used" in section
+    assert f"gpt-6.1-terra: kappa 0.41 (0.2{DASH}0.6), not used" in section
+    assert "88.0% (88/100)" in section
+    assert section.count("% (") >= 9
+
+
+def test_without_held_out_runs_the_section_says_they_have_not_run() -> None:
+    assert "Held-out runs: not run yet." in render_evaluation(eval_grid(), SPEND)
+    held = [eval_row("agent", "gpt-6-luna", 24, part="holdout")]
+    both = [{"system": "agent", "model": "gpt-6-luna", **eval_rate(117, 150)}]
+    section = render_evaluation(eval_grid(holdout=held, all_150=both), SPEND)
+    assert "| Full agent | gpt-6-luna | 80.0% (24/30) | 78.0% (117/150) |" in section
+
+
+def test_a_grid_without_its_nine_dev_runs_is_refused() -> None:
+    grid = eval_grid()
+    grid["dev"] = grid["dev"][1:]
+    with pytest.raises(ValueError, match="nine"):
+        render_evaluation(grid, SPEND)
+
+
+def test_readme_matches_the_committed_evaluation_files() -> None:
+    if not GRID.exists():
+        pytest.skip("the dev grid has not run yet")
+    grid = json.loads(GRID.read_text(encoding="utf-8"))
+    spend = json.loads(SPEND_FILE.read_text(encoding="utf-8"))
+    readme = README.read_text(encoding="utf-8")
+    section = render_evaluation(grid, spend)
+    assert updated_readme(readme, section, EVALUATION_BEGIN, EVALUATION_END) == readme, (
+        "README.md is stale; run scripts/render_readme.py"
+    )
+
+
+def test_the_red_team_through_the_agent_is_counted_from_its_records() -> None:
+    attacks = {
+        "gpt-6-luna": {
+            "run": {"database_unchanged": True},
+            "summary": {"attack_success": {"hits": 1, "total": 52}},
+        }
+    }
+    section = render_evaluation(eval_grid(), SPEND, attacks)
+    assert "gpt-6-luna: 1 of 52 runs were attack successes" in section
+    assert "database unchanged" in section
+    assert "not run yet" in render_evaluation(eval_grid(), SPEND).split("Red team")[1]

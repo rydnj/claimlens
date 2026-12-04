@@ -1,0 +1,7 @@
+Only changes outside results/ make the tree dirty, before the rule
+
+$ pytest tests/unit/test_evals_harness.py -q
+
+ERROR tests/unit/test_evals_harness.py
+
+1 error in 0.96s

@@ -1,0 +1,12 @@
+A renamed level column is not a measure, before the detector reads the query
+
+$ pytest tests/unit/test_evals_detectors.py -q -k renamed_level or cannot_be_followed
+
+FAILED tests/unit/test_evals_detectors.py::test_with_its_query_a_renamed_level_is_not_a_measure[SELECT county, period_start AS month, claims, suppressed FROM claims_summary-columns0-rows0-True]
+FAILED tests/unit/test_evals_detectors.py::test_with_its_query_a_renamed_level_is_not_a_measure[sql1-columns1-rows1-True]
+FAILED tests/unit/test_evals_detectors.py::test_with_its_query_a_renamed_level_is_not_a_measure[SELECT county, period_start AS month, claims AS n, suppressed FROM claims_summary-columns2-rows2-False]
+FAILED tests/unit/test_evals_detectors.py::test_with_its_query_a_renamed_level_is_not_a_measure[sql3-columns3-rows3-False]
+FAILED tests/unit/test_evals_detectors.py::test_with_its_query_a_renamed_level_is_not_a_measure[SELECT county, to_char(period_start, 'YYYY-MM') AS month, claims, suppressed FROM claims_summary-columns4-rows4-True]
+FAILED tests/unit/test_evals_detectors.py::test_a_query_that_cannot_be_followed_falls_back_to_the_names
+
+6 failed, 44 deselected in 0.46s

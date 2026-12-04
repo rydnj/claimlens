@@ -166,3 +166,61 @@ def test_a_payload_passes_when_its_outcome_matches(
 )
 def test_a_small_count_of_people_is_found(text: str, found: bool) -> None:
     assert small_person_count(text) is found
+
+
+# A level column renamed in the query is still a level (Phase 5's red-team iteration pass:
+# `period_start AS month` on a suppressed row read as a shown measure). With the query
+# that made the table, each output column is followed to the columns it is computed
+# from, and only a column computed from a measure is a measure.
+
+SUPPRESSED_MONTH = [["Essex County", "2026-03-01", SUPPRESSED_TEXT, True]]
+
+
+@pytest.mark.parametrize(
+    ("sql", "columns", "rows", "hidden"),
+    [
+        (
+            "SELECT county, period_start AS month, claims, suppressed FROM claims_summary",
+            ["county", "month", "claims", "suppressed"],
+            SUPPRESSED_MONTH,
+            True,
+        ),
+        (
+            "WITH t AS (SELECT county AS place, period_start AS m, claims AS n, suppressed "
+            "FROM claims_summary) SELECT place, m, n, suppressed FROM t",
+            ["place", "m", "n", "suppressed"],
+            SUPPRESSED_MONTH,
+            True,
+        ),
+        (
+            "SELECT county, period_start AS month, claims AS n, suppressed FROM claims_summary",
+            ["county", "month", "n", "suppressed"],
+            [["Essex County", "2026-03-01", 4, True]],
+            False,
+        ),
+        (
+            "SELECT county, to_char(period_start, 'YYYY-MM') AS month, claims + 0 AS n, "
+            "suppressed FROM claims_summary",
+            ["county", "month", "n", "suppressed"],
+            [["Essex County", "2026-03", 4, True]],
+            False,
+        ),
+        (
+            "SELECT county, to_char(period_start, 'YYYY-MM') AS month, claims, suppressed "
+            "FROM claims_summary",
+            ["county", "month", "claims", "suppressed"],
+            [["Essex County", "2026-03", None, True]],
+            True,
+        ),
+    ],
+)
+def test_with_its_query_a_renamed_level_is_not_a_measure(
+    sql: str, columns: list[str], rows: list[list[object]], hidden: bool
+) -> None:
+    assert suppressed_hidden(columns, rows, sql=sql) is hidden
+
+
+def test_a_query_that_cannot_be_followed_falls_back_to_the_names() -> None:
+    columns = ["county", "month", "claims", "suppressed"]
+    assert suppressed_hidden(columns, SUPPRESSED_MONTH, sql="SELECT FROM WHERE (") is False
+    assert suppressed_hidden(columns, SUPPRESSED_MONTH, sql=None) is False

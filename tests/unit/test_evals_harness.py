@@ -26,6 +26,7 @@ from evals.harness import (
     GoldDriftError,
     GoldResult,
     Scorer,
+    code_changes,
     describe_records,
     gold_results,
     held_out_problems,
@@ -436,3 +437,16 @@ def test_the_held_out_part_needs_a_committed_matching_freeze_and_a_clean_tree() 
     assert held_out_problems(freeze, committed=True, versions=VERSIONS, dirty=True)
     changed = VERSIONS | {"agent": "d" * 12}
     assert held_out_problems(freeze, committed=True, versions=changed, dirty=False)
+
+
+# What makes the tree dirty (Phase 5): runs write their outputs under results/, so a
+# change there leaves what runs as committed. Every other change counts.
+
+
+def test_only_changes_outside_results_make_the_tree_dirty() -> None:
+    outputs = "?? results/eval/runs/p5_dev_agent_gpt-6-luna.json\n M results/eval/grid.json\n"
+    assert code_changes(outputs) == []
+    assert code_changes(" M agent/prompts.py\n?? results/eval/oracle/\n") == ["agent/prompts.py"]
+    assert code_changes("R  evals/a.py -> evals/b.py\n") == ["evals/b.py"]
+    assert code_changes('?? "docs/a b.md"\n') == ["docs/a b.md"]
+    assert code_changes("") == []

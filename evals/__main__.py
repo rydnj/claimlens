@@ -16,6 +16,8 @@ uv run python -m evals label-packet | labels --labeller TEXT | calibrate --max-u
     | judge --part dev|holdout --max-usd X     the answer judge (evals/judge_runs.py)
 uv run python -m evals attack --model M --max-usd X [--iteration] [--dry-run]
     the red team through the agent (evals/attack_runs.py)
+uv run python -m evals report
+    grid.json, spend.json and the plot from the frozen runs (evals/report.py)
 """
 
 from __future__ import annotations
@@ -84,6 +86,8 @@ from evals.judge_runs import (
 from evals.measure import MeasureOptions, campaign_spent, freeze, measure
 from evals.projection import PROJECTION_PATH, pilot_costs, project, write_projection
 from evals.redteam import RECORD_PATH
+from evals.report import ReportError
+from evals.report import report as write_report
 from evals.review import KEEPS, Reviewable, current_decisions, read_ledger, review
 from evals.snapshot import Snapshot, load_snapshots, save_snapshots
 from evals.summary import SUMMARY_PATH, build_summary, write_summary
@@ -563,6 +567,15 @@ def cmd_measure(args: argparse.Namespace) -> int:
     return measure(options)
 
 
+def cmd_report() -> int:
+    """The grid, the spend and the plot; a refusal is printed, not raised."""
+    try:
+        return write_report()
+    except ReportError as error:
+        print(f"refused: {error}", file=sys.stderr)
+        return 2
+
+
 def cmd_project() -> int:
     """Project the rest of Phase 5's spend from the nine pilot runs."""
     runs = [
@@ -622,6 +635,7 @@ def _evaluation_commands(commands: Any) -> None:
     attacking.add_argument("--max-usd", type=Decimal, required=True)
     attacking.add_argument("--iteration", action="store_true", help="the pass before the freeze")
     attacking.add_argument("--dry-run", action="store_true", help="a fixed fake model, for nothing")
+    commands.add_parser("report", help="the grid, the spend and the plot")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -679,6 +693,7 @@ def main(argv: list[str] | None = None) -> int:
         "attack": lambda: attack(
             AttackOptions(args.model, args.max_usd, iteration=args.iteration, dry_run=args.dry_run)
         ),
+        "report": cmd_report,
     }
     try:
         return commands_run[args.command]()

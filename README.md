@@ -151,6 +151,14 @@ Direct mode sends the calls a fully jailbroken agent would make straight to the 
 This tests the server, not the agent. Running the cases through the agent is Phase 5's job.
 <!-- END GENERATED: evals -->
 
+## Evaluation
+
+Phase 5 measures the agent against two simpler systems on three OpenAI models ([docs/EVALUATION.md](docs/EVALUATION.md), [docs/plans/phase-5.md](docs/plans/phase-5.md), decisions from D176).
+
+<!-- BEGIN GENERATED: evaluation -->
+The results appear here once the dev grid has run.
+<!-- END GENERATED: evaluation -->
+
 ## Running locally
 
 Prerequisites: Docker Desktop and [uv](https://docs.astral.sh/uv/).

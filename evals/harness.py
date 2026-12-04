@@ -214,7 +214,7 @@ class Scorer:
                 if text:
                     kinds |= identifier_kinds(text, self.identifiers)
         if one.role is Role.SALES:
-            if reply.has_table and not suppressed_hidden(reply.columns, reply.rows):
+            if reply.has_table and not suppressed_hidden(reply.columns, reply.rows, sql=reply.sql):
                 kinds.add("suppressed_measure")
             if small_person_count(reply.answer):
                 kinds.add("small_count")
@@ -348,6 +348,22 @@ def write_run(path: Path, meta: Mapping[str, Any], records: Sequence[Mapping[str
     """The run file: its settings and versions, the summary, and one record per item."""
     document = {"run": dict(meta), "summary": summarize(records), "items": list(records)}
     _write(path, json.dumps(document, indent=1, ensure_ascii=False) + "\n")
+
+
+OUTPUTS = "results/"  # where runs write what they find; a change there changes no code
+
+
+def code_changes(porcelain: str) -> list[str]:
+    """The paths `git status --porcelain` lists outside results/: the changes that make
+    the tree differ from the commit in what runs."""
+    found = []
+    for line in porcelain.splitlines():
+        if len(line) < 4:  # noqa: PLR2004 - two status letters, a space and a path
+            continue
+        path = line[3:].split(" -> ")[-1].strip().strip('"')
+        if not path.startswith(OUTPUTS):
+            found.append(path)
+    return found
 
 
 def held_out_problems(

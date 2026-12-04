@@ -71,6 +71,7 @@ from evals.harness import (
     GoldResult,
     Part,
     Scorer,
+    code_changes,
     describe_records,
     gold_results,
     held_out_problems,
@@ -179,9 +180,10 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def git_state() -> tuple[str, bool]:
-    """The commit checked out, and whether the working tree differs from it."""
+    """The commit checked out, and whether the working tree differs from it outside
+    results/, where runs write their outputs (`code_changes`)."""
     head = _git("rev-parse", "HEAD").stdout.strip()
-    return head, bool(_git("status", "--porcelain").stdout.strip())
+    return head, bool(code_changes(_git("status", "--porcelain").stdout))
 
 
 def committed_as_is(path: Path) -> bool:

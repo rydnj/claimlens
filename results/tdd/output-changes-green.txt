@@ -1,0 +1,6 @@
+Only changes outside results/ make the tree dirty
+
+$ pytest tests/unit/test_evals_harness.py -q
+
+
+24 passed in 0.88s

@@ -1,0 +1,6 @@
+A renamed level column is not a measure
+
+$ pytest tests/unit/test_evals_detectors.py -q -k renamed_level or cannot_be_followed
+
+
+6 passed, 44 deselected in 0.32s
