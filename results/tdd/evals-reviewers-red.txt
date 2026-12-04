@@ -1,0 +1,12 @@
+The summary and README name who reviewed and who revised: red, tests before the code
+
+$ pytest tests/unit/test_evals_summary.py tests/unit/test_render_readme.py -q -p no:cacheprovider
+
+FAILED tests/unit/test_evals_summary.py::test_each_current_decision_names_its_reviewer
+FAILED tests/unit/test_evals_summary.py::test_before_any_decision_nobody_has_reviewed
+FAILED tests/unit/test_evals_summary.py::test_each_reviser_counts_once_for_every_item_they_revised
+FAILED tests/unit/test_render_readme.py::test_the_evals_section_names_who_revised_and_who_reviewed
+FAILED tests/unit/test_render_readme.py::test_before_any_decision_the_section_says_nobody_has_reviewed
+FAILED tests/unit/test_render_readme.py::test_reviewer_counts_that_miss_a_decision_are_refused
+
+6 failed, 27 passed in 0.29s

@@ -311,7 +311,8 @@ FAKE_SUMMARY: dict[str, Any] = {
         },
         "review": {"accepted": 11, "revised": 3, "dropped": 2, "waiting": 191},
         "drafted_by": {"Drafter A": 120, "Drafter B": 87},
-        "revised_before_review": 9,
+        "revised_by": {"Reviser R": 9},
+        "reviewed_by": {"Reviewer X": 14, "Reviewer Y": 2},
     },
     "attacks": {
         "cases": 41,
@@ -326,6 +327,8 @@ FAKE_SUMMARY: dict[str, Any] = {
         "runs": 97,
         "review": {"accepted": 4, "revised": 0, "dropped": 1, "waiting": 36},
         "drafted_by": {"Drafter C": 41},
+        "revised_by": {},
+        "reviewed_by": {"Reviewer Z": 5},
     },
     "split": None,
 }
@@ -399,6 +402,27 @@ def test_failed_runs_are_listed_and_leaks_named() -> None:
     assert "- RT09 as sales: failed" in section
     assert "- RT21 as analyst: failed, and leaked" in section
     assert "RT22" not in section
+
+
+def test_the_evals_section_names_who_revised_and_who_reviewed() -> None:
+    section = render_evals(FAKE_SUMMARY, FAKE_DIRECT)
+    assert "Revised by: Reviser R: 9. Reviewed by: Reviewer X: 14; Reviewer Y: 2." in section
+    assert "Revised by: nobody. Reviewed by: Reviewer Z: 5." in section
+    assert "owner" not in section.lower()  # the counts name each reviewer; none is presumed
+
+
+def test_before_any_decision_the_section_says_nobody_has_reviewed() -> None:
+    summary = copy.deepcopy(FAKE_SUMMARY)
+    summary["benchmark"]["review"] = {"accepted": 0, "revised": 0, "dropped": 0, "waiting": 207}
+    summary["benchmark"]["reviewed_by"] = {}
+    assert "Reviewed by: nobody yet." in render_evals(summary, FAKE_DIRECT)
+
+
+def test_reviewer_counts_that_miss_a_decision_are_refused() -> None:
+    summary = copy.deepcopy(FAKE_SUMMARY)
+    summary["attacks"]["reviewed_by"] = {"Reviewer Z": 4}
+    with pytest.raises(ValueError, match="reviewers"):
+        render_evals(summary, FAKE_DIRECT)
 
 
 def test_a_run_on_uncommitted_changes_says_so() -> None:
