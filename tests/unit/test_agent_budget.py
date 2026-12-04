@@ -335,7 +335,7 @@ async def test_what_was_spent_before_the_ledger_counts_toward_the_total_only(
     book = ledger(path, total="1.00", daily="0.50", started=False)
     book.start(spent_before=Decimal("0.95"))
     totals = book.totals()
-    assert (totals.total, totals.today, totals.run) == (Decimal("0.95"), 0, 0)
+    assert (totals.total, totals.today, totals.run) == (Decimal("0.95"), Decimal(0), Decimal(0))
     with pytest.raises(BudgetExceededError) as refused:
         await book.reserve(worst_case=Decimal("0.06"), model="m", purpose="plan")
     assert refused.value.cap == "total"

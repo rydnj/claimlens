@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 import httpx2
 import uvicorn
+from starlette.types import ASGIApp
 
 from agent.api import AgentServices, create_app
 from agent.config import AgentSettings
@@ -26,12 +27,31 @@ from agent.llm.pricing import UnknownModelError, load_prices
 from agent.quotas import SubjectQuotas
 from agent.tools import McpToolsFactory
 from agent.tracing import tracer_provider
-from mcp_server.config import DatabaseSettings, ServerSettings
+from mcp_server.config import QuestionLogSettings, ServerSettings
 from mcp_server.db import LoginFailedError, MissingCredentialError, QuestionLog
 from mcp_server.policy.auth import Jwks, JwtVerifier
 
 PROBE_TIMEOUT_S = 3.0
 LOGIN_TIMEOUT_S = 10.0  # for the question log's first connection, at startup
+
+
+def uvicorn_config(
+    app: ASGIApp, *, host: str, port: int, log_level: str = "info"
+) -> uvicorn.Config:
+    """How the API is served: with no server header, and trusting no forwarded headers.
+    By default uvicorn takes X-Forwarded-For from any loopback client, which for an API
+    bound to loopback is every client, so a client could choose the address its question
+    record keeps (review 3), as mcp_server.server.uvicorn_config already prevents. A
+    load balancer in front (Phase 7) is to be trusted by its own addresses only."""
+    return uvicorn.Config(
+        app,
+        host=host,
+        port=port,
+        log_level=log_level,
+        lifespan="on",
+        proxy_headers=False,
+        server_header=False,
+    )
 
 
 class StartupError(RuntimeError):
@@ -69,11 +89,12 @@ def mcp_probe(mcp_url: str) -> httpx2.URL:
     )
 
 
-def open_question_log(settings: DatabaseSettings | None = None) -> QuestionLog:
+def open_question_log(settings: QuestionLogSettings | None = None) -> QuestionLog:
     """The question log, once its login works: the API refuses to start without it,
-    as it refuses every question it cannot record."""
+    as it refuses every question it cannot record. Its settings hold the question
+    writer's password and no other."""
     try:
-        log = QuestionLog(settings or DatabaseSettings())
+        log = QuestionLog(settings or QuestionLogSettings())
     except MissingCredentialError as error:
         raise StartupError(str(error)) from None
     try:
@@ -93,7 +114,11 @@ def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServ
     )
     ledger = SpendLedger(
         settings.cl_llm_ledger_path,
-        Caps(total_usd=settings.cl_llm_budget_usd, daily_usd=settings.cl_llm_daily_budget_usd),
+        Caps(
+            total_usd=settings.cl_llm_budget_usd,
+            daily_usd=settings.cl_llm_daily_budget_usd,
+            subject_daily_usd=settings.cl_llm_subject_daily_budget_usd,
+        ),
         run_id=f"api-{uuid.uuid4().hex[:12]}",
     )
     probe_url = mcp_probe(settings.cl_agent_mcp_url)
@@ -129,13 +154,10 @@ def main() -> int:
     except StartupError as error:
         print(f"agent: {error}", file=sys.stderr)
         return 2
-    uvicorn.run(
-        create_app(services),
-        host=settings.cl_agent_host,
-        port=settings.cl_agent_port,
-        log_level="info",
-        server_header=False,
+    config = uvicorn_config(
+        create_app(services), host=settings.cl_agent_host, port=settings.cl_agent_port
     )
+    uvicorn.Server(config).run()
     return 0
 
 

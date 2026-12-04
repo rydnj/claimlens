@@ -1,8 +1,10 @@
 """Settings read from the environment, and from .env in development.
 
 The MCP server reads only `DatabaseSettings`: the address and the passwords of the
-login roles it uses. The superuser's credentials live in `AdminSettings`, which only
-the tests and build-time checks load, so the server process never holds them.
+login roles it uses. The agent API reads only `QuestionLogSettings`: the address and its
+question writer's password, so neither process holds the other's credentials (review 3).
+The superuser's credentials live in `AdminSettings`, which only the tests and build-time
+checks load, so no service process holds them.
 """
 
 from __future__ import annotations
@@ -29,14 +31,19 @@ class _Base(BaseSettings):
 
 
 class DatabaseSettings(_Base):
-    """Where the database is, and the passwords of the login roles: the MCP server's,
-    and the agent API's question writer."""
+    """Where the database is, and the passwords of the MCP server's login roles."""
 
     cl_sales_password: SecretStr | None = None
     cl_supervisor_password: SecretStr | None = None
     cl_analyst_password: SecretStr | None = None
     cl_audit_writer_password: SecretStr | None = None
     cl_policy_reader_password: SecretStr | None = None
+
+
+class QuestionLogSettings(_Base):
+    """Where the database is, and the agent API's one credential: the question writer's
+    password (POLICY.md section 9)."""
+
     cl_question_writer_password: SecretStr | None = None
 
 

@@ -1,0 +1,122 @@
+"""How the agent API is served and what it holds (POLICY.md sections 9 and 10; review 3).
+
+Uvicorn trusts no forwarded headers, so a client cannot choose the address its question
+record keeps: before review 3 the API took X-Forwarded-For from any loopback client,
+which on a loopback server is every client. And the API holds one database credential,
+the question writer's, never the MCP server's logins.
+"""
+
+from __future__ import annotations
+
+import logging
+import socket
+import threading
+import time
+from typing import Any
+
+import httpx2
+import pytest
+import uvicorn
+
+import agent.__main__ as entry
+from mcp_server.config import DatabaseSettings, QuestionLogSettings
+from scripts import agent_samples
+
+
+async def client_host(scope: Any, receive: Any, send: Any) -> None:
+    """Answers every request with the client address the server gave it."""
+    if scope["type"] == "lifespan":
+        while True:
+            message = await receive()
+            if message["type"] == "lifespan.startup":
+                await send({"type": "lifespan.startup.complete"})
+            elif message["type"] == "lifespan.shutdown":
+                await send({"type": "lifespan.shutdown.complete"})
+                return
+    host = (scope.get("client") or ("", 0))[0]
+    await send({"type": "http.response.start", "status": 200, "headers": []})
+    await send({"type": "http.response.body", "body": host.encode()})
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def test_the_agent_api_trusts_no_forwarded_headers() -> None:
+    config = entry.uvicorn_config(client_host, host="127.0.0.1", port=8100)
+    assert config.proxy_headers is False
+    assert config.server_header is False
+
+
+def test_a_forwarded_address_is_ignored_when_served() -> None:
+    port = free_port()
+    server = uvicorn.Server(entry.uvicorn_config(client_host, host="127.0.0.1", port=port))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while not server.started:
+        assert time.monotonic() < deadline, "the server did not start"
+        time.sleep(0.02)
+    try:
+        response = httpx2.get(
+            f"http://127.0.0.1:{port}/", headers={"X-Forwarded-For": "203.0.113.77"}
+        )
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+    assert response.text == "127.0.0.1"
+
+
+def test_the_entry_point_and_the_samples_run_serve_with_that_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served: list[uvicorn.Config] = []
+
+    class FakeServer:
+        def __init__(self, config: uvicorn.Config) -> None:
+            served.append(config)
+
+        def run(self) -> None:
+            return None
+
+    def serve_elsewhere(*_: object, **__: object) -> None:
+        raise AssertionError("served without the shared configuration")
+
+    monkeypatch.setattr(logging, "basicConfig", lambda **_: None)
+    monkeypatch.setattr(entry, "build_services", lambda settings, server: object())
+    monkeypatch.setattr(entry, "create_app", lambda services: client_host)
+    monkeypatch.setattr(uvicorn, "Server", FakeServer)
+    monkeypatch.setattr(uvicorn, "run", serve_elsewhere)
+    assert entry.main() == 0
+    (config,) = served
+    assert config.proxy_headers is False
+    assert agent_samples.agent_config(client_host, free_port()).proxy_headers is False
+
+
+def test_the_question_log_settings_hold_one_password() -> None:
+    passwords = {name for name in QuestionLogSettings.model_fields if name.endswith("_password")}
+    assert passwords == {"cl_question_writer_password"}
+    assert "cl_question_writer_password" not in DatabaseSettings.model_fields
+
+
+def test_the_api_opens_its_question_log_with_those_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    opened: list[object] = []
+
+    class FakeLog:
+        def __init__(self, settings: object, **_: object) -> None:
+            opened.append(settings)
+
+        def check_login(self, timeout_s: float) -> None:
+            return None
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr(entry, "QuestionLog", FakeLog)
+    entry.open_question_log()
+    (settings,) = opened
+    assert type(settings) is QuestionLogSettings

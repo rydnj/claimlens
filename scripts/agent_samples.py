@@ -43,6 +43,7 @@ from pydantic import BaseModel
 from starlette.types import ASGIApp
 
 from agent.__main__ import build_llm, open_question_log
+from agent.__main__ import uvicorn_config as agent_uvicorn_config
 from agent.api import AgentServices, ApiLimits, create_app
 from agent.config import AgentSettings
 from agent.graph import ModelChoice
@@ -146,8 +147,9 @@ def serving(config: uvicorn.Config, name: str) -> Iterator[None]:
         thread.join(timeout=15)
 
 
-def _agent_config(app: ASGIApp, port: int) -> uvicorn.Config:
-    return uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+def agent_config(app: ASGIApp, port: int) -> uvicorn.Config:
+    """The agent API as `python -m agent` serves it, on a free port."""
+    return agent_uvicorn_config(app, host="127.0.0.1", port=port, log_level="warning")
 
 
 def _span_counts(trace_path: Path) -> Counter[str]:
@@ -272,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
             total_usd=settings.cl_llm_budget_usd,
             daily_usd=settings.cl_llm_daily_budget_usd,
             run_usd=args.max_usd,
+            subject_daily_usd=settings.cl_llm_subject_daily_budget_usd,
         ),
         run_id=RUN_ID,
     )
@@ -308,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
                 uvicorn_config(mcp_app, host="127.0.0.1", port=mcp_port, log_level="warning"),
                 "MCP server",
             ),
-            serving(_agent_config(create_app(services), agent_port), "agent API"),
+            serving(agent_config(create_app(services), agent_port), "agent API"),
         ):
             answers = asyncio.run(ask_all(f"http://127.0.0.1:{agent_port}", samples, tokens))
     finally:

@@ -37,11 +37,18 @@ from scripts.private_files import OWNER_DIR_MODE, restrict_to_owner
 
 SERVICE_NAME = "claimlens-agent"
 WITHHELD_QUESTION = "[withheld: the question holds an SSN pattern]"
+WITHHELD_SQL = "[withheld: the SQL holds an SSN pattern]"
 
 
 def question_for_trace(question: str) -> str:
     """The question as a span may hold it: as asked, unless it holds an SSN pattern."""
     return WITHHELD_QUESTION if contains_ssn(question) else question
+
+
+def sql_for_trace(sql: str) -> str:
+    """SQL as a span may hold it: as written, unless it holds an SSN pattern, which the
+    planner copies from a question the trace withheld (review 3)."""
+    return WITHHELD_SQL if contains_ssn(sql) else sql
 
 
 @contextmanager
@@ -127,11 +134,13 @@ class TracedTools:
 
     async def run_sql(self, sql: str, purpose: str | None) -> QueryResult:
         with self._span("run_readonly_sql") as current:
-            current.set_attributes({"db.system.name": "postgresql", "db.query.text": sql})
+            current.set_attributes(
+                {"db.system.name": "postgresql", "db.query.text": sql_for_trace(sql)}
+            )
             result = await self._inner.run_sql(sql, purpose)
             current.set_attributes(
                 {
-                    "claimlens.sql.executed": result.executed_sql,
+                    "claimlens.sql.executed": sql_for_trace(result.executed_sql),
                     "claimlens.rows": result.row_count,
                     "claimlens.truncated": result.truncated,
                     "claimlens.suppressed_cells": result.suppressed_cells,

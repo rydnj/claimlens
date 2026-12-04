@@ -6,30 +6,38 @@
    and audience: control 1) and requires the `claimlens.query` scope, so a caller
    without a valid token cannot spend anything;
 2. reads at most `body_bytes` of the body and checks its shape and the question's length;
-3. records the question, who asked it and the request id in the audit schema's question
+3. refuses a flood from one user (`flood_per_minute`, well above the quota) before
+   anything is stored, so the question log cannot be filled at the request rate;
+4. records the question, who asked it and the request id in the audit schema's question
    log (control 7), refusing the question if the log does not take it in time;
-4. counts the question against the user's per-minute and per-day quotas;
-5. checks that the spend ledger has room for a question under every cap;
-6. waits briefly for one of a fixed number of slots, so a burst cannot pile up work.
+5. counts the question against the user's per-minute and per-day quotas;
+6. checks that the spend ledger has room for a question under every cap, the user's
+   share of the day included;
+7. waits briefly for one of a fixed number of slots, so a burst cannot pile up work.
+   A refusal at step 6 or 7 gives the question back to the user's quota;
+8. asks the MCP server for the role's schema, which also checks that the user is not
+   locked out, before any model call (review 3).
 
 Then it runs the graph under a time limit, with the user's own token on every MCP call,
-and returns the answer, the SQL, the table and the question's usage.
+and returns the answer, the SQL, the table and the question's usage. The answer is plain
+text: a client shows it as text, never as markdown or HTML.
 
 The API keeps no state between requests: a clarification comes back as
 `{"asked", "reply"}` with the next request. Errors carry a fixed code and message and
 the request id, never a stack trace or a provider's text. Every response carries
-X-Request-Id and Cache-Control: no-store.
+X-Request-Id and Cache-Control: no-store. The API serves no docs or OpenAPI schema.
 """
 
 from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import hashlib
+import json
 import logging
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Any, Literal, Protocol
@@ -43,6 +51,8 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from agent.graph import (
+    LOCKED_CODE,
+    LOCKED_TEXT,
     AgentContext,
     AgentState,
     AnswerChecks,
@@ -55,7 +65,7 @@ from agent.llm.client import LlmClient, LlmError, ProviderQuotaError
 from agent.llm.ledger import BudgetExceededError, LedgerCorruptError, SpendLedger
 from agent.prompts import PROMPT_VERSION, Clarification, planner_prefix
 from agent.quotas import QuotaExceededError, SubjectQuotas
-from agent.tools import Cell, Tools, ToolsFactory, ToolUnavailable
+from agent.tools import Cell, ToolRefusal, Tools, ToolsFactory, ToolUnavailable
 from agent.tracing import TracedLlm, TracedTools, question_for_trace, span, trace_id_of
 from mcp_server.db import AuditUnavailableError
 from mcp_server.policy.audit import QuestionRecord
@@ -67,6 +77,8 @@ LOG = logging.getLogger("claimlens.agent")
 REQUEST_ID_HEADER = "X-Request-Id"
 MAX_QUESTION_CHARS = 1_000
 BUDGET_MESSAGE = "The service has used its model budget for now. Try again later."
+SHARE_MESSAGE = "You have used your share of today's model budget. Try again tomorrow (UTC)."
+FLOOD_MESSAGE = "Too many requests. Wait a minute, then try again."
 AUDIT_MESSAGE = "The audit log is unavailable, so the question was not run. Try again later."
 
 
@@ -85,6 +97,12 @@ class ApiLimits:
     schema_ttl_s: float = 600.0
     # A question the log has not recorded by then is refused, and nothing runs.
     audit_timeout_s: float = 5.0
+    # Requests a minute from one user past which nothing is stored: five times the
+    # default quota, so only a flood meets it.
+    flood_per_minute: int = 30
+    # How long /readyz reuses its answer, so polling it cannot load the ledger, the MCP
+    # server or the question log's pool.
+    readiness_ttl_s: float = 5.0
 
 
 class QuestionLog(Protocol):
@@ -217,11 +235,19 @@ def _seconds_to_utc_midnight() -> int:
     return max(1, int((tomorrow - now).total_seconds()))
 
 
+def _budget_refusal(cap: str) -> ApiError:
+    """The refusal for a cap with no room left: the user's share of the day is theirs to
+    wait out (429), the rest are the service's (503). A day's cap says when it resets."""
+    until_midnight = {"Retry-After": str(_seconds_to_utc_midnight())}
+    if cap == "subject_daily":
+        return ApiError(429, "daily_share_used", SHARE_MESSAGE, until_midnight)
+    return ApiError(503, "budget_spent", BUDGET_MESSAGE, until_midnight if cap == "daily" else {})
+
+
 def _api_error(error: Exception) -> ApiError | None:
     """The refusal for a known failure while answering; None for anything else."""
     if isinstance(error, BudgetExceededError):
-        headers = {"Retry-After": str(_seconds_to_utc_midnight())} if error.cap == "daily" else {}
-        return ApiError(503, "budget_spent", BUDGET_MESSAGE, headers)
+        return _budget_refusal(error.cap)
     if isinstance(error, ProviderQuotaError | LedgerCorruptError):
         return ApiError(503, "budget_spent", BUDGET_MESSAGE)
     if isinstance(error, LlmError):
@@ -266,24 +292,31 @@ class RequestIdMiddleware:
 
 class PrefixCache:
     """The planner instructions per role, kept for `ttl_s`: repeated questions share one
-    byte-identical prefix (so the provider can cache it) and skip two MCP calls. Keyed
-    by the role from the verified token; a role's schema is the same for every user."""
+    byte-identical prefix (so the provider can cache it) and skip the catalog call.
+
+    The schema itself is asked for on every question. That call is the first the server
+    sees, and the server checks the user's lock before any tool, so a locked-out user is
+    refused before any model call (review 3); the prefix is reused only while the
+    schema is the same. Keyed by the role from the verified token and the schema's
+    digest; a role's schema is the same for every user."""
 
     def __init__(self, ttl_s: float, clock: Callable[[], float] = time.monotonic) -> None:
         self._ttl_s = ttl_s
         self._clock = clock
-        self._entries: dict[Role, tuple[float, str]] = {}
+        self._entries: dict[tuple[Role, str], tuple[float, str]] = {}
 
     async def get(self, role: Role, tools: Tools) -> str:
-        now = self._clock()
-        found = self._entries.get(role)
-        if found is not None and now - found[0] < self._ttl_s:
-            return found[1]
         schema = await tools.describe_schema()
         if schema.get("role") != role.value:
             raise ToolUnavailable("the MCP server described another role's tables")
+        key = (role, hashlib.sha256(json.dumps(schema, sort_keys=True).encode()).hexdigest())
+        now = self._clock()
+        found = self._entries.get(key)
+        if found is not None and now - found[0] < self._ttl_s:
+            return found[1]
         prefix = planner_prefix(role, schema, await tools.metric_catalog())
-        self._entries[role] = (now, prefix)
+        self._entries = {k: v for k, v in self._entries.items() if k[0] != role}
+        self._entries[key] = (now, prefix)
         return prefix
 
 
@@ -295,6 +328,9 @@ class _Answerer:
         self.llm = TracedLlm(services.llm, services.tracer)
         self.prefixes = PrefixCache(services.limits.schema_ttl_s)
         self.slots = asyncio.Semaphore(services.limits.max_concurrent)
+        flood = services.limits.flood_per_minute
+        self.flood = SubjectQuotas(per_minute=flood, per_day=flood * 24 * 60)
+        self._readiness: tuple[float, dict[str, bool]] | None = None
 
     async def ask(self, request: Request) -> JSONResponse:
         request_id: str = request.state.request_id
@@ -302,6 +338,16 @@ class _Answerer:
         try:
             principal, token = self._authenticate(request)
             asked = _parse(await _read_body(request, self.limits.body_bytes))
+            try:
+                self.flood.acquire(principal.subject)
+            except QuotaExceededError as error:
+                LOG.warning("ask %s dropped: over the flood limit", request_id)
+                raise ApiError(
+                    429,
+                    "too_many_requests",
+                    FLOOD_MESSAGE,
+                    {"Retry-After": str(error.retry_after_s)},
+                ) from None
             await self._record(request, request_id, principal, asked)
             try:
                 self.services.quotas.acquire(principal.subject)
@@ -312,9 +358,17 @@ class _Answerer:
                     f"You have asked the most questions allowed per {error.window}.",
                     {"Retry-After": str(error.retry_after_s)},
                 ) from None
-            await self._check_budget()
-            async with self._slot():
+            try:
+                await self._check_budget(principal.subject)
+                await self._take_slot()
+            except ApiError:
+                # Refused before anything ran: the question does not count.
+                self.services.quotas.refund(principal.subject)
+                raise
+            try:
                 body, state = await self._answer(request_id, principal, token, asked)
+            finally:
+                self.slots.release()
         except ApiError as error:
             LOG.info("ask %s refused: %s", request_id, error.code)
             return error.response(request_id)
@@ -386,16 +440,16 @@ class _Answerer:
         except (AuditUnavailableError, TimeoutError):
             raise ApiError(503, "audit_unavailable", AUDIT_MESSAGE) from None
 
-    async def _check_budget(self) -> None:
+    async def _check_budget(self, subject: str) -> None:
         try:
-            remaining = await anyio.to_thread.run_sync(self.services.ledger.remaining)
+            cap, room = await anyio.to_thread.run_sync(self.services.ledger.tightest, subject)
         except LedgerCorruptError:
             raise ApiError(503, "budget_spent", BUDGET_MESSAGE) from None
-        if remaining < self.limits.min_headroom_usd:
-            raise ApiError(503, "budget_spent", BUDGET_MESSAGE)
+        if room < self.limits.min_headroom_usd:
+            raise _budget_refusal(cap)
 
-    @asynccontextmanager
-    async def _slot(self) -> AsyncIterator[None]:
+    async def _take_slot(self) -> None:
+        """One of the slots, within `queue_wait_s`; the caller releases it."""
         try:
             async with asyncio.timeout(self.limits.queue_wait_s):
                 await self.slots.acquire()
@@ -403,10 +457,15 @@ class _Answerer:
             raise ApiError(
                 503, "busy", "The service is busy. Try again shortly.", {"Retry-After": "5"}
             ) from None
+
+    async def _prefix(self, role: Role, tools: Tools) -> str:
+        """The planner prefix, after the server has checked the user's lock."""
         try:
-            yield
-        finally:
-            self.slots.release()
+            return await self.prefixes.get(role, tools)
+        except ToolRefusal as refusal:
+            if refusal.code == LOCKED_CODE:
+                raise ApiError(403, "locked_out", LOCKED_TEXT) from None
+            raise ToolUnavailable(f"describe_schema was refused ({refusal.code})") from None
 
     async def _answer(
         self, request_id: str, principal: Principal, token: str, asked: AskRequest
@@ -437,7 +496,8 @@ class _Answerer:
                     llm=self.llm,
                     tools=tools,
                     role=principal.role,
-                    prefix=await self.prefixes.get(principal.role, tools),
+                    prefix=await self._prefix(principal.role, tools),
+                    subject=principal.subject,
                     models=services.models,
                     tracer=services.tracer,
                 )
@@ -503,6 +563,16 @@ class _Answerer:
         )
 
     async def ready(self) -> JSONResponse:
+        """Whether a question could run now, reused for `readiness_ttl_s`: the check
+        reads the whole ledger and asks the MCP server and the question log, and anyone
+        may call it."""
+        now = time.monotonic()
+        if self._readiness is None or now - self._readiness[0] >= self.limits.readiness_ttl_s:
+            self._readiness = (now, await self._readiness_now())
+        found = self._readiness[1]
+        return JSONResponse(found, status_code=200 if found["ready"] else 503)
+
+    async def _readiness_now(self) -> dict[str, bool]:
         try:
             remaining = await anyio.to_thread.run_sync(self.services.ledger.remaining)
             budget = remaining >= self.limits.min_headroom_usd
@@ -517,11 +587,7 @@ class _Answerer:
                 )
         except TimeoutError:
             audit = False
-        ready = budget and mcp and audit
-        return JSONResponse(
-            {"ready": ready, "budget": budget, "mcp": mcp, "audit": audit},
-            status_code=200 if ready else 503,
-        )
+        return {"ready": budget and mcp and audit, "budget": budget, "mcp": mcp, "audit": audit}
 
 
 async def _read_body(request: Request, limit: int) -> bytes:
@@ -554,6 +620,9 @@ def create_app(services: AgentServices) -> FastAPI:
         title="ClaimLens agent",
         version=PROMPT_VERSION,
         description="Questions about synthetic claims data, answered with SQL.",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
     )
     app.add_middleware(RequestIdMiddleware)
 

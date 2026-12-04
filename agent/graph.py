@@ -38,6 +38,7 @@ from typing import Annotated, Any, Literal, Protocol, Required, TypedDict, cast
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
+from langsmith.run_helpers import tracing_context
 from opentelemetry import trace
 from opentelemetry.trace import Tracer
 from pydantic import BaseModel
@@ -545,7 +546,12 @@ async def run_agent(
     clarification: Clarification | None,
     context: AgentContext,
 ) -> AgentState:
-    """Runs one question to its end and returns the final state."""
+    """Runs one question to its end and returns the final state.
+
+    LangSmith tracing is switched off for the run whatever the environment says:
+    LangGraph brings langsmith, which would otherwise send every run, rows and answer
+    included, to its cloud when LANGSMITH_TRACING is set (review 3). Traces go only to
+    the private file (agent/tracing.py)."""
     initial: AgentState = {
         "question": question,
         "clarification": clarification,
@@ -554,7 +560,8 @@ async def run_agent(
         "calls": [],
         "steps": [],
     }
-    final = await graph.ainvoke(initial, {"recursion_limit": RECURSION_LIMIT}, context=context)
+    with tracing_context(enabled=False):
+        final = await graph.ainvoke(initial, {"recursion_limit": RECURSION_LIMIT}, context=context)
     return cast(AgentState, final)
 
 

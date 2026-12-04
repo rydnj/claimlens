@@ -37,6 +37,9 @@ class AgentSettings(BaseSettings):
     # Spend caps in US dollars, held by the ledger that every spending process shares.
     cl_llm_budget_usd: Decimal = Decimal("9.00")
     cl_llm_daily_budget_usd: Decimal = Decimal("0.25")
+    # One user's share of a day's spending, so no one user can spend the day's cap for
+    # everyone (review 3). It must stay above the API's $0.02 headroom.
+    cl_llm_subject_daily_budget_usd: Decimal = Decimal("0.05")
     cl_llm_ledger_path: Path = DEV_DIR / "llm_spend.jsonl"
     # readwrite: replay a stored response, else call and store; replay: never call;
     # off: always call.

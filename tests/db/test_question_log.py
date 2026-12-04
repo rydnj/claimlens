@@ -23,7 +23,7 @@ from psycopg import errors
 from pydantic import SecretStr
 
 from mcp_server import db
-from mcp_server.config import DatabaseSettings
+from mcp_server.config import QuestionLogSettings
 from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.roles import USER_DB_ROLES, DbRole, Role
 from tests.db.conftest import ConnectAs
@@ -38,8 +38,8 @@ def record(**fields: Any) -> QuestionRecord:
 
 
 @pytest.fixture
-def log(db_settings: DatabaseSettings) -> Iterator[db.QuestionLog]:
-    with db.QuestionLog(db_settings) as question_log:
+def log() -> Iterator[db.QuestionLog]:
+    with db.QuestionLog(QuestionLogSettings()) as question_log:
         yield question_log
 
 
@@ -166,8 +166,10 @@ def test_no_other_login_can_read_or_write_the_questions(
         conn.execute(statement)
 
 
-def test_a_writer_that_cannot_reach_the_log_raises(db_settings: DatabaseSettings) -> None:
-    wrong = db_settings.model_copy(update={"cl_question_writer_password": SecretStr("x" * 32)})
+def test_a_writer_that_cannot_reach_the_log_raises() -> None:
+    wrong = QuestionLogSettings().model_copy(
+        update={"cl_question_writer_password": SecretStr("x" * 32)}
+    )
     with (
         db.QuestionLog(wrong, timeout_s=1.0) as unreachable,
         pytest.raises(db.AuditUnavailableError),

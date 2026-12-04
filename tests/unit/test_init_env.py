@@ -17,6 +17,7 @@ from mcp_server.config import (
     AdminSettings,
     DatabaseSettings,
     FingerprintSettings,
+    QuestionLogSettings,
     ServerSettings,
 )
 from mcp_server.policy.roles import DbRole
@@ -42,7 +43,9 @@ def test_every_login_role_has_a_password_the_build_and_the_services_read(role: D
     assert name in SECRETS
     assert name in FILE_SECRETS["50_roles_grants.sql"]
     assert name.lower() in BuildSecrets.model_fields
-    assert name.lower() in DatabaseSettings.model_fields
+    # The agent API reads only the question writer's; the MCP server, every other.
+    reader = QuestionLogSettings if role is DbRole.QUESTION_WRITER else DatabaseSettings
+    assert name.lower() in reader.model_fields
 
 
 def test_fingerprint_and_surrogate_keys_are_separate_secrets() -> None:

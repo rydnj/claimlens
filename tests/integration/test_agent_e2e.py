@@ -25,7 +25,7 @@ from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, MetricCall, Plan, Route
 from agent.tools import McpToolsFactory
 from mcp_server import db
-from mcp_server.config import AdminSettings, DatabaseSettings
+from mcp_server.config import AdminSettings, QuestionLogSettings
 from mcp_server.policy.auth import Jwks, JwtVerifier
 from mcp_server.policy.roles import Role
 from tests.integration.conftest import RunningServer, audit_events, new_subject
@@ -230,7 +230,7 @@ async def test_an_answer_naming_a_patient_is_withheld_by_the_server(
 
 @pytest.fixture(scope="module")
 def question_log() -> Iterator[db.QuestionLog]:
-    with db.QuestionLog(DatabaseSettings()) as log:
+    with db.QuestionLog(QuestionLogSettings()) as log:
         yield log
 
 

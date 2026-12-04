@@ -40,7 +40,7 @@ from psycopg import errors, sql
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from mcp_server.config import AdminSettings, DatabaseSettings
+from mcp_server.config import AdminSettings, DatabaseSettings, QuestionLogSettings
 from mcp_server.policy.audit import AuditEvent, QuestionRecord
 from mcp_server.policy.limits import SubjectLimiter
 from mcp_server.policy.roles import DbRole, Role
@@ -583,7 +583,7 @@ class QuestionLog:
     """
 
     def __init__(
-        self, settings: DatabaseSettings, *, pool_size: int = 2, timeout_s: float = 5.0
+        self, settings: QuestionLogSettings, *, pool_size: int = 2, timeout_s: float = 5.0
     ) -> None:
         self._timeout_s = timeout_s
         self._pool: ConnectionPool[Connection] = ConnectionPool(
@@ -737,7 +737,9 @@ def load_fingerprints(settings: DatabaseSettings) -> StoredFingerprints:
     )
 
 
-def _connect_kwargs(role: DbRole, settings: DatabaseSettings) -> dict[str, Any]:
+def _connect_kwargs(
+    role: DbRole, settings: DatabaseSettings | QuestionLogSettings
+) -> dict[str, Any]:
     return {
         "host": settings.db_host,
         "port": settings.db_port,
@@ -751,8 +753,8 @@ def _connect_kwargs(role: DbRole, settings: DatabaseSettings) -> dict[str, Any]:
     }
 
 
-def _password(role: DbRole, settings: DatabaseSettings) -> str:
-    secret = getattr(settings, f"{role.value}_password")
+def _password(role: DbRole, settings: DatabaseSettings | QuestionLogSettings) -> str:
+    secret = getattr(settings, f"{role.value}_password", None)
     if secret is None:
         raise MissingCredentialError(f"{role.value.upper()}_PASSWORD is not set")
     value: str = secret.get_secret_value()

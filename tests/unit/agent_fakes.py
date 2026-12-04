@@ -107,7 +107,9 @@ def result(
 
 class FakeTools:
     """Answers run_sql with the scripted outcomes in order and records every call. The
-    server's answer check passes every text, or raises `check` when one is given."""
+    server's answer check passes every text, or raises `check` when one is given;
+    describe_schema raises `describe` when it is set, as the server does for a user it
+    has locked out."""
 
     def __init__(
         self,
@@ -116,12 +118,14 @@ class FakeTools:
         schema: dict[str, Any] = SCHEMA,
         catalog: dict[str, Any] = CATALOG,
         check: ToolRefusal | None = None,
+        describe: ToolRefusal | None = None,
     ) -> None:
         self._outcomes = list(outcomes)
         self._compiled = compiled
         self._schema = schema
         self._catalog = catalog
         self._check = check
+        self.describe = describe
         self.calls: list[tuple[str, Any]] = []
 
     async def check_answer(self, text: str) -> None:
@@ -135,6 +139,8 @@ class FakeTools:
 
     async def describe_schema(self) -> dict[str, Any]:
         self.calls.append(("describe_schema", None))
+        if self.describe is not None:
+            raise self.describe
         return self._schema
 
     async def metric_catalog(self) -> dict[str, Any]:
@@ -193,6 +199,7 @@ class FakeQuestionLog:
         self.records: list[QuestionRecord] = []
         self.error = error
         self.hold = hold
+        self.ready_calls = 0
 
     def append(self, record: QuestionRecord) -> None:
         if self.hold is not None:
@@ -202,6 +209,7 @@ class FakeQuestionLog:
         self.records.append(record)
 
     def ready(self) -> bool:
+        self.ready_calls += 1
         return self.error is None
 
 
@@ -266,13 +274,22 @@ def agent_services(
     exporter: InMemorySpanExporter | None = None,
     questions: FakeQuestionLog | QuestionLogLike | None = None,
     audit_timeout_s: float = 5.0,
+    daily: str | None = None,
+    subject_daily: str | None = None,
+    flood_per_minute: int = 30,
 ) -> AgentServices:
     """The API's services with a scripted model, scripted or given tools, a ledger at
-    `ledger_path` capped at `total` dollars, a question log kept in memory unless one is
-    given, and spans kept in memory."""
+    `ledger_path` capped at `total` dollars (and `daily` and `subject_daily` when
+    given), a question log kept in memory unless one is given, and spans kept in
+    memory."""
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter or InMemorySpanExporter()))
-    ledger = SpendLedger(ledger_path, Caps(total_usd=Decimal(total)), run_id="test")
+    caps = Caps(
+        total_usd=Decimal(total),
+        daily_usd=None if daily is None else Decimal(daily),
+        subject_daily_usd=None if subject_daily is None else Decimal(subject_daily),
+    )
+    ledger = SpendLedger(ledger_path, caps, run_id="test")
     if not ledger_path.exists():
         ledger.start(spent_before=Decimal(0))
     return AgentServices(
@@ -283,7 +300,7 @@ def agent_services(
         quotas=SubjectQuotas(per_minute=per_minute, per_day=500),
         tracer=provider.get_tracer("test"),
         models=ModelChoice(),
-        limits=ApiLimits(audit_timeout_s=audit_timeout_s),
+        limits=ApiLimits(audit_timeout_s=audit_timeout_s, flood_per_minute=flood_per_minute),
         questions=questions or FakeQuestionLog(),
     )
 

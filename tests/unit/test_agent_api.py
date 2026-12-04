@@ -9,13 +9,17 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 import httpx2
+import jwt
 import pytest
 
 from agent.api import AgentServices, create_app
+from agent.graph import LOCKED_TEXT
 from agent.llm.fake import ScriptedLlm
 from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, Plan, Route
@@ -62,6 +66,9 @@ def services(
     per_minute: int = 30,
     questions: FakeQuestionLog | None = None,
     audit_timeout_s: float = 5.0,
+    daily: str | None = None,
+    subject_daily: str | None = None,
+    flood_per_minute: int = 30,
 ) -> AgentServices:
     return agent_services(
         issuer.verifier(),
@@ -72,7 +79,22 @@ def services(
         per_minute=per_minute,
         questions=questions,
         audit_timeout_s=audit_timeout_s,
+        daily=daily,
+        subject_daily=subject_daily,
+        flood_per_minute=flood_per_minute,
     )
+
+
+@asynccontextmanager
+async def client(agent: AgentServices) -> AsyncIterator[httpx2.AsyncClient]:
+    """One app over the services, for several requests in turn."""
+    transport = httpx2.ASGITransport(app=create_app(agent))
+    async with httpx2.AsyncClient(transport=transport, base_url="http://agent.test") as opened:
+        yield opened
+
+
+def bearer_header(bearer: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {bearer}"}
 
 
 async def ask(
@@ -338,3 +360,133 @@ async def test_the_service_is_not_ready_while_the_question_log_is_down(
         ready = await client_up.get("/readyz")
     assert (not_ready.status_code, not_ready.json()["audit"]) == (503, False)
     assert (ready.status_code, ready.json()["audit"]) == (200, True)
+
+
+# -- review 3: the lock before any spend, the user's share, refunds, floods -----------
+
+LOCKED = ToolRefusal("describe_schema", "locked_out", "this account is locked")
+
+
+def answering_llm() -> ScriptedLlm:
+    sql = "SELECT payer_name, count(*) AS claims FROM claims GROUP BY 1"
+    route = Route(
+        route="answer",
+        difficulty="easy",
+        reason="Claims by payer.",
+        clarifying_question=None,
+        decline_message=None,
+    )
+    plan = Plan(approach="sql", metric=None, sql=sql, purpose="Claims by payer.")
+    answer = Answer(answer="Acme had 1,200 claims.")
+    return ScriptedLlm({"classify": [route] * 2, "plan": [plan] * 2, "answer": [answer] * 2})
+
+
+async def test_a_locked_out_user_is_refused_before_any_model_call(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    llm = answering_llm()
+    tools = FakeToolsFactory(FakeTools(describe=LOCKED))
+    response = await ask(services(issuer, tmp_path, llm=llm, tools=tools), QUESTION, token(issuer))
+    assert response.status_code == 403
+    assert response.json()["error"] == {"code": "locked_out", "message": LOCKED_TEXT}
+    assert llm.requests == []
+
+
+async def test_the_lock_is_checked_on_every_question_even_with_the_schema_cached(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    llm = answering_llm()
+    tools = FakeTools(result([["Acme", 1200]]), result([["Acme", 1200]]))
+    agent = services(issuer, tmp_path, llm=llm, tools=FakeToolsFactory(tools))
+    async with client(agent) as opened:
+        first = await opened.post("/v1/ask", json=QUESTION, headers=bearer_header(token(issuer)))
+        calls_after_first = len(llm.requests)
+        tools.describe = LOCKED
+        second = await opened.post("/v1/ask", json=QUESTION, headers=bearer_header(token(issuer)))
+    assert (first.status_code, second.status_code) == (200, 403)
+    assert len(llm.requests) == calls_after_first
+
+
+async def test_another_refusal_while_reading_the_schema_is_a_502(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    odd = ToolRefusal("describe_schema", "invalid_arguments", "unexpected arguments")
+    tools = FakeToolsFactory(FakeTools(describe=odd))
+    response = await ask(services(issuer, tmp_path, tools=tools), QUESTION, token(issuer))
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "data_unavailable"
+
+
+async def test_every_model_call_counts_toward_the_token_s_subject(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    llm = answering_llm()
+    tools = FakeToolsFactory(FakeTools(result([["Acme", 1200]])))
+    bearer = token(issuer)
+    response = await ask(services(issuer, tmp_path, llm=llm, tools=tools), QUESTION, bearer)
+    assert response.status_code == 200
+    subject = jwt.decode(bearer, options={"verify_signature": False})["sub"]
+    assert [request.subject for request in llm.requests] == [subject] * 3
+
+
+async def test_a_user_past_their_share_of_the_day_gets_429_until_midnight(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    llm = answering_llm()
+    agent = services(issuer, tmp_path, llm=llm, subject_daily="0.001")
+    response = await ask(agent, QUESTION, token(issuer))
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "daily_share_used"
+    assert 0 < int(response.headers["retry-after"]) <= 86_400
+    assert llm.requests == []
+
+
+async def test_a_spent_daily_budget_answers_503_with_retry_after(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    agent = services(issuer, tmp_path, daily="0")
+    response = await ask(agent, QUESTION, token(issuer))
+    assert response.status_code == 503
+    assert 0 < int(response.headers["retry-after"]) <= 86_400
+
+
+async def test_a_question_refused_for_the_budget_does_not_use_up_the_quota(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    agent = services(issuer, tmp_path, total="0", per_minute=1)
+    headers = bearer_header(token(issuer))  # one subject for both
+    async with client(agent) as opened:
+        first = await opened.post("/v1/ask", json=QUESTION, headers=headers)
+        second = await opened.post("/v1/ask", json=QUESTION, headers=headers)
+    assert (first.status_code, second.status_code) == (503, 503)
+
+
+async def test_a_flood_of_questions_stops_before_the_question_log(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    log = FakeQuestionLog()
+    agent = services(issuer, tmp_path, questions=log, per_minute=1, flood_per_minute=2)
+    headers = bearer_header(token(issuer))  # one subject for all four
+    async with client(agent) as opened:
+        codes = [
+            (await opened.post("/v1/ask", json=QUESTION, headers=headers)).status_code
+            for _ in range(4)
+        ]
+    assert codes == [200, 429, 429, 429]
+    assert len(log.records) == 2
+
+
+async def test_readiness_is_reused_for_a_few_seconds(issuer: DevIssuer, tmp_path: Path) -> None:
+    log = FakeQuestionLog()
+    async with client(services(issuer, tmp_path, questions=log)) as opened:
+        for _ in range(5):
+            assert (await opened.get("/readyz")).status_code == 200
+    assert log.ready_calls == 1
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+async def test_the_api_serves_no_docs_or_schema(
+    issuer: DevIssuer, tmp_path: Path, path: str
+) -> None:
+    async with client(services(issuer, tmp_path)) as opened:
+        assert (await opened.get(path)).status_code == 404

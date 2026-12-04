@@ -7,9 +7,13 @@ and FakeTools answers each query in turn, both recording what they were sent.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
+from langchain_core.tracers.langchain import LangChainTracer
+from langsmith import utils as langsmith_utils
 
 import agent.graph as graph_module
 from agent.graph import (
@@ -521,3 +525,37 @@ async def test_every_model_call_names_the_user_it_is_for() -> None:
     llm = ScriptedLlm({"classify": [route()], "plan": [sql_plan()], "answer": [said("Acme.")]})
     await ask(llm, FakeTools(result(ROWS)), subject="analyst-7")
     assert [request.subject for request in llm.requests] == ["analyst-7"] * 3
+
+
+# LangSmith (review 3): LangGraph brings langsmith, which traces every run to its cloud,
+# question, SQL, rows and answer included, whenever LANGSMITH_TRACING or
+# LANGCHAIN_TRACING_V2 is set in the environment. The agent must never let it.
+
+
+@pytest.fixture
+def langsmith_switched_on(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[object]]:
+    """The environment that turns LangSmith on, and a record of every tracer made
+    (none is really made, so nothing is ever sent)."""
+    made: list[object] = []
+
+    def refuse(self: object, *args: object, **kwargs: object) -> None:
+        made.append(self)
+        raise RuntimeError("no LangSmith tracer in tests")
+
+    for name in ("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2"):
+        monkeypatch.setenv(name, "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "lsv2-not-a-real-key")
+    monkeypatch.setattr(LangChainTracer, "__init__", refuse)
+    clear = cast(Callable[[], None], langsmith_utils.get_env_var.cache_clear)  # type: ignore[attr-defined]
+    clear()
+    yield made
+    clear()
+
+
+async def test_no_graph_run_is_ever_traced_to_langsmith(
+    langsmith_switched_on: list[object],
+) -> None:
+    llm = ScriptedLlm({"classify": [route()], "plan": [sql_plan()], "answer": [said("Acme.")]})
+    state = await ask(llm, FakeTools(result(ROWS)))
+    assert state["status"] == "answered"
+    assert langsmith_switched_on == []

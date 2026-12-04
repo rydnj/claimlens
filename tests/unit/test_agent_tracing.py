@@ -122,6 +122,41 @@ async def test_no_span_holds_a_row_or_the_answer(issuer: DevIssuer, tmp_path: Pa
     assert sql_span.attributes["claimlens.rows"] == 2
 
 
+async def test_sql_holding_an_ssn_pattern_is_withheld_from_the_trace(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    """The planner copies a value from the question into its SQL, so a span must not
+    keep SQL the question span would have withheld (review 3)."""
+    sql = "SELECT payer_name, count(*) AS claims FROM claims WHERE note = '123-45-6789'"
+    llm = ScriptedLlm(
+        {
+            "classify": [
+                Route(
+                    route="answer",
+                    difficulty="easy",
+                    reason="Claims for one member.",
+                    clarifying_question=None,
+                    decline_message=None,
+                )
+            ],
+            "plan": [Plan(approach="sql", metric=None, sql=sql, purpose="One member.")],
+            "answer": [Answer(answer="Acme had 1 claim.")],
+        }
+    )
+    tools = FakeToolsFactory(FakeTools(result([["Acme", 1]], sql=sql)))
+    exporter = InMemorySpanExporter()
+    agent = agent_services(
+        issuer.verifier(), tmp_path / "spend.jsonl", llm=llm, tools=tools, exporter=exporter
+    )
+    question = {"question": "Which payer covers the member with SSN 123-45-6789?"}
+    response = await post_ask(agent, question, issuer.token())
+    assert response.status_code == httpx2.codes.OK
+    spans = exporter.get_finished_spans()
+    assert any((item.attributes or {}).get("db.query.text") for item in spans)
+    for item in spans:
+        assert "6789" not in json.dumps(dict(item.attributes or {}))
+
+
 async def test_a_question_with_an_ssn_pattern_is_withheld_from_the_trace(
     issuer: DevIssuer, tmp_path: Path
 ) -> None:

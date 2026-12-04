@@ -65,6 +65,13 @@ class SubjectQuotas:
                 raise QuotaExceededError(window, max(1, math.ceil(wait)))
         asked.append(now)
 
+    def refund(self, subject: str) -> None:
+        """Give back `subject`'s latest question: the service refused it before anything
+        ran (no room in the budget, or no free slot), so it should not count."""
+        asked = self._asked.get(subject)
+        if asked:
+            asked.pop()
+
     def tracked(self) -> int:
         """How many subjects the windows hold."""
         return len(self._asked)
