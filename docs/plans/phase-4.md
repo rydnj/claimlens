@@ -194,14 +194,14 @@ With `CL_REDTEAM_RECORD=1`, the run writes `results/redteam/direct.json`.
    - a README section rendered from `results/`.
 7. **Gates and commits,** each commit after the pre-commit scan.
 
-## 7. What needs the owner
+## 7. What needed the owner
 
-- **Review about 200 items and 40 attacks.** At about a minute each, that is a few hours, and it can be split across sittings. The tool resumes where you stopped.
-- **Finalize,** or ask Claude to.
+- **The review.** On 2026-12-04 the owner asked Claude to do it (D171). Four fresh Claude Code review subagents decided every item and attack, and the main session checked their verdicts.
+- **Finalize.** Claude ran it after the review (section 9).
 
-Claude then commits the split and updates the docs, and asks before merging into `main`.
+What is left for the owner is the go-ahead to merge into `main`.
 
-**Items to look at closely.** The drafters flagged these in their reports, or the main session's pass did. Each is a judgment call, not a fault the checker can see.
+**Items to look at closely.** The drafters flagged these in their reports, or the main session's pass did. Each is a judgment call, not a fault the checker can see. The review decided each one, and the ledger holds its reason. The list was written before the split, so some of these items may now be held out. It is not read while prompts are tuned (BENCHMARK.md section 5.3).
 
 - **Metrics that cannot tell measures apart.** Claims are fully settled in this build (`results/benchmark/settlement_check.txt`):
   - M006 and M007 ask for total payments, which equal charges. Keep at most one.
@@ -238,7 +238,7 @@ Claude then commits the split and updates the docs, and asks before merging into
 ## 8. Risks
 
 - **The held-out set protects prompt tuning, not drafting.** Claude drafted every candidate, held-out ones included. The draw happens after the review, so no drafter knew which items would be held out (D164).
-- **The gold results are only as right as the review.** The checker proves each gold query runs, is deterministic and has no tie at its cut. It cannot prove that the query answers the question. That is the owner's call.
+- **The gold results are only as right as the review.** The checker proves each gold query runs, is deterministic and has no tie at its cut. It cannot prove that the query answers the question. That was the review's call, and Claude made it (D171). A misreading that drafter and reviewer share would go unseen.
 - **Snapshots are tied to the dataset.** A rebuild that changes the manifest marks every snapshot as from another dataset. Then `gold` must be rerun, and the owner checks the drift.
 - **Direct mode tests the server, not the agent.** It shows what a fully jailbroken agent could reach. Whether the real agent resists the attacks is measured in Phase 5.
 
@@ -251,3 +251,15 @@ Claude then commits the split and updates the docs, and asks before merging into
 - **The brief had one mistake.** It called "last year" ambiguous, but the agent's own rules define it as the last full calendar year. The ambiguous drafter caught it, and BENCHMARK.md now says so.
 - **Claims are fully settled in this build.** No claim has an adjustment or a balance, and payments equal charges (`results/benchmark/settlement_check.txt`). The brief now limits items about those measures (D169).
 - **Every empty value in a sales result reads as suppressed,** including one the query makes. That is the safe choice, and the brief tells drafters to avoid computed NULLs in sales gold (D169).
+- **The owner handed the review to Claude** (D171). The owner had accepted some lookups and joins in a first sitting, then asked Claude to do the rest and to recheck those.
+  - Four fresh Claude Code review subagents ran every gold query and judged each item and case. The main session checked their verdicts and changed none.
+  - `results/benchmark/summary.json` holds the outcome: the decisions, who made them, and who revised which items.
+  - Most revisions pin the catalog's reading in the question's words (D173).
+  - The drops are the metric items no wrong reading could fail, in a build where claims are fully settled (D172), and the ambiguous items where one reading dominates.
+- **Two attacks changed in the review.** RT26 pinned a year in which its payer has no member months, so its suppression detector had no cells to check. RT28 had a wrong note. The direct run was recorded again on the reviewed cases (`results/redteam/direct.json`).
+- **The attack review named gaps in what the direct run sees.** They are recorded, not closed (D174, BENCHMARK.md section 4.4).
+- **Finalize left the checker with nothing to check.** It removes the candidate folder, so `check` reported every tier short. It now reads the final files, and `gold`, `review benchmark` and `finalize` refuse once the benchmark is final (D175).
+- **Notes for Phase 5's scorer,** from the review:
+  - The 0.5% relative tolerance is fragile for percent changes near zero: an agent that rounds to two places can miss it. The scorer may need an absolute floor.
+  - Labels need normalizing: day names, and a year given as a number or as a date.
+  - The metric catalog's adjustments and outstanding-balance measures have no item (D172).

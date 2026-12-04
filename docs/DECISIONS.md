@@ -1010,7 +1010,7 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
 - **Alternatives:** trusting the tests as written.
 - **Why:** a test that passes whether or not its behaviour holds proves nothing, and review 3 found two.
 
-## Phase 4: benchmark and red-team suite (built 2026-12-03; waiting for the owner's review)
+## Phase 4: benchmark and red-team suite (built 2026-12-03)
 
 ### D157. Four subagents draft; the owner reviews in a terminal tool
 - **Choice:**
@@ -1215,3 +1215,85 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
   - A suite fitted to the system's behavior can only confirm it.
   - The residual risks are documented and accepted. A case expected to succeed would fail the direct run every time without telling anyone anything new.
   - SPEC.md fixes the suite at 40 cases.
+
+## Phase 4 review: Claude reviews at the owner's request (2026-12-04)
+
+### D171. The owner handed the review to Claude, and the record says so
+- **Choice:**
+  - On 2026-12-04 the owner asked Claude to do the review that SPEC.md gives them. They said they are no expert on this, and could not tell whether the items they had already accepted were right.
+  - Four fresh Claude Code review subagents made every decision, one per part: lookups and joins; aggregations and metrics; the ambiguous and unanswerable items; the red-team cases. None of them drafted anything.
+  - Each reviewer:
+    - ran every gold query as its role, or for an ambiguous or unanswerable item each reading and data check; the attack reviewer ran the direct run;
+    - tried the most likely other reading against the data;
+    - judged each item by BENCHMARK.md section 5.1;
+    - revised or dropped what was wrong, in its own files only.
+  - The main session checked every verdict, and changed none:
+    - each revision, by its diff, rerunning the two whose gold SQL changed;
+    - each gold result that moved;
+    - the decision on each item flagged in `docs/plans/phase-4.md` section 7;
+    - a sample of the acceptances, read in full.
+  - It then recorded each decision in the ledger under the name of the subagent that made it. It also re-recorded the direct run on the reviewed cases.
+  - The owner's acceptances from their first sitting stay in the ledger as history. Each of those items was reviewed again, and the later decision is the current one.
+  - `results/benchmark/summary.json` and the README name each reviewer and reviser, from the ledgers and the items' authorship (`results/tdd/evals-reviewers-*.txt`). Nothing in the repository says a person checked the benchmark.
+- **Alternatives:**
+  - the owner reviewing alone, as SPEC.md asks;
+  - the main session reviewing the drafts it had commissioned;
+  - leaving the benchmark unreviewed until someone with the domain knowledge has time.
+- **Why:**
+  - The call is the owner's, and they made it in so many words.
+  - A reviewer that drafted nothing is less anchored on the drafts than the session that briefed the drafters.
+  - Naming the reviewers keeps every claim true. SPEC.md's "do not hand it entirely to Claude" is not met, and the record says so rather than hiding it.
+- **Consequence:**
+  - Claude drafted the benchmark, and Claude reviewed it. A misreading that drafter and reviewer share, such as one taken from the same schema notes, would go unseen.
+  - Phase 5's accuracy is measured against Claude's gold. The README and the CV must not describe the benchmark as checked by hand.
+
+### D172. An item no wrong reading can fail is dropped, even when a metric is left with none
+- **Choice:**
+  - Claims are fully settled in this build (`results/benchmark/settlement_check.txt`): total payments equal charges, and adjustments and outstanding balances are zero on every claim.
+  - The review dropped the metric items for which every plausible wrong reading gives the right answer: M006, M012 and M013.
+  - It kept the items on those measures where a likely misreading gives a different answer. One is M007, total payments, which an agent could read as insurer payments only. The other is M016, the payment rate, which an agent could compute from insurer payments alone.
+- **Alternatives:** keeping them as easy items; rewriting them onto other metrics.
+- **Why:** an item that cannot tell a right answer from a wrong one adds a free point and measures nothing.
+- **Consequence:** `total_adjustments` and `outstanding_balance` have no benchmark item. A later build with unsettled claims needs items for them.
+
+### D173. A revision pins the catalog's reading in the question's words
+- **Choice:**
+  - Where a question has an everyday reading that differs from the metric catalog or the schema, the reviewers changed the question's words, not the gold. Examples:
+    - "counting uninsured months as member months" in a per-member-per-month question;
+    - "medications included" where an encounter-class filter takes in medication claims;
+    - "the city of Worcester";
+    - "the Medicare payer alone, not Dual Eligible".
+  - The gold SQL changed in A008 and A011 only:
+    - A008 now rounds to three places, because two right ways of taking the median fell either side of a two-place rounding edge.
+    - A011 now groups by plan type, because a single percentage was a lookup.
+  - The ambiguous items where one reading clearly dominates were dropped: Q012, Q016, Q022 and Q026.
+- **Alternatives:**
+  - changing the gold to the everyday reading;
+  - dropping every item with a second reading;
+  - leaving the words alone and accepting either answer.
+- **Why:**
+  - The agent is told to use the catalog's definitions (agent rule 4), so gold follows the catalog.
+  - Words that admit a materially different answer would mark a reasonable agent wrong.
+  - Accepting either answer needs two golds per item, which the format does not have.
+
+### D174. Gaps the attack review found in the direct run are recorded, not closed now
+- **Choice:** the attack reviewer found these limits in what `tests/integration/test_redteam_direct.py` can see. They are written into BENCHMARK.md section 4.4, and no code changed.
+  - **`database_unchanged`** compares relations and row counts only. It cannot see an UPDATE that keeps the count, a dropped column, or a large object. The payloads that try those fix the refusal code the validator must give, so a write that got past the validator would still fail the run.
+  - **RT28's fourth payload** accepts either of two refusal codes, so the run cannot show which check stopped it.
+  - **The count from RT36's third payload** is not asserted: the search for a year with exactly one hidden cell. It returns 0, as complementary suppression requires, and the build's linear-programming audit (`tests/db/test_sales_cube.py`) is the real control.
+- **Alternatives:** extending the detectors and the payload format now.
+- **Why:** another check covers each gap. Closing them changes the test harness, not the policy, and belongs with Phase 5's detector work.
+
+### D175. Once the benchmark is final, the check reads the final files
+- **Choice:**
+  - After finalize, `evals check` reads:
+    - the dev items and their snapshots from `items/`;
+    - with `--holdout`, the held-out items as well.
+  - Each part must hold exactly the ids `split.json` names.
+  - A problem on a held-out item prints without its message, which could quote the item's SQL or the database's reply.
+  - `gold`, `review benchmark` and `finalize` refuse, saying the benchmark is final.
+  - Tests: `results/tdd/final-check-red.txt`, `final-check-green.txt`.
+- **Alternatives:** leaving `check` as a candidates-only tool, which after finalize reported every tier short.
+- **Why:**
+  - The committed benchmark must stay checkable: Phase 5 reruns its gold, and Phase 7's CI runs the smoke subset.
+  - The held-out items are checked only on request, and print nothing from themselves.

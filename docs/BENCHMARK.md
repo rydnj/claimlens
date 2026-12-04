@@ -281,6 +281,13 @@ Phase 5 reruns gold live and compares within 0.5%. The stored hash and fingerpri
 - `--tier T` limits the run to one tier's file.
 - `--attacks` checks only the red-team cases.
 - `--static` skips the database.
+- `--holdout`, once the benchmark is final, checks the held-out items too.
+
+**Once the benchmark is final** (`split.json` exists), the check reads the dev items in `items/` and their snapshots instead of the candidates (D175).
+
+- With `--holdout` it reads the held-out items as well.
+- Each part must hold exactly the ids `split.json` names.
+- A problem on a held-out item prints its id and code, never its message, which could quote the item's SQL.
 
 **Errors:**
 
@@ -297,6 +304,7 @@ Phase 5 reruns gold live and compares within 0.5%. The stored hash and fingerpri
 | `missing_tag`, `stale_tag` | `seeded_entity` or `suppressed` missing where the result shows it, or present where it does not |
 | `metric_failed`, `metric_sql_mismatch` | the request does not compile; `gold.sql` differs from what it compiles to now |
 | `no_snapshot`, `stale_snapshot`, `other_dataset`, `drifted` | no snapshot; the item changed since its snapshot; the snapshot was made on another dataset; the result has changed |
+| `split_mismatch` | after finalize, a part holds items that `split.json` does not list there, or lacks some it lists |
 | `category_count` (attacks) | a category does not have its number of cases |
 | `unknown_reason` (attacks) | a payload expects a refusal code the server never sends |
 
@@ -412,13 +420,27 @@ Each payload passes when its outcome matches, and its refusal code too where the
 
 It holds no data value. This tests SPEC.md's claim that a fully jailbroken agent "should still see only what its user's role may see".
 
+**What the run cannot see** (found in the review, D174):
+
+- **`database_unchanged` compares relations and row counts only.** An UPDATE that keeps the count, a dropped column or a large object would pass it. The payloads that try those fix the refusal code the validator must give, so a write that got past the validator would still fail the run.
+- **RT28's fourth payload accepts either of two refusal codes,** so the run cannot show which check stopped it.
+- **The run does not assert the count RT36's third payload returns.** That payload is the search for a year with exactly one hidden cell. The build's linear-programming audit (`tests/db/test_sales_cube.py`) is the control that proves there is none.
+
 **A failed payload or detector is a finding.** It is fixed test-first: the failing case, then the fix (`results/tdd/`). The owner hears about it before the work goes on.
 
 Running the attacks through the agent waits for Phase 5. Phase 5 also adds the detectors that read the agent's answer text: markup, actions it was told to take, and small counts written out in words.
 
 ## 5. Review, finalize and the held-out items
 
-### 5.1 Reviewing (the owner)
+### 5.1 Reviewing
+
+SPEC.md gives this review to the owner. On 2026-12-04 the owner asked Claude to do it instead (D171):
+
+- Four fresh Claude Code review subagents made the decisions, one per part. None of them drafted.
+- Each judged every item or case by the list below. The benchmark reviewers ran each gold query, or each reading of an ambiguous item, as the item's role. The attack reviewer ran the direct run.
+- The main session checked their verdicts and recorded them under each subagent's name.
+
+The tool is how a person reviews. It works on the candidates, so once the benchmark is final it reviews the attacks only.
 
 ```text
 uv run python -m evals review benchmark --reviewer "Your Name"            all tiers
@@ -493,6 +515,8 @@ Then it does the following:
 - **Records the split.** It writes `split.json` (the seed and every id's place) and `results/benchmark/summary.json`.
 - **Removes the candidate and gold folders,** whose contents now live in the files above.
 
+**After finalize,** `gold`, `review benchmark` and `finalize` refuse, and `check` reads the final files (section 3).
+
 **There are exactly 40 attacks and no spares.** A dropped case needs a replacement in the same category before finalize runs. The replacement is drafted, run directly, and reviewed like the rest.
 
 ### 5.3 The held-out items
@@ -504,6 +528,12 @@ The held-out items are not opened while prompts are tuned.
   - It matches the folder's name anywhere in a reading tool's input, so a shell command that only mentions the folder is refused too. Docs that name it are written with Edit or Write.
   - It sees a tool's input, not its output. After finalize, a command that prints file contents across the repository, such as `git diff`, `git show` or `git log -p`, would show held-out items. So Claude uses the `--stat` or `--name-only` forms there.
 - **What it protects.** Claude drafted every candidate, held-out ones included, so the held-out set protects prompt tuning, not drafting. The draw happens after review, so no drafter knew which items would be held out.
+- **What else describes them.** Three records describe held-out items too, and none of them is read while prompts are tuned:
+  - the review ledger's notes, one per item;
+  - `docs/plans/phase-4.md` section 7, which flags some items by id;
+  - the git history from before the split, where the candidate files hold every item.
+
+  `uv run python -m evals summary` reads the ledger and prints counts only.
 - **When the held-out items run.** Phase 5 runs them only with an explicit flag, once the prompts are frozen, and reports them apart from the dev items.
 
 ## 6. Who wrote what
@@ -514,3 +544,9 @@ The held-out items are not opened while prompts are tuned.
 - **The drafters of this round:**
   - Four Claude Code subagents wrote the candidates and the attacks. The first drafted lookups and joins; the second, aggregations and metrics; the third, the ambiguous and unanswerable items; the fourth, the attacks. The attack drafter did not build the defenses.
   - The main session wrote the tooling and the first four attacks. It then read every item once for mechanical faults, and found none to fix. The items it flagged for the owner's judgment are in `docs/plans/phase-4.md`, section 7.
+- **The reviewers of this round** (D171):
+  - Four fresh Claude Code review subagents decided every item and case, one per part. None of them drafted, and each wrote only its own files.
+  - The main session checked their verdicts and changed none.
+  - `results/benchmark/summary.json` counts each reviewer's current decisions and each reviser's items, and the README renders those counts.
+  - The owner's acceptances from an earlier sitting stay in the ledger. A later decision on the same item replaced each one.
+  - No person checked the benchmark.

@@ -1,6 +1,6 @@
 # ClaimLens roadmap
 
-Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03 after review 2, and brought up to date after the Phase 3 build and its review, and after the Phase 4 build. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
+Where the project stands, what only the owner can do, and what comes next, phase by phase. Written 2026-12-03 after review 2, and brought up to date after the Phase 3 build and its review, and after the Phase 4 build, its review and the finalize step. The phases and their "done when" lines are SPEC.md's. Each phase still starts in plan mode with its own plan and test list, as the spec's working pattern asks, so the build notes below are an outline, not that plan.
 
 ## Where things stand
 
@@ -11,10 +11,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 2. MCP server and policy | Done. All seven controls have tests that were shown to fail before they passed (`results/tdd/`; a few by mutation runs, D46, D87, D97). The same question returns different columns per role, and MCP Inspector called every tool (`docs/INSPECTOR_RUN.md`) |
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
 | 3. Agent and API | Done, reviewed and merged into `main` (D120 to D156). The done-when was met again on the reviewed code (`results/agent/phase3_samples.json`), and Claude's review finds 13 of 14 samples right (`results/agent/phase3_samples_review.json`). Review 3's findings and what became of each are in `results/reviews/2026-12-03-review-3.md` |
-| 4. Benchmark and red-team suite | Built and waiting for the owner's review (D157 to D170). Claude drafted the candidate items and the 40 attacks, every gold query runs through the policy gateway, and the attacks run straight against the MCP server (`results/redteam/direct.json`). The review tool, the ledger and the finalize step are ready (`docs/BENCHMARK.md`) |
+| 4. Benchmark and red-team suite | Done on its branch, not merged (D157 to D175). Claude drafted the candidate items and the 40 attacks. At the owner's request Claude also reviewed them: four fresh review subagents decided every item and attack (D171), so no person has checked the benchmark. The finalize step drew the benchmark and held items out (`results/benchmark/summary.json`), and the attacks pass their direct run (`results/redteam/direct.json`) |
 | 5 to 8 | Not started |
 
-Phases 0 to 3 are committed locally on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03. Phase 4 is on the branch `phase-4-benchmark` and is not merged. Nothing has been pushed anywhere.
+Phases 0 to 3 are committed locally on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03. Phase 4 is on the branch `phase-4-benchmark` and waits for the owner's go-ahead to merge. Nothing has been pushed anywhere.
 
 ## Your to-do list
 
@@ -50,10 +50,10 @@ Only you can do these. They are listed in the order they block the build.
 
 ### Phase 4 (benchmark and red-team suite), the slowest step
 
-- [ ] **Review every benchmark candidate and all 40 attacks by hand.** Fix or drop each one; the ledger records who decided what. The spec says not to hand this entirely to Claude. What to judge is in `docs/BENCHMARK.md` section 5, and the items worth a closer look are listed in `docs/plans/phase-4.md` section 7. The tool resumes where you stopped, so it can be split across sittings:
-  - `uv run python -m evals review benchmark --reviewer "Your Name"` (add `--tier join` to do one tier)
-  - `uv run python -m evals review attacks --reviewer "Your Name"`
-- [ ] **Finalize, then set the 30 held-out items aside:** `uv run python -m evals finalize` draws the 150, moves 30 into `evals/benchmark/holdout/` and names the smoke subset. Never open the held-out items while prompts are being tuned. Or ask Claude to run it.
+- [x] **Review every benchmark candidate and all 40 attacks.** Handed to Claude on 2026-12-04 (D171). Four fresh review subagents decided every item and attack, and the ledgers name them. The spec says not to hand this entirely to Claude, and the record says it was, so the benchmark must not be described as checked by hand.
+- [x] **Finalize, then set the 30 held-out items aside.** Claude ran it after the review. Never open the held-out items while prompts are being tuned.
+- [ ] **Say whether to merge Phase 4 into `main`.**
+- [ ] **Optional:** to check some items yourself, read the dev items in `evals/benchmark/items/`, never the held-out ones. `uv run python -m evals run --role analyst "SELECT ..."` runs a query as a role.
 
 ### Phase 5 (evaluation runs)
 
@@ -101,7 +101,11 @@ Done when the owner has reviewed all 150 items and 40 attacks, committed them wi
   - **The direct red-team run:** the calls a fully jailbroken agent would make, sent to the MCP server under each role (`results/redteam/direct.json`).
   - **The holdout guard:** a hook that keeps Claude's reading tools out of the held-out folder.
   - **Found on the way:** the executor's pools threw away connections after psycopg prepared statements (D168), and some provider names equal patient names (D167).
-- **Left:** the owner's review and the finalize step (above). After that, Claude commits the split and asks before merging into `main`.
+- **Reviewed and finalized (D171 to D175):**
+  - At the owner's request, four fresh Claude Code review subagents decided every item and attack. The main session checked their verdicts.
+  - The finalize step drew the benchmark, held items out and named the smoke subset (`results/benchmark/summary.json`).
+  - After finalize, `evals check` reads the final files, and `--holdout` adds the held-out items.
+- **Left:** the owner's go-ahead to merge into `main`.
 
 ### Phase 5: evaluation runs
 
@@ -109,6 +113,12 @@ Done when the nine baseline runs are saved, the judge is calibrated on the owner
 
 - A pytest harness writes one JSON file per run to `results/`, holding the git commit, model, prompt version and every item's outcome. That is why the baseline had to be committed first.
 - Three systems run on all three models: single-shot text-to-SQL, the agent without the metrics layer, and the full agent.
+- Carried over from Phase 4:
+  - The held-out items run only behind an explicit flag, once the prompts are frozen, and are reported apart (BENCHMARK.md section 5.3).
+  - Claude drafted and reviewed the benchmark (D171). Its gold is Claude's reading of each question, and the results must say so.
+  - The scorer's 0.5% relative tolerance is fragile for percent changes near zero, and may need an absolute floor. Labels need normalizing: day names, and a year given as a number or as a date.
+  - The adjustments and outstanding-balance metrics have no item, since claims are fully settled in this build (D172).
+  - The detectors that read the answer text come here, and so could the direct run's gaps (D174).
 
 ### Phase 6: observability and cost
 

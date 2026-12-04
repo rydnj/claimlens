@@ -2,7 +2,7 @@
 
 A governed AI analyst for insurance claims data. Non-technical users ask questions in plain English, an agent answers through an MCP server of read-only SQL tools, and patient data is masked by role inside the database. Synthetic data only, generated with [Synthea](https://github.com/synthetichealth/synthea).
 
-> **Status:** under construction. Phase 1 (the data and metrics layer), Phase 2 (the MCP server and policy layer) and Phase 3 (the agent and its API) are built; the benchmark, the evaluation and the web app come next. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+> **Status:** under construction. Phase 1 (the data and metrics layer), Phase 2 (the MCP server and policy layer), Phase 3 (the agent and its API) and Phase 4 (the benchmark and red-team suite) are built; the evaluation and the web app come next. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ## Dataset
 
@@ -113,11 +113,11 @@ Numbers in the answers that their results do not hold: 0. Answers the filters ch
 
 ## Benchmark and red team
 
-Phase 4 built what Phase 5 measures the agent with ([docs/BENCHMARK.md](docs/BENCHMARK.md), [docs/plans/phase-4.md](docs/plans/phase-4.md), decisions D157 to D170).
+Phase 4 built what Phase 5 measures the agent with ([docs/BENCHMARK.md](docs/BENCHMARK.md), [docs/plans/phase-4.md](docs/plans/phase-4.md), decisions D157 to D175).
 
 1. **Drafting.** Claude drafted the benchmark items in SPEC.md's six tiers, and the red-team cases.
 2. **Gold.** Every gold query runs through the policy gateway as the item's role, so gold sees exactly what the agent would. Each result is committed as an aggregate or a hash, never as patient rows.
-3. **Review.** The owner reviews every item and attack by hand. Each decision goes to a ledger bound to the item's content.
+3. **Review.** The owner asked Claude to do this review (D171). Four fresh Claude Code review subagents, none of which drafted, ran every gold query and decided every item and attack. The main session checked their verdicts. Each decision goes to a ledger bound to the item's content. No person has checked the benchmark by hand.
 4. **The split.** A seeded draw then keeps 150 items and sets 30 aside, unseen while prompts are tuned.
 
 <!-- BEGIN GENERATED: evals -->
