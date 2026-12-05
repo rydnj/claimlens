@@ -107,15 +107,21 @@ The bootstrap (`infra/bootstrap/`) is applied once and kept. It makes the stack'
 Every apply needs two values. Set them in the shell first:
 
 - `$tag`: the commit the images are built from. Commit everything first: the push refuses a tree with uncommitted changes.
-- `$spent`: what the local spend ledger has spent, before it and through it. The deployed agent's new ledger starts from it, so the overall spending cap holds across this machine and the cloud.
+- `$spent`: what was spent before this deployment. That is the local spend ledger's total (before it and through it), plus $0.25 for each UTC day on which an earlier deployment was up. $0.25 is the deployed agent's daily cap (`cl_llm_daily_budget_usd` in `agent/config.py`, which the stack leaves at its default), so it bounds what an earlier deployment's ledger spent; that ledger went with its destroy. The deployed agent's new ledger starts from `$spent`, so the overall spending cap holds across this machine and every deployment.
 
 ```powershell
 $tag = git rev-parse HEAD
 ```
 
+Set `$earlierDays` to 0 on the first deploy. After that, count every UTC day on which any earlier deployment was up: one that ran from 22:00 to 02:00 UTC counts two.
+
+```powershell
+$earlierDays = 0
+```
+
 ```powershell
 $spend = uv run python -m scripts.llm_spend --json | Out-String | ConvertFrom-Json
-$spent = ([decimal]$spend.caps.spent_before_ledger_usd + [decimal]$spend.total.usd).ToString([cultureinfo]::InvariantCulture)
+$spent = ([decimal]$spend.caps.spent_before_ledger_usd + [decimal]$spend.total.usd + [decimal]'0.25' * $earlierDays).ToString([cultureinfo]::InvariantCulture)
 ```
 
 The image repositories belong to the stack, so make them alone first. Terraform warns that `-target` is for exceptional cases; this is one, as the full apply comes next:
@@ -315,6 +321,7 @@ SPEC's exercise: break a security group rule and find the cause from the logs al
 | `CannotPullContainerError` | `image_tag` names an image that was not pushed | `scripts.aws.push_images`; the repository in ECR |
 | The site answers 403 `Forbidden` | the request did not come through CloudFront with its header, or the distribution is still deploying | the distribution's status in the CloudFront console |
 | The site answers 502 or 503 | the web task is not healthy (`GET /api/healthz`) | `/claimlens/web`; the target group's health in EC2, Target groups |
-| The site answers 504 | the answer took longer than CloudFront's 60 s | `/claimlens/agent` |
+| The site answers 504 | the web gave CloudFront no answer within 60 s, though the agent gives up at 55 s and the web's call to it at 58 s | `/claimlens/web`; `/claimlens/agent` |
+| The web task stops at start with `EACCES` or `EROFS` | its root file system is read-only: it wrote somewhere other than `/tmp`, or `/tmp` is not writable by its user `node` | `/claimlens/web`; `VOLUME /tmp` in `web/Dockerfile` |
 | Cognito says `redirect_mismatch` | the app client's callback is not `<app_url>/api/auth/callback` | `infra/cognito.tf`; the app client in Cognito |
 | The agent's `/readyz` answers 503 | the spend budget is spent | `/claimlens/agent`; `CL_LLM_SPENT_BEFORE` |

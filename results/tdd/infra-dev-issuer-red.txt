@@ -1,0 +1,7 @@
+The dev issuer is never deployed. Nothing deployed it when the test was written, so this red run is against a deliberate mutation: a dev-issuer image added to scripts/aws/push_images.py, removed again before the green run
+
+$ pytest tests/unit/test_infra.py::test_the_dev_issuer_is_never_deployed -m unit -q
+
+FAILED tests/unit/test_infra.py::test_the_dev_issuer_is_never_deployed - Asse...
+
+1 failed in 0.45s

@@ -1,0 +1,6 @@
+The dev issuer is never deployed: no repository, image, task or setting names it, and each task runs its own service's image (the mutation of the red run removed)
+
+$ pytest tests/unit/test_infra.py::test_the_dev_issuer_is_never_deployed -m unit -q
+
+
+1 passed in 0.36s

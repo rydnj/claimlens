@@ -101,9 +101,9 @@ locals {
     CL_LLM_CACHE        = "off"
     CL_TRACE_PATH       = ""
     CL_LLM_SPENT_BEFORE = var.llm_spent_before
-    # Below CloudFront's 60 s wait (cdn.tf), so a slow question ends with the agent's own
-    # answer rather than CloudFront's 504.
-    CL_AGENT_TIMEOUT_S = "50"
+    # The agent gives up first: the web waits 58 s for it, CloudFront 60 s for the web
+    # (cdn.tf), so a slow question ends with the agent's own answer rather than a 504.
+    CL_AGENT_TIMEOUT_S = "55"
     DB_HOST            = aws_db_instance.main.address
     DB_PORT            = "5432"
     DB_NAME            = local.db_name
@@ -344,15 +344,26 @@ resource "aws_ecs_task_definition" "web" {
     cpu_architecture        = "X86_64"
   }
 
+  # The web's root file system is read-only, so its process cannot change its own code;
+  # it writes only to /tmp, the task's own storage, gone when the task stops. AWS gives
+  # such a volume root as owner and mode 0755 by default, and takes the owner and mode
+  # from the image when the image declares VOLUME for the same path: the web image runs
+  # as `node`, so it declares VOLUME /tmp (docs/plans/phase-7-infra.md, I23).
+  volume {
+    name = "tmp"
+  }
+
   container_definitions = jsonencode([
     {
-      name             = "web"
-      image            = local.image["web"]
-      essential        = true
-      portMappings     = [{ containerPort = 3000, protocol = "tcp" }]
-      environment      = [for name, value in local.web_environment : { name = name, value = value }]
-      secrets          = [for name, arn in local.web_secrets : { name = name, valueFrom = arn }]
-      logConfiguration = local.log_configuration["web"]
+      name                   = "web"
+      image                  = local.image["web"]
+      essential              = true
+      readonlyRootFilesystem = true
+      portMappings           = [{ containerPort = 3000, protocol = "tcp" }]
+      environment            = [for name, value in local.web_environment : { name = name, value = value }]
+      secrets                = [for name, arn in local.web_secrets : { name = name, valueFrom = arn }]
+      mountPoints            = [{ sourceVolume = "tmp", containerPath = "/tmp", readOnly = false }]
+      logConfiguration       = local.log_configuration["web"]
     }
   ])
 }

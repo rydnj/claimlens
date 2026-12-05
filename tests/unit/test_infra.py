@@ -13,8 +13,10 @@ SPEC ask of the resources as written:
   on push, with immutable tags;
 - no Cognito user and no secret value in any file, and no secret in state but
   CloudFront's header;
+- CloudFront caches the web app's static files only: every other answer is per user;
 - the services get the contract's settings and secrets, each execution role reads its
   own service's secrets only, and only the agent and the loader have task roles;
+- the web runs on a read-only root file system, and the dev issuer is never deployed;
 - the bootstrap's state bucket is versioned, encrypted and private, and its CI role is
   trusted by this repository's pull requests and main only, and can only read.
 """
@@ -29,6 +31,8 @@ from typing import Any
 
 import hcl2
 from hcl2.utils import SerializationOptions
+
+from scripts.aws import push_images
 
 ROOT = Path(__file__).resolve().parents[2]
 INFRA = ROOT / "infra"
@@ -111,6 +115,8 @@ AGENT_SETTINGS = SHARED_SETTINGS | {
     "CL_AGENT_TIMEOUT_S",
 }
 CLOUDFRONT_WAIT_S = 60
+# The web's own wait for the agent's answer (web/, phase 7).
+WEB_WAIT_S = 58
 # The contract's web settings, and Next.js's own two (its server binds to HOSTNAME:PORT).
 WEB_SETTINGS = {
     "AUTH_MODE",
@@ -367,6 +373,36 @@ def test_viewers_are_sent_to_https_with_hsts() -> None:
     assert distribution["viewer_certificate"][0]["cloudfront_default_certificate"] is True
 
 
+def test_only_the_web_apps_static_files_are_cached() -> None:
+    distribution = the_one("aws_cloudfront_distribution")
+    cache_policies = data("aws_cloudfront_cache_policy")
+    assert set(cache_policies) == {"disabled", "optimized"}
+    assert resources("aws_cloudfront_cache_policy") == {}
+    # Every other answer is per user: never cached, and the origin gets the viewer's
+    # cookies, query string and headers but Host, with CloudFront-Viewer-Address.
+    default = distribution["default_cache_behavior"][0]
+    assert default["cache_policy_id"] == "${data.aws_cloudfront_cache_policy.disabled.id}"
+    assert cache_policies["disabled"]["name"] == "Managed-CachingDisabled"
+    request_policy = data("aws_cloudfront_origin_request_policy")["all_viewer_except_host"]
+    assert request_policy["name"] == "Managed-AllViewerExceptHostHeader"
+    assert default["origin_request_policy_id"] == (
+        "${data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id}"
+    )
+    # Next.js's build output, named by its content, so the same for every viewer. No
+    # origin request policy: the origin sees no viewer's cookie there, so nothing it
+    # answers on that path can be one user's.
+    (static,) = distribution["ordered_cache_behavior"]
+    assert static["path_pattern"] == "/_next/static/*"
+    assert static["cache_policy_id"] == "${data.aws_cloudfront_cache_policy.optimized.id}"
+    assert cache_policies["optimized"]["name"] == "Managed-CachingOptimized"
+    assert "origin_request_policy_id" not in static
+    assert static["allowed_methods"] == ["GET", "HEAD"]
+    assert static["cached_methods"] == ["GET", "HEAD"]
+    assert static["viewer_protocol_policy"] == "redirect-to-https"
+    assert static["response_headers_policy_id"] == default["response_headers_policy_id"]
+    assert static["target_origin_id"] == default["target_origin_id"]
+
+
 def test_there_is_no_nat_gateway_and_no_elastic_ip() -> None:
     assert resources("aws_vpc"), "the stack has its network"
     assert resources("aws_nat_gateway") == {}
@@ -463,9 +499,11 @@ def test_the_mcp_server_and_the_agent_get_the_contracts_settings() -> None:
     assert agent["CL_LLM_CACHE"] == "off"
     assert agent["CL_TRACE_PATH"] == ""
     assert agent["CL_LLM_SPENT_BEFORE"] == "${var.llm_spent_before}"
-    # The agent gives up before CloudFront does, so a slow question gets the agent's own
-    # error rather than CloudFront's 504; the load balancer waits longer than both.
-    assert float(agent["CL_AGENT_TIMEOUT_S"]) < CLOUDFRONT_WAIT_S
+    # The agent gives up first, then the web's call to it, then CloudFront, so a slow
+    # question ends with the agent's own answer rather than a 504; the load balancer
+    # waits longer than all three.
+    assert agent["CL_AGENT_TIMEOUT_S"] == "55"
+    assert float(agent["CL_AGENT_TIMEOUT_S"]) < WEB_WAIT_S < CLOUDFRONT_WAIT_S
     origin = the_one("aws_cloudfront_distribution")["origin"][0]["custom_origin_config"][0]
     assert origin["origin_read_timeout"] == CLOUDFRONT_WAIT_S
     assert the_one("aws_lb")["idle_timeout"] > CLOUDFRONT_WAIT_S
@@ -540,6 +578,32 @@ def test_only_the_agent_and_the_loader_have_task_roles() -> None:
         "secretsmanager:GetSecretValue",
         "secretsmanager:PutSecretValue",
     }
+
+
+def test_the_web_runs_on_a_read_only_root_with_a_writable_tmp() -> None:
+    web = resources("aws_ecs_task_definition")["web"]
+    # A volume with no source is the task's own storage, gone when the task stops.
+    assert web["volume"] == [{"name": "tmp"}]
+    container = web["container_definitions"]
+    assert "readonlyRootFilesystem = true" in container
+    assert (
+        'mountPoints = [{sourceVolume = "tmp", containerPath = "/tmp", readOnly = false}]'
+        in container
+    )
+
+
+def test_the_dev_issuer_is_never_deployed() -> None:
+    # scripts/dev_issuer.py signs a token for any role: it serves local runs only, so no
+    # repository, image, task or setting in AWS names it.
+    services = local_values()["services"]
+    assert services == ["web", "agent", "mcp", "loader"]
+    assert not re.search(r"dev[-_]?issuer", text(), re.IGNORECASE)
+    assert set(push_images.IMAGES) == set(services)
+    for name, image in push_images.IMAGES.items():
+        assert image.target in (None, name), name
+    assert "local.services" in local_values()["image"]
+    for name, definition in resources("aws_ecs_task_definition").items():
+        assert f'image = local.image["{name}"]' in definition["container_definitions"], name
 
 
 def test_the_services_start_off_and_run_one_task_each() -> None:

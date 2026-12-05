@@ -54,19 +54,19 @@ The Terraform part of docs/plans/phase-7.md (section 4 and "The contract"), buil
   - WAF bills monthly. VPC origins would remove the public load balancer altogether, a change of the approved design rather than of its code, so it is left as a later improvement.
   - The header crosses AWS's network between CloudFront and the load balancer in clear: the accepted cost of no domain.
 
-### I8. CloudFront: the default certificate, no caching, every viewer header but Host, and HSTS
+### I8. CloudFront: the default certificate, caching for the static files only, every viewer header but Host, and HSTS
 - **Choice:**
   - CloudFront's default certificate, and viewers on HTTP redirected to HTTPS.
-  - The managed `CachingDisabled` cache policy.
-  - The managed `AllViewerExceptHostHeader` origin request policy.
-  - HSTS for a year through a response headers policy, without `includeSubDomains` or `preload`.
-  - A 60 s origin read timeout; the load balancer's idle timeout is 75 s and the agent's own limit (`CL_AGENT_TIMEOUT_S`) 50 s.
-- **Alternatives:** a custom origin request policy; caching static files; leaving HSTS to the web app.
+  - By default, the managed `CachingDisabled` cache policy and the managed `AllViewerExceptHostHeader` origin request policy.
+  - For `/_next/static/*` alone, the managed `CachingOptimized` cache policy, GET and HEAD only, compressed, with no origin request policy.
+  - HSTS for a year on both, through a response headers policy, without `includeSubDomains` or `preload`.
+  - A 60 s origin read timeout. The load balancer's idle timeout is 75 s; the agent's own limit (`CL_AGENT_TIMEOUT_S`) is 55 s, and the web waits 58 s for the agent.
+- **Alternatives:** a custom origin request policy; no caching at all; caching more paths; leaving HSTS to the web app.
 - **Why:**
   - A custom policy cannot both drop Host and add a CloudFront header: `allExcept` takes no CloudFront headers. The managed policy adds `CloudFront-Viewer-Address` and CloudFront's other location and device headers, which the web ignores.
-  - Every answer is per user, so nothing is cached.
+  - Next.js names each file under `/_next/static/` by its content, so a file there is the same for every viewer, and the web's notes allow caching it. With no origin request policy, the origin gets only the cache key (the path and the accepted encoding) and never a viewer's cookie, so nothing per user can be cached there. Every other answer is per user, so nothing else is cached.
   - The `cloudfront.net` domain is not ours to preload, and HSTS set at the edge covers every answer, errors included.
-  - 60 s is CloudFront's longest wait without a quota increase. The agent gives up first, so a slow question ends with its own error rather than CloudFront's 504, and the load balancer outwaits both.
+  - 60 s is CloudFront's longest wait without a quota increase. The agent gives up first and the web's call to it next, so a slow question ends with the agent's own answer rather than a 504, and the load balancer outwaits all three.
 
 ### I9. RDS: the smallest instance, PostgreSQL 17, its own password, and nothing left after destroy
 - **Choice:**
@@ -110,9 +110,9 @@ The Terraform part of docs/plans/phase-7.md (section 4 and "The contract"), buil
 - **Why:** the owner's machine builds amd64 natively, and an arm64 build there would run under emulation. The sizes are a starting point for one user at a time. A task that runs short of memory stops with `OutOfMemory` in its stopped reason, and a size is one line in `ecs.tf`.
 
 ### I14. The settings follow the contract, with the agent's time limit added
-- **Choice:** each service's settings are a map in `ecs.tf`, exactly as the contract names them, and the tests check them. The agent also gets `CL_AGENT_TIMEOUT_S = 50`, which the main session's backend adds with a 120 s default. The web also gets Next.js's own `HOSTNAME = 0.0.0.0` and `PORT = 3000`.
+- **Choice:** each service's settings are a map in `ecs.tf`, exactly as the contract names them, and the tests check them. The agent also gets `CL_AGENT_TIMEOUT_S = 55`, which the main session's backend adds with a 120 s default. The web also gets Next.js's own `HOSTNAME = 0.0.0.0` and `PORT = 3000`.
 - **Alternatives:** leaving the agent's limit to its default; relying on the web image to bind to every interface.
-- **Why:** the plan's architecture sets the deployed agent's limit below CloudFront's wait (I8). Next.js's standalone server binds to `HOSTNAME`, which a container would otherwise set to its own name.
+- **Why:** the plan's architecture sets the deployed agent's limit below the web's 58 s wait for it and CloudFront's 60 s (I8), the order the backend's and the web's notes agree on. Next.js's standalone server binds to `HOSTNAME`, which a container would otherwise set to its own name.
 
 ### I15. The JWKS is read at apply, by Terraform
 - **Choice:** a `data "http"` read of the pool's `/.well-known/jwks.json`, retried, with a postcondition that it answered 200 with keys. It reaches both services as `CL_JWKS_JSON`.
@@ -170,8 +170,22 @@ The Terraform part of docs/plans/phase-7.md (section 4 and "The contract"), buil
 - **Alternatives:** installing Terraform in this worktree to run `validate`.
 - **Why:** the plan has Terraform installed by the owner and run in CI. `terraform fmt -check` and `validate` there are the real checks; here a script checked the alignment of every `=` against `fmt`'s rule.
 
+### I23. The web runs on a read-only root file system, with a writable /tmp of its own
+- **Choice:** the web container has `readonlyRootFilesystem = true`, and a task volume with no source is mounted writable at `/tmp`. The web image declares `VOLUME /tmp` (not yet on `phase-7`: see the list for the main session below).
+- **Alternatives:** a writable root, as the other services have; a tmpfs mount, which would take its room from the web's 512 MiB of memory; an extra container that opens the volume's permissions at start.
+- **Why:**
+  - The web is the service that faces the internet. With a read-only root, a process taken over there cannot change its own code or leave files anywhere but `/tmp`, which goes when the task stops. The web's notes say it runs this way when `/tmp` is writable.
+  - AWS documents such a volume as owned by root with mode 0755 by default, and an image's `VOLUME` for the same path as the way to set the owner and mode. The web runs as `node`, so its image declares `VOLUME /tmp`, and the volume takes the image's `/tmp`. AWS's documentation does not say what a volume gets when the image declares nothing, so the image does not rely on it. The live check (docs/DEPLOY.md, step 7) is the proof on Fargate.
+  - The agent and the MCP server keep a writable root: no note says they run without one.
+
+### I24. The dev issuer is never deployed
+- **Choice:** no repository, image, task or setting in the stack names the dev issuer (`scripts/dev_issuer.py`, the image target `dev-issuer`). `local.services` and `scripts/aws/push_images.py` list the four services only, and each task runs its own service's image. A test checks all of it.
+- **Alternatives:** relying on review alone.
+- **Why:** the dev issuer signs a token for any role, so in AWS it would let anyone in as anyone. Nothing deployed it when the test was written, so the test's red run is against a deliberate mutation, a dev-issuer image added to `push_images.py` and then removed (`results/tdd/infra-dev-issuer-red.txt`).
+
 ## For the main session
 
-- **Backend:** `CL_TRACE_PATH` is the empty string in AWS, and `CL_AGENT_TIMEOUT_S` is `50`. The loader's image builds from `db/rds/Dockerfile` with `db/rds` as its context; say if it needs the repository's root. Its role passwords should never reach the PostgreSQL log, which goes to CloudWatch: a statement that fails is logged with its text.
+- **Web:** `web/Dockerfile` must declare `VOLUME /tmp` in its runtime stage (I23); on `phase-7` it does not yet. Declare it near the end of the stage, after anything that writes to `/tmp`: Docker's legacy builder drops a later build step's changes to a declared volume. Without it, the web may be unable to write `/tmp` on Fargate. CloudFront sends `/_next/static/*` to the web with no cookie, so those files must be served without a session.
+- **Backend:** `CL_TRACE_PATH` is the empty string in AWS, and `CL_AGENT_TIMEOUT_S` is `55`. The loader's image builds from `db/rds/Dockerfile` with `db/rds` as its context, and the loader defaults `DB_SSLMODE` to `require`, so its task gets no `DB_SSLMODE` (the main session's note of 2026-12-05). Its role passwords should never reach the PostgreSQL log, which goes to CloudWatch: a statement that fails is logged with its text.
 - **CI:** the plan job assumes `AWS_ROLE_ARN` without a GitHub environment, and initialises with `-backend-config=backend.hcl -backend-config=bucket=claimlens-tfstate-<account>` (the account from `aws sts get-caller-identity`). It plans with `-lock=false -var image_tag=<sha> -var llm_spent_before=0`. The lock files are committed after the owner's first init (docs/DEPLOY.md, step 2).
 - **Not on this branch:** `scripts/live_check.py`, which the runbook's step 7 names.
