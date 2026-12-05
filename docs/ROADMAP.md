@@ -13,10 +13,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 3. Agent and API | Done, reviewed and merged into `main` (D120 to D156). The done-when was met again on the reviewed code (`results/agent/phase3_samples.json`), and Claude's review finds 13 of 14 samples right (`results/agent/phase3_samples_review.json`). Review 3's findings and what became of each are in `results/reviews/2026-12-03-review-3.md` |
 | 4. Benchmark and red-team suite | Done and merged into `main` (D157 to D175). Claude drafted the candidate items and the 40 attacks. At the owner's request Claude also reviewed them: four fresh review subagents decided every item and attack (D171), so no person has checked the benchmark. The finalize step drew the benchmark and held items out (`results/benchmark/summary.json`), and the attacks pass their direct run (`results/redteam/direct.json`) |
 | 5. Evaluation runs | Done and merged into `main` (D176 to D208). The nine dev runs and the nine held-out runs are saved, the judges were calibrated on 50 labels made by a Claude subagent rather than by you (D193), and the accuracy-versus-cost plot is generated (`results/eval/`). The numbers are in the README's Evaluation section |
-| 6. Observability and cost | Built on the `phase-6-observability` branch (D209 to D223), not yet merged. Traces appear in a self-hosted Langfuse (`results/observability/langfuse_check.json`), and caching and routing each have a measured before-and-after (`results/experiments/`). The numbers are in the README's "Observability and cost" section |
+| 6. Observability and cost | Done and merged into `main` (D209 to D223). Traces appear in a self-hosted Langfuse (`results/observability/langfuse_check.json`), and caching and routing each have a measured before-and-after (`results/experiments/`). The numbers are in the README's "Observability and cost" section |
 | 7 and 8 | Not started |
 
-Phases 0 to 5 are on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03, and Phases 4 and 5 on 2026-12-04. `main` was first pushed to GitHub (`rydnj/claimlens`) on 2026-12-04, with the owner's go-ahead. Before that push, every commit was searched for the `.env`'s secret values and for this machine's user paths, and none was found.
+Phases 0 to 6 are on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03, and Phases 4 to 6 on 2026-12-04. `main` was first pushed to GitHub (`rydnj/claimlens`) on 2026-12-04, with the owner's go-ahead, and again after Phase 6. Before each push, every new commit was searched for the `.env`'s secret values and for this machine's user paths, and none was found.
 
 ## Your to-do list
 
@@ -66,7 +66,7 @@ Only you can do these. They are listed in the order they block the build.
 
 - [x] **Choose the scope:** the done-when only, your choice on 2026-12-04: Langfuse's own views as the dashboard, and result-size control left as built (D212, D213).
 - [ ] **Optional:** open Langfuse at `http://localhost:3000` with the login `.env` holds (`LANGFUSE_INIT_USER_EMAIL`, `LANGFUSE_INIT_USER_PASSWORD`) and look at the traces. Start it with `docker compose up -d langfuse-web langfuse-worker`.
-- [ ] **Say whether to merge Phase 6 into `main`,** and whether to push.
+- [x] **Say whether to merge Phase 6 into `main`,** and whether to push: merged and pushed with your go-ahead on 2026-12-04.
 
 ### Phase 7 (web app, pipeline, deployment)
 
@@ -142,6 +142,7 @@ Done when traces appear in Langfuse, and caching and routing each have a measure
   - **The experiments:** `agent_uncached` and `agent_routed` against Phase 5's runs on the 120 dev items, a `p6_` campaign capped at $1.00, a 3-point accuracy gate, and `python -m evals experiments`.
   - **At the owner's choice,** Langfuse's own views are the dashboard, and summaries of large results are left as built, unmeasured.
   - **Results:** caching's saving counts and routing's does not, since routed accuracy fell past the gate (D220, D222). Every question of both new runs is in Langfuse (D223).
+- **Merged** into `main` with the owner's go-ahead on 2026-12-04, and pushed.
 
 ### Phase 7: web app, pipeline and deployment
 
