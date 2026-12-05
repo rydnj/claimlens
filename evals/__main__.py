@@ -10,7 +10,8 @@ uv run python -m evals run --role R "SQL"     try a query as a role, as gold run
 uv run python -m evals compile --role R --request JSON   SQL that get_metric compiles
 uv run python -m evals measure --system S --model M --part P [--max-usd X]   one run
     (docs/EVALUATION.md); also --round N for --part iter, --resume, --oracle, --id ID;
-    S is also agent_uncached or agent_routed, the Phase 6 experiments (dev only)
+    S is also agent_uncached or agent_routed, the Phase 6 experiments (dev only);
+    P is also smoke, the 30 items CI asks
 uv run python -m evals freeze                 pin the versions before the held-out part
 uv run python -m evals project               project Phase 5's spend from the pilot
 uv run python -m evals label-packet | labels --labeller TEXT | calibrate --max-usd X
@@ -21,6 +22,10 @@ uv run python -m evals report
     grid.json, spend.json and the plot from the frozen runs (evals/report.py)
 uv run python -m evals experiments
     the Phase 6 caching and routing experiments' report (evals/experiments.py)
+uv run python -m evals gate --run FILE --baseline FILE
+    CI's smoke gate: a smoke run against its baseline (evals/gate.py)
+uv run python -m evals dataset-check | smoke-noise
+    the dataset just built is the committed one; the noise the gate allows for
 """
 
 from __future__ import annotations
@@ -55,6 +60,7 @@ from evals.finalize import (
     readiness_problems,
     write_split,
 )
+from evals.gate import dataset_check, gate, smoke_noise
 from evals.gold import GoldError, GoldRun, GoldRunner, make_snapshot, open_runner
 from evals.harness import MODELS, PARTS, RUNS_DIR
 from evals.inventory import write_inventory
@@ -643,6 +649,17 @@ def _evaluation_commands(commands: Any) -> None:
     commands.add_parser("experiments", help="the Phase 6 experiments' report")
 
 
+def _ci_commands(commands: Any) -> None:
+    """The Phase 7 commands CI runs (evals/gate.py)."""
+    gating = commands.add_parser("gate", help="CI's smoke gate: a smoke run against a baseline")
+    gating.add_argument("--run", type=Path, required=True, help="the smoke run's file")
+    gating.add_argument(
+        "--baseline", type=Path, required=True, help="main's smoke run, or a dev run"
+    )
+    commands.add_parser("dataset-check", help="the dataset just built is the committed one")
+    commands.add_parser("smoke-noise", help="write results/ci/smoke_noise.json")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m evals",
@@ -678,6 +695,7 @@ def main(argv: list[str] | None = None) -> int:
     running.add_argument("--role", required=True, choices=[role.value for role in Role])
     running.add_argument("sql")
     _evaluation_commands(commands)
+    _ci_commands(commands)
     args = parser.parse_args(argv)
     commands_run: dict[str, Callable[[], int]] = {
         "inventory": lambda: cmd_inventory(args.out),
@@ -700,6 +718,9 @@ def main(argv: list[str] | None = None) -> int:
         ),
         "report": cmd_report,
         "experiments": experiments,
+        "gate": lambda: gate(args.run, args.baseline),
+        "dataset-check": dataset_check,
+        "smoke-noise": smoke_noise,
     }
     try:
         return commands_run[args.command]()

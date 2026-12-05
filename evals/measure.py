@@ -11,9 +11,9 @@ the stops and the run file. This module wires it to the real things:
   with real HTTP between them (scripts/serving.py). Each item's token is minted for its
   role, with a subject of its own;
 - the shared spend ledger, with caps only the harness uses: the run's campaign's (Phase
-  5's $3.00, or the Phase 6 experiments' $1.00), $2.00 a day, the run's `--max-usd`, and
-  each question's own cap (its user is fresh, so that user's share of the day is the
-  question's);
+  5's $3.00, the Phase 6 experiments' $1.00, or CI's $0.05 for a smoke run, on a fresh
+  ledger of its own), $2.00 a day, the run's `--max-usd`, and each question's own cap
+  (its user is fresh, so that user's share of the day is the question's);
 - a fresh response cache for each session, so nothing is replayed;
 - the files: the run file in results/eval/runs/; answers and tables in results/eval/raw/
   (ignored by git) or, for held-out items, in .dev/phase5/holdout/, which the holdout
@@ -84,6 +84,7 @@ from evals.harness import (
     pilot_items,
     run_id_for,
     run_items,
+    smoke_items,
     versions,
     write_run,
 )
@@ -240,9 +241,9 @@ def part_items(part: Part) -> tuple[list[BenchmarkItem], dict[str, Any]]:
     """The part's items in run order, and the snapshots of their gold."""
     tiers, snapshots = final_part("holdout" if part == "holdout" else "dev")
     items = [one for tier in TIERS for one in tiers[tier]]
-    if part == "pilot":
-        split = json.loads(SPLIT_PATH.read_text(encoding="utf-8"))
-        items = pilot_items(items, split["smoke"])
+    if part in ("pilot", "smoke"):
+        smoke = json.loads(SPLIT_PATH.read_text(encoding="utf-8"))["smoke"]
+        items = pilot_items(items, smoke) if part == "pilot" else smoke_items(items, smoke)
     return ordered(items), snapshots
 
 

@@ -1,0 +1,6 @@
+The CI workflow, Phase 7: with .github/workflows/ci.yml, every test passes: actions pinned by commit, a read-only token but the plan's OIDC token, the smoke behind the key and never for a fork, no secret in a script or a log.
+
+$ pytest tests/unit/test_ci_workflow.py -q --tb=no -rfE -p no:cacheprovider
+
+
+14 passed in 0.12s

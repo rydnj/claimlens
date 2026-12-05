@@ -1,0 +1,7 @@
+CI's smoke gate, Phase 7: before the gate exists, the tests cannot import evals.gate or the harness's smoke part, so the whole module fails.
+
+$ pytest tests/unit/test_evals_gate.py -q --tb=no -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_evals_gate.py
+
+1 error in 0.22s

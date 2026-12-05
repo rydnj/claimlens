@@ -1,0 +1,6 @@
+CI's smoke gate, Phase 7: with evals/gate.py, the harness's smoke part and ci_ campaign, and results/ci/smoke_noise.json, every test passes.
+
+$ pytest tests/unit/test_evals_gate.py -q --tb=no -rfE -p no:cacheprovider
+
+
+41 passed in 3.82s
