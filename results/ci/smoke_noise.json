@@ -1,0 +1,24 @@
+{
+ "generated": "by uv run python -m evals smoke-noise; do not edit by hand",
+ "about": "How often two runs of the same agent disagree: the full agent on gpt-6-luna at the standard tier, on Phase 5's frozen prompts, differing only in the prompt cache (results/experiments/caching.json). For every item both asked, and for the 30 smoke items: the items right in one run and not the other, each way, and each run's score. Counts only (docs/plans/phase-7-ci.md).",
+ "first": "p5_dev_agent_gpt-6-luna",
+ "second": "p6_dev_agent_uncached_gpt-6-luna",
+ "dev": {
+  "items": 120,
+  "right_in_first_only": 8,
+  "right_in_second_only": 7,
+  "disagreements": 15,
+  "first_score": 98,
+  "second_score": 97,
+  "points_per_item": 0.8
+ },
+ "smoke": {
+  "items": 30,
+  "right_in_first_only": 0,
+  "right_in_second_only": 2,
+  "disagreements": 2,
+  "first_score": 22,
+  "second_score": 24,
+  "points_per_item": 3.3
+ }
+}

@@ -1,0 +1,20 @@
+The CI workflow, Phase 7: before .github/workflows/ci.yml exists, every test errors when it reads the workflow.
+
+$ pytest tests/unit/test_ci_workflow.py -q --tb=no -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_ci_workflow.py::test_the_workflow_runs_on_every_push_and_pull_request
+ERROR tests/unit/test_ci_workflow.py::test_each_job_runs_what_the_plan_names
+ERROR tests/unit/test_ci_workflow.py::test_the_gate_builds_checks_and_tests_the_data_before_it_spends
+ERROR tests/unit/test_ci_workflow.py::test_the_generated_data_is_cached_by_the_generators_inputs
+ERROR tests/unit/test_ci_workflow.py::test_main_keeps_its_passing_smoke_run_as_the_baseline
+ERROR tests/unit/test_ci_workflow.py::test_every_action_is_pinned_to_a_full_commit_with_its_release
+ERROR tests/unit/test_ci_workflow.py::test_the_token_is_read_only_but_for_the_plans_oidc_token
+ERROR tests/unit/test_ci_workflow.py::test_the_plan_runs_only_with_the_role_and_never_for_a_fork
+ERROR tests/unit/test_ci_workflow.py::test_the_smoke_runs_only_with_the_key_and_never_for_a_fork
+ERROR tests/unit/test_ci_workflow.py::test_no_secret_is_spliced_into_a_script_or_printed
+ERROR tests/unit/test_ci_workflow.py::test_no_script_splices_in_text_a_pull_request_controls
+ERROR tests/unit/test_ci_workflow.py::test_checkouts_leave_no_token_behind - ...
+ERROR tests/unit/test_ci_workflow.py::test_a_newer_push_cancels_the_run_it_supersedes
+ERROR tests/unit/test_ci_workflow.py::test_every_step_is_named - FileNotFound...
+
+14 errors in 0.12s

@@ -2,7 +2,8 @@
 
 One run asks one system, on one model, every item of one part of the benchmark: `pilot`
 (two smoke items per tier), `iter` (the dev items, while prompts are tuned), `dev` (the
-120 dev items: the grid) or `holdout` (the 30 held-out items, behind their own gate).
+120 dev items: the grid), `holdout` (the 30 held-out items, behind their own gate) or
+`smoke` (the 30 smoke items, which CI asks on every pull request: evals/gate.py).
 This module holds what the unit tests cover on their own; evals/measure.py wires it to
 the servers, the spend ledger and the model.
 
@@ -47,26 +48,31 @@ from evals.systems import EXPERIMENT_SYSTEMS, SINGLE_SHOT_VERSION, Reply
 from mcp_server.policy.roles import Role
 from scripts.private_files import replace_file
 
-type Part = Literal["pilot", "iter", "dev", "holdout"]
-PARTS: tuple[Part, ...] = ("pilot", "iter", "dev", "holdout")
+type Part = Literal["pilot", "iter", "dev", "holdout", "smoke"]
+PARTS: tuple[Part, ...] = ("pilot", "iter", "dev", "holdout", "smoke")
+SMOKE_PART: Part = "smoke"
 # The grid's three models, cheapest first (docs/plans/phase-5.md section 8).
 MODELS = ("gpt-6-luna", "gpt-5.6-luna", "gpt-6.1-terra")
 # The dev grid and the pilot run at the standard tier, where latency is measured; the
-# rest at flex, which costs half (docs/plans/phase-5.md, choice 7).
+# rest at flex, which costs half (docs/plans/phase-5.md, choice 7). The smoke runs as
+# its baseline, Phase 5's dev run, did (docs/plans/phase-7-ci.md).
 TIER_OF_PART: dict[Part, Literal["standard", "flex"]] = {
     "pilot": "standard",
     "iter": "flex",
     "dev": "standard",
     "holdout": "flex",
+    "smoke": "standard",
 }
 ROLE_ORDER = (Role.SUPERVISOR, Role.ANALYST, Role.SALES)
 PILOT_PER_TIER = 2
 CAMPAIGN_PREFIX = "p5_"  # every Phase 5 run id: the ledger's campaign cap reads it
 EXPERIMENT_PREFIX = "p6_"  # every Phase 6 experiment's run id (docs/plans/phase-6.md)
+CI_PREFIX = "ci_"  # every smoke run's id: CI's, on a ledger of its own (docs/plans/phase-7.md)
 # Each campaign's cap, which the ledger applies to the run ids that start with its prefix.
 CAMPAIGNS: dict[str, Decimal] = {
     CAMPAIGN_PREFIX: Decimal("3.00"),
     EXPERIMENT_PREFIX: Decimal("1.00"),
+    CI_PREFIX: Decimal("0.05"),
 }
 # Refusals that stop a run, to be finished with --resume: a spend cap other than the
 # question's own is full, or the data service or the question log is down. None is
@@ -102,8 +108,13 @@ class GoldResult:
 
 def run_id_for(part: str, system: str, model: str, round_: int | None = None) -> str:
     """The run's id, which the ledger's campaign cap reads: `p5_<part>_<system>_<model>`,
-    or `p6_` for a Phase 6 experiment."""
-    prefix = EXPERIMENT_PREFIX if system in EXPERIMENT_SYSTEMS else CAMPAIGN_PREFIX
+    `p6_` for a Phase 6 experiment, or `ci_` for a smoke run (`oraclesmoke` included)."""
+    if part.removeprefix("oracle") == SMOKE_PART:
+        prefix = CI_PREFIX
+    elif system in EXPERIMENT_SYSTEMS:
+        prefix = EXPERIMENT_PREFIX
+    else:
+        prefix = CAMPAIGN_PREFIX
     return f"{prefix}{part}{round_ or ''}_{system}_{model}"
 
 
@@ -119,6 +130,15 @@ def pilot_items(
 ) -> list[BenchmarkItem]:
     """The first two smoke items of each tier, by id: twelve dev items."""
     chosen = {item_id for tier in TIERS for item_id in sorted(smoke.get(tier, []))[:PILOT_PER_TIER]}
+    return [one for one in dev if one.id in chosen]
+
+
+def smoke_items(
+    dev: Sequence[BenchmarkItem], smoke: Mapping[str, Sequence[str]]
+) -> list[BenchmarkItem]:
+    """Every dev item the split names as a smoke item, in any tier: thirty, the part CI
+    asks (evals/gate.py)."""
+    chosen = {item_id for ids in smoke.values() for item_id in ids}
     return [one for one in dev if one.id in chosen]
 
 
