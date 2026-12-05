@@ -193,8 +193,6 @@ class OutputFilter:
 
     def _scan_text(self, compatible: str, words: list[str]) -> tuple[Hit, ...]:
         found: list[Hit] = []
-        if SSN_PATTERN.search(compatible):
-            found.append(Hit(SSN_KIND))
         for form in _checked_forms(words):
             digest = self._keyed.copy()
             digest.update(form.encode())
