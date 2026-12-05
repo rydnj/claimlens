@@ -1,0 +1,62 @@
+{
+  "run_id": 47573325365,
+  "url": "https://github.com/rydnj/claimlens/actions/runs/47573325365",
+  "workflow": "CI",
+  "event": "push",
+  "branch": "phase-7",
+  "head_sha": "bcd001c06bc4822e1f0c1329c32b97ca52eb4f7e",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "Checks",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Evaluation gate",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [
+        "Generate the data with Synthea",
+        "Cache the generated data",
+        "Find the smoke's baseline",
+        "Start a fresh spend ledger and the development issuer",
+        "Ask the agent the 30 smoke items on gpt-6-luna",
+        "Gate the smoke run against its baseline",
+        "Upload the smoke run",
+        "Keep it as main's baseline, once it passed the gate"
+      ],
+      "failed_tests": []
+    },
+    {
+      "name": "Images",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Terraform",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Terraform plan",
+      "conclusion": "skipped",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Unit",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    }
+  ]
+}

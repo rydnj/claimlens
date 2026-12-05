@@ -2053,6 +2053,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
 - **Why:** the leaky change (plan section 7) must fail both its unit test and red-team
   attack RT28. If the gate waited for Unit, a failing unit test would skip the red team.
   The smoke still runs only after the db, integration and red-team suites pass.
+- **Changed (2026-12-05):** D307 applies the same reasoning inside the job: each suite runs once the database has loaded, so a failed database suite no longer skips the red team.
 
 ### D268. One fresh `.env`, made before the build (C7)
 
@@ -2438,8 +2439,25 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
 - **Choice:** on GitHub Actions, pytest names its failed tests in one error annotation (`tests/conftest.py`). `scripts/ci_record.py` reads a finished run's jobs, failed steps and annotations from GitHub's public API, with no token, and writes `results/ci/NAME.json`, naming no account.
 - **Alternatives:** the job logs, through `gh`; a test-report action with its own token; pasting the result by hand.
 - **Why:** GitHub shows a public repository's job logs to signed-in users only, but its annotations to anyone. A record a script makes from the API can be checked by anyone, which a hand-copied result cannot.
+- **Changed (2026-12-05):** the record also lists each job's skipped steps, so a green run that skipped the smoke cannot be read as a full pass.
 
 ### D306. The live check asks the site as a visitor with no login, and calls nothing in AWS
 - **Choice:** `scripts/live_check.py`, which the runbook's step 7 names, sends plain requests to the deployed site and checks: HTTP is redirected to HTTPS; pages carry the content security policy with a fresh nonce, HSTS of a year or more, nosniff and no referrer; the health check answers; a question or a trace without a login gets 401 and no answer; the agent's and the MCP server's own paths get 404. It writes `results/deploy/live_check.json`.
 - **Alternatives:** checking through the AWS API; a browser-driven check.
 - **Why:** what a visitor can reach is what the deploy must prove. No credentials are needed or sent, so the check proves nothing about the owner's access, only the site's.
+
+### D307. Every suite of the gate runs once the database has loaded
+- **Choice:** the database, integration and red-team suites each run when the database load succeeded, whatever an earlier suite did (`if: ${{ !cancelled() && steps.load.outcome == 'success' }}`). The smoke's steps keep GitHub's default, so they run only when every step before them passed. A test checks both (`results/tdd/ci-suites-red.txt`, `results/tdd/ci-suites-green.txt`).
+- **Alternatives:** GitHub's default, where the first failed suite skips the rest; one pytest run for all three suites; a job per suite, each building its own database.
+- **Why:** D267 kept the gate from waiting for the Unit job so that a leak would fail both its unit tests and the red team, but the same skip happened inside the job: the leaky change's first run failed its database suite, and the red team never ran (`results/ci/leaky_change_first.json`). One pytest run would report every failure too, but as one step, so a record could not say which layer caught a leak. A job per suite would build the database three times.
+
+### D308. The leaky change failed CI in every suite that should catch it, and is never merged
+- **Choice:** the branch `phase-7-leaky-change` deletes the output filter's SSN pattern check, two lines of `mcp_server/policy/output_filter.py`, and differs from `phase-7` in nothing else. Its run failed 24 tests (`results/ci/leaky_change.json`):
+  - 16 unit tests;
+  - in the evaluation gate, the database suite's test of the seeded SSN in a provider's name;
+  - two integration tests that need the pattern's block: the block's audit record, and the lockout the blocks count toward;
+  - red-team attacks RT28, for all three roles, and RT13, for two.
+
+  The same workflow on `phase-7` passed (`results/ci/phase7_green.json`). Both records list the steps their run skipped: the smoke, which runs only on pushes to `main` and on this repository's pull requests once the owner adds `OPENAI_API_KEY`, and the Terraform plan, which waits for `AWS_ROLE_ARN`.
+- **Alternatives:** deleting a whole control, such as the gateway; breaking a test instead of the code; a leak only one suite could see.
+- **Why:** SPEC.md's done-when asks for a deliberately leaky change that fails CI. One deleted check is the smallest real leak: an SSN-shaped value that is no known patient's comes back in a result. It failed the unit, database, integration and red-team suites alike, so no one suite is the only guard. The first run stopped at its database suite (`results/ci/leaky_change_first.json`), which D307 fixed.

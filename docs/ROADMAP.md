@@ -76,7 +76,7 @@ Only you can do these. They are listed in the order they block the build.
   - apply `infra/bootstrap/` ([docs/DEPLOY.md](DEPLOY.md)), then set the repository variable `AWS_ROLE_ARN` to the role it creates;
   - add a CI-only OpenAI key, in an OpenAI project with its own monthly budget, as the repository secret `OPENAI_API_KEY`.
 
-  Without them CI skips the Terraform plan and the 30 smoke questions, and runs everything else.
+  Without them CI skips the Terraform plan and the 30 smoke questions, and runs everything else. Even with the key, the smoke runs only on this repository's pull requests and on pushes to `main`, never on a branch push.
 - [ ] **Install GitHub's CLI and sign in** (`winget install GitHub.cli`, then `gh auth login`), so Claude can open the Phase 7 pull requests and read their CI. Signing in to GitHub in the app's browser also works.
 - [ ] **Run `terraform apply` yourself**, reading every resource first. Deploy from scratch at least twice, record the demo, run `terraform destroy`, and check the Billing console the next day.
 
@@ -168,8 +168,10 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - the images and one `docker compose up` for the whole stack, with a development login per role;
   - the web app, the CI workflow with its smoke gate, and the Terraform stack with its bootstrap, deploy scripts and runbook, from three parallel sessions;
   - the RDS loader, rehearsed here against a PostgreSQL 17 whose master is no superuser (`results/deploy/rds_rehearsal.json`);
-  - the decisions, D224 to D303.
-- **Left:** the end-to-end test against the real stack (`results/web/e2e_roles.json`); CI green, with the smoke once the GitHub secret is set; the leaky change's failed run recorded; the pull requests; then the deploy, demo and destroy.
+  - CI green on `phase-7` (`results/ci/phase7_green.json`), and the leaky change failed in its unit, database, integration and red-team suites (`results/ci/leaky_change.json`);
+  - the live check the runbook names (`scripts/live_check.py`);
+  - the decisions, D224 to D308.
+- **Left:** the end-to-end test against the real stack (`results/web/e2e_roles.json`); the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; the pull requests; the review of the phase that SPEC.md's working pattern asks for; then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense
 

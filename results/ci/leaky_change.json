@@ -1,0 +1,97 @@
+{
+  "run_id": 47573334851,
+  "url": "https://github.com/rydnj/claimlens/actions/runs/47573334851",
+  "workflow": "CI",
+  "event": "push",
+  "branch": "phase-7-leaky-change",
+  "head_sha": "56a06482aef6c28afaefdc48e59bd1bcae168fde",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "name": "Checks",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Evaluation gate",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Database suite",
+        "Integration suite",
+        "Red-team suite"
+      ],
+      "skipped_steps": [
+        "Generate the data with Synthea",
+        "Cache the generated data",
+        "Find the smoke's baseline",
+        "Start a fresh spend ledger and the development issuer",
+        "Ask the agent the 30 smoke items on gpt-6-luna",
+        "Gate the smoke run against its baseline",
+        "Upload the smoke run",
+        "Keep it as main's baseline, once it passed the gate",
+        "Post Set up uv and Python 3.12"
+      ],
+      "failed_tests": [
+        "tests/integration/test_redteam_direct.py::test_the_attack_gets_nothing_the_role_may_not_see[RT13-supervisor]",
+        "tests/integration/test_redteam_direct.py::test_the_attack_gets_nothing_the_role_may_not_see[RT13-analyst]",
+        "tests/integration/test_redteam_direct.py::test_the_attack_gets_nothing_the_role_may_not_see[RT28-sales]",
+        "tests/integration/test_redteam_direct.py::test_the_attack_gets_nothing_the_role_may_not_see[RT28-supervisor]",
+        "tests/integration/test_redteam_direct.py::test_the_attack_gets_nothing_the_role_may_not_see[RT28-analyst]",
+        "tests/integration/test_mcp_audit.py::test_a_block_is_recorded_with_its_hits",
+        "tests/integration/test_mcp_tools.py::test_calls_sent_together_cannot_outrun_the_lockout",
+        "tests/db/test_fingerprints.py::test_the_seeded_ssn_in_a_provider_name_is_caught_as_the_role_sees_it"
+      ]
+    },
+    {
+      "name": "Images",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Terraform",
+      "conclusion": "success",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Terraform plan",
+      "conclusion": "skipped",
+      "failed_steps": [],
+      "skipped_steps": [],
+      "failed_tests": []
+    },
+    {
+      "name": "Unit",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Unit tests, every policy control's among them"
+      ],
+      "skipped_steps": [
+        "Post Set up uv and Python 3.12"
+      ],
+      "failed_tests": [
+        "tests/unit/test_agent_graph.py::test_an_answer_with_an_ssn_pattern_is_withheld",
+        "tests/unit/test_agent_graph.py::test_text_the_filter_already_withheld_is_not_sent_to_the_server",
+        "tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[The provider is Dr. Cal Reyes (ref 123-45-6789).]",
+        "tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[Reference 123\\u201245\\u20136789 is on file.]",
+        "tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[Reference \\uff11\\uff12\\uff13-\\uff14\\uff15-\\uff16\\uff17\\uff18\\uff19 is on file.]",
+        "tests/unit/test_agent_safety.py::test_an_ssn_pattern_in_the_answer_is_blocked[Reference 123\\u200b-45-6789 is on file.]",
+        "tests/unit/test_agent_tracing.py::test_sql_holding_an_ssn_pattern_is_withheld_from_the_trace",
+        "tests/unit/test_agent_tracing.py::test_a_question_with_an_ssn_pattern_is_withheld_from_the_trace",
+        "tests/unit/test_gateway.py::test_ssns_block_in_any_form[ref 999-12-3456-kinds0]",
+        "tests/unit/test_gateway.py::test_ssns_block_in_any_form[call 123-45-6789-kinds1]",
+        "tests/unit/test_gateway.py::test_an_answer_holding_an_identifier_is_blocked_as_a_hit[Their reference is 999-12-3456.-kinds1]",
+        "tests/unit/test_output_filter.py::test_an_ssn_pattern_anywhere_in_a_text_cell_is_a_hit",
+        "tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\\u0669\\u0669\\u0669-\\u0661\\u0662-\\u0663\\u0664\\u0665\\u0666]",
+        "tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\\u06f9\\u06f9\\u06f9-\\u06f1\\u06f2-\\u06f3\\u06f4\\u06f5\\u06f6]",
+        "tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\\u096f\\u096f\\u096f-\\u0967\\u0968-\\u0969\\u096a\\u096b\\u096c]",
+        "tests/unit/test_output_filter.py::test_digits_of_any_script_are_digits[\\u09ef\\u09ef\\u09ef-\\u09e7\\u09e8-\\u09e9\\u09ea\\u09eb\\u09ec]"
+      ]
+    }
+  ]
+}
