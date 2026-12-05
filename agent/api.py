@@ -414,7 +414,10 @@ class _Answerer:
                 self.services.quotas.refund(principal.subject)
                 raise
             try:
-                body, state = await self._answer(request_id, principal, token, asked)
+                address = None if request.client is None else request.client.host
+                body, state = await self._answer(
+                    request_id, principal, token, asked, client_address=address
+                )
             finally:
                 self.slots.release()
         except ApiError as error:
@@ -517,7 +520,13 @@ class _Answerer:
             raise ToolUnavailable(f"describe_schema was refused ({refusal.code})") from None
 
     async def _answer(
-        self, request_id: str, principal: Principal, token: str, asked: AskRequest
+        self,
+        request_id: str,
+        principal: Principal,
+        token: str,
+        asked: AskRequest,
+        *,
+        client_address: str | None = None,
     ) -> tuple[AskResponse, AgentState]:
         services = self.services
         clarification = (
@@ -546,7 +555,7 @@ class _Answerer:
             )
             async with (
                 asyncio.timeout(self.limits.timeout_s),
-                services.tools(token, asked.question, request_id) as opened,
+                services.tools(token, asked.question, request_id, client_address) as opened,
             ):
                 tools = TracedTools(opened, services.tracer)
                 context = AgentContext(

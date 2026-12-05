@@ -22,6 +22,7 @@ from agent.tools import (
     ToolRefusal,
     ToolUnavailable,
     connect,
+    mcp_headers,
     refusal,
 )
 from mcp_server.policy.output_filter import BEGIN, END, envelope
@@ -216,3 +217,11 @@ async def test_a_blocked_answer_check_is_a_refusal() -> None:
     with pytest.raises(ToolRefusal) as refused:
         await tools(FakeClient(error(text))).check_answer("The top patient is someone.")
     assert refused.value.code == "blocked"
+
+
+def test_the_mcp_requests_carry_the_token_and_the_clients_address() -> None:
+    assert mcp_headers("a.b.c", "203.0.113.9") == {
+        "Authorization": "Bearer a.b.c",
+        "X-Forwarded-For": "203.0.113.9",
+    }
+    assert mcp_headers("a.b.c", None) == {"Authorization": "Bearer a.b.c"}

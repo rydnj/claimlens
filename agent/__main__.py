@@ -30,6 +30,7 @@ from agent.tracing import langfuse_export, tracer_provider
 from mcp_server.config import QuestionLogSettings, ServerSettings
 from mcp_server.db import LoginFailedError, MissingCredentialError, QuestionLog
 from mcp_server.policy.auth import auth_problem, verifier_from
+from mcp_server.policy.forwarded import ForwardedClient, trusted_proxies
 
 PROBE_TIMEOUT_S = 3.0
 LOGIN_TIMEOUT_S = 10.0  # for the question log's first connection, at startup
@@ -155,13 +156,21 @@ def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServ
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = AgentSettings()
+    server = ServerSettings()
     try:
-        services = build_services(settings, ServerSettings())
+        trusted = trusted_proxies(server.cl_trusted_proxies)
+    except ValueError as error:
+        print(f"agent: {error}", file=sys.stderr)
+        return 2
+    try:
+        services = build_services(settings, server)
     except StartupError as error:
         print(f"agent: {error}", file=sys.stderr)
         return 2
     config = uvicorn_config(
-        create_app(services), host=settings.cl_agent_host, port=settings.cl_agent_port
+        ForwardedClient(create_app(services), trusted),
+        host=settings.cl_agent_host,
+        port=settings.cl_agent_port,
     )
     uvicorn.Server(config).run()
     return 0

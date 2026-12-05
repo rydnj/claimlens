@@ -120,10 +120,11 @@ class Tools(Protocol):
 
 
 class ToolsFactory(Protocol):
-    """Opens the tools for one request, with the user's token, question and request id."""
+    """Opens the tools for one request, with the user's token, question and request id,
+    and the client's address when the API knows it."""
 
     def __call__(
-        self, token: str, question: str, request_id: str
+        self, token: str, question: str, request_id: str, client_address: str | None = None
     ) -> AbstractAsyncContextManager[Tools]: ...
 
 
@@ -243,16 +244,33 @@ def _unwrap(result: CallToolResult) -> object:
         return None
 
 
+def mcp_headers(token: str, client_address: str | None) -> dict[str, str]:
+    """The headers of every request to the MCP server: the user's token, and the
+    client's address when the API knows it. The server trusts that address only from
+    the agent's own addresses (mcp_server.policy.forwarded; POLICY.md section 12)."""
+    headers = {"Authorization": f"Bearer {token}"}
+    if client_address:
+        headers["X-Forwarded-For"] = client_address
+    return headers
+
+
 @asynccontextmanager
 async def connect(
-    url: str, token: str, *, question: str, request_id: str, timeout_s: float = 60.0
+    url: str,
+    token: str,
+    *,
+    question: str,
+    request_id: str,
+    timeout_s: float = 60.0,
+    client_address: str | None = None,
 ) -> AsyncIterator[McpTools]:
-    """The tools over Streamable HTTP, sending `token` with every request. A failure to
-    connect is ToolUnavailable; errors raised while the tools are in use pass through."""
+    """The tools over Streamable HTTP, sending `token` (and the client's address) with
+    every request. A failure to connect is ToolUnavailable; errors raised while the
+    tools are in use pass through."""
     async with AsyncExitStack() as stack:
         try:
             http = await stack.enter_async_context(
-                httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=timeout_s)
+                httpx2.AsyncClient(headers=mcp_headers(token, client_address), timeout=timeout_s)
             )
             client = await stack.enter_async_context(
                 Client(
@@ -272,8 +290,13 @@ class McpToolsFactory:
     timeout_s: float = 60.0
 
     def __call__(
-        self, token: str, question: str, request_id: str
+        self, token: str, question: str, request_id: str, client_address: str | None = None
     ) -> AbstractAsyncContextManager[Tools]:
         return connect(
-            self.url, token, question=question, request_id=request_id, timeout_s=self.timeout_s
+            self.url,
+            token,
+            question=question,
+            request_id=request_id,
+            timeout_s=self.timeout_s,
+            client_address=client_address,
         )

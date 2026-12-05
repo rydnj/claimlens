@@ -1,0 +1,6 @@
+The client's address behind trusted proxies (POLICY.md sections 10 and 12, Phase 7)
+
+$ pytest tests/unit/test_client_address.py tests/unit/test_server_entry.py tests/unit/test_agent_entry.py tests/unit/test_agent_api.py tests/unit/test_agent_tools.py -q -rfE -p no:cacheprovider
+
+
+108 passed in 7.06s

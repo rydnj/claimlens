@@ -23,6 +23,7 @@ import agent.__main__ as entry
 from agent.config import AgentSettings
 from agent.tracing import tracer_provider
 from mcp_server.config import DatabaseSettings, QuestionLogSettings, ServerSettings
+from mcp_server.policy.forwarded import ForwardedClient
 from scripts import serving
 
 
@@ -72,9 +73,8 @@ def test_a_forwarded_address_is_ignored_when_served() -> None:
     assert response.text == "127.0.0.1"
 
 
-def test_the_entry_point_and_the_samples_run_serve_with_that_configuration(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def serve_agent_with_fakes(monkeypatch: pytest.MonkeyPatch) -> list[uvicorn.Config]:
+    """Run the entry point's serving with fakes; returns the configurations served."""
     served: list[uvicorn.Config] = []
 
     class FakeServer:
@@ -92,10 +92,36 @@ def test_the_entry_point_and_the_samples_run_serve_with_that_configuration(
     monkeypatch.setattr(entry, "create_app", lambda services: client_host)
     monkeypatch.setattr(uvicorn, "Server", FakeServer)
     monkeypatch.setattr(uvicorn, "run", serve_elsewhere)
+    return served
+
+
+def test_the_entry_point_and_the_samples_run_serve_with_that_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served = serve_agent_with_fakes(monkeypatch)
     assert entry.main() == 0
     (config,) = served
     assert config.proxy_headers is False
     assert serving.agent_config(client_host, free_port()).proxy_headers is False
+
+
+def test_the_agent_takes_forwarded_addresses_from_its_trusted_proxies_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CL_TRUSTED_PROXIES", "10.0.0.0/16")
+    served = serve_agent_with_fakes(monkeypatch)
+    assert entry.main() == 0
+    (config,) = served
+    assert config.proxy_headers is False
+    assert isinstance(config.app, ForwardedClient)
+    assert [str(network) for network in config.app.trusted] == ["10.0.0.0/16"]
+
+
+def test_the_agent_refuses_a_wildcard_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CL_TRUSTED_PROXIES", "*")
+    served = serve_agent_with_fakes(monkeypatch)
+    assert entry.main() == 2
+    assert served == []
 
 
 def test_the_question_log_settings_hold_one_password() -> None:

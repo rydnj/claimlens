@@ -640,3 +640,13 @@ async def test_a_cognito_token_needs_the_hosted_scope(issuer: DevIssuer, tmp_pat
     refused = await ask(agent, QUESTION, bearer=narrow)
     assert refused.status_code == 403
     assert f'scope="{COGNITO_SCOPE}"' in refused.headers["www-authenticate"]
+
+
+async def test_the_tools_carry_the_clients_address(issuer: DevIssuer, tmp_path: Path) -> None:
+    # The agent passes the address it trusts on to the MCP server, whose audit then
+    # records the user's address rather than the agent's (POLICY.md section 12).
+    tools = FakeToolsFactory(FakeTools(schema=SALES_SCHEMA))
+    bearer = token(issuer, Role.SALES)
+    response = await ask(services(issuer, tmp_path, tools=tools), QUESTION, bearer=bearer)
+    assert response.status_code == 200
+    assert tools.client_addresses == ["127.0.0.1"]  # httpx2's test transport's address

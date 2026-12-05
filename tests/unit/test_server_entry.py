@@ -18,6 +18,7 @@ import mcp_server.__main__ as entry
 from mcp_server import server
 from mcp_server.config import ServerSettings
 from mcp_server.policy.auth import COGNITO_SCOPE, SCOPE, Jwks, JwtVerifier
+from mcp_server.policy.forwarded import ForwardedClient
 
 COGNITO_ISSUER = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Test"
 RESOURCE = "http://mcp.claimlens.internal:8000/mcp"
@@ -113,3 +114,32 @@ def test_the_resource_server_asks_for_its_modes_scope(mode: str) -> None:
     auth = server.auth_settings(settings, verifier)
     assert auth.required_scopes == [SCOPE if mode == "local" else COGNITO_SCOPE]
     assert str(auth.resource_server_url) == RESOURCE
+
+
+def local_keys(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    jwks = tmp_path / "jwks.json"
+    jwks.write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("CL_JWKS_PATH", str(jwks))
+
+
+def test_the_entry_point_takes_forwarded_addresses_from_its_trusted_proxies_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    local_keys(monkeypatch, tmp_path)
+    monkeypatch.setenv("CL_TRUSTED_PROXIES", "10.0.0.0/16")
+    served = serve_with_fakes(monkeypatch)
+    assert entry.main() == 0
+    (config,) = served
+    assert config.proxy_headers is False  # uvicorn's own handling stays off
+    assert isinstance(config.app, ForwardedClient)
+    assert [str(network) for network in config.app.trusted] == ["10.0.0.0/16"]
+
+
+def test_the_entry_point_refuses_a_wildcard_proxy(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    local_keys(monkeypatch, tmp_path)
+    monkeypatch.setenv("CL_TRUSTED_PROXIES", "*")
+    served = serve_with_fakes(monkeypatch)
+    assert entry.main() == 1
+    assert served == []

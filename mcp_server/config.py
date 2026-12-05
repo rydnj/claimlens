@@ -80,6 +80,9 @@ class ServerSettings(_Base):
     cl_client_id: str | None = None
     cl_required_scope: str | None = None
     cl_jwks_json: str | None = None
+    # Addresses and ranges whose X-Forwarded-For is trusted (mcp_server.policy.forwarded):
+    # the VPC's range in the deployed stack, none locally. The agent reads it too.
+    cl_trusted_proxies: str = ""
     cl_mcp_host: str = "127.0.0.1"
     cl_mcp_port: int = 8000
 

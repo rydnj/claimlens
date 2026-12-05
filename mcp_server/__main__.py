@@ -17,6 +17,7 @@ import uvicorn
 
 from mcp_server.config import ServerSettings
 from mcp_server.policy.auth import auth_problem
+from mcp_server.policy.forwarded import ForwardedClient, trusted_proxies
 from mcp_server.server import StartupError, build_app, open_services, uvicorn_config
 
 LOG = logging.getLogger("claimlens")
@@ -32,12 +33,17 @@ def main() -> int:
         LOG.error("%s", problem)
         return 1
     try:
+        trusted = trusted_proxies(settings.cl_trusted_proxies)
+    except ValueError as error:
+        LOG.error("%s", error)  # noqa: TRY400 - the message says what to fix; no traceback
+        return 1
+    try:
         services = open_services()
     except StartupError as error:
         LOG.error("%s", error)  # noqa: TRY400 - the message says what to do; no traceback
         return 1
     try:
-        app = build_app(settings, services)
+        app = ForwardedClient(build_app(settings, services), trusted)
         config = uvicorn_config(
             app, host=settings.cl_mcp_host, port=settings.cl_mcp_port, log_level="info"
         )

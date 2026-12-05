@@ -177,14 +177,16 @@ class FakeToolsFactory:
         self.tokens: list[str] = []
         self.questions: list[str] = []
         self.request_ids: list[str] = []
+        self.client_addresses: list[str | None] = []
 
     @asynccontextmanager
     async def __call__(
-        self, token: str, question: str, request_id: str
+        self, token: str, question: str, request_id: str, client_address: str | None = None
     ) -> AsyncIterator[FakeTools]:
         self.tokens.append(token)
         self.questions.append(question)
         self.request_ids.append(request_id)
+        self.client_addresses.append(client_address)
         if self.error is not None:
             raise self.error
         yield self.tools
