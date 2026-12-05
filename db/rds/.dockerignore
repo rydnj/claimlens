@@ -1,0 +1,4 @@
+# The loader's build context is this folder; only these two files go in.
+*
+!load.py
+!requirements.txt

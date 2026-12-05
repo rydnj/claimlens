@@ -1,0 +1,37 @@
+{
+  "made_at": "2026-12-05T20:25:32+00:00",
+  "pg_dump": "pg_dump (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)",
+  "file": "data/rds/claimlens.dump",
+  "format": "custom",
+  "compression": "zstd",
+  "excluded_schemas": [
+    "raw",
+    "seed",
+    "ext"
+  ],
+  "excluded_extensions": [
+    "pgcrypto"
+  ],
+  "excluded_table_data": [
+    "audit.*"
+  ],
+  "bytes": 248077943,
+  "sha256": "df0c9e4938997af198553d3db0ba0ab8bd1641cb409f52e837e81ac67c57d47a",
+  "seconds": 16.2,
+  "entries": 218,
+  "entries_by_schema": {
+    "audit": 39,
+    "mart": 91,
+    "pg_catalog": 9,
+    "policy": 13,
+    "public": 1,
+    "v_analyst": 27,
+    "v_sales": 11,
+    "v_supervisor": 27
+  },
+  "data_entries_by_schema": {
+    "mart": 19,
+    "policy": 2
+  },
+  "audit_data_entries": 0
+}

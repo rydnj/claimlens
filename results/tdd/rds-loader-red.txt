@@ -1,0 +1,7 @@
+The RDS loader: verifiers only, the local build's roles, each login its own schema (Phase 7)
+
+$ pytest tests/unit/test_rds_loader.py -q -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_rds_loader.py - FileNotFoundError: [Errno 2] No such fi...
+
+1 error in 0.19s

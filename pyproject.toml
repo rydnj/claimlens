@@ -48,12 +48,17 @@ ignore = [
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["mcp_server", "datagen", "agent", "evals", "scripts", "tests"]
+files = ["mcp_server", "datagen", "agent", "evals", "scripts", "tests", "db/rds"]
 plugins = ["pydantic.mypy"]
 
 # scipy ships no type information; the build's sales audit (datagen/sales_audit.py) imports it.
 [[tool.mypy.overrides]]
 module = ["scipy", "scipy.*"]
+ignore_missing_imports = true
+
+# The RDS loader's image installs boto3 (db/rds/requirements.txt); this project does not.
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

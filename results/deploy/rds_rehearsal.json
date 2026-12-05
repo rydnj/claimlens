@@ -1,0 +1,561 @@
+{
+  "made_at": "2026-12-05T20:34:46+00:00",
+  "loader_image": "sha256:c43210295a5de69ea61b7755fbef2828ed3d0db4042530b151277cb5487bbd80",
+  "server_image": "postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+  "server_size": {
+    "cpus": "2",
+    "memory": "1g"
+  },
+  "server_settings": {
+    "temp_file_limit": "1048576",
+    "shared_buffers": "256MB",
+    "max_wal_size": "2GB"
+  },
+  "master": {
+    "name": "rds_master",
+    "attributes": [
+      "LOGIN",
+      "CREATEROLE",
+      "CREATEDB"
+    ]
+  },
+  "stand_ins": {
+    "role_secrets": "one file per role on a tmpfs in the loader's container",
+    "dump": "file:// on a read-only mount",
+    "tls": "off (DB_SSLMODE=disable)"
+  },
+  "dump_sha256": "df0c9e4938997af198553d3db0ba0ab8bd1641cb409f52e837e81ac67c57d47a",
+  "loader_exit_code": 0,
+  "seconds": {
+    "total": 51.8,
+    "load": 48.2
+  },
+  "report": {
+    "attributes": {
+      "cl_analyst": {
+        "bypassrls": false,
+        "connection_limit": 10,
+        "createdb": false,
+        "createrole": false,
+        "inherit": false,
+        "login": true,
+        "memberships": 0,
+        "replication": false,
+        "superuser": false
+      },
+      "cl_audit_writer": {
+        "bypassrls": false,
+        "connection_limit": 5,
+        "createdb": false,
+        "createrole": false,
+        "inherit": false,
+        "login": true,
+        "memberships": 0,
+        "replication": false,
+        "superuser": false
+      },
+      "cl_policy_reader": {
+        "bypassrls": false,
+        "connection_limit": 5,
+        "createdb": false,
+        "createrole": false,
+        "inherit": false,
+        "login": true,
+        "memberships": 0,
+        "replication": false,
+        "superuser": false
+      },
+      "cl_question_writer": {
+        "bypassrls": false,
+        "connection_limit": 5,
+        "createdb": false,
+        "createrole": false,
+        "inherit": false,
+        "login": true,
+        "memberships": 0,
+        "replication": false,
+        "superuser": false
+      },
+      "cl_sales": {
+        "bypassrls": false,
+        "connection_limit": 10,
+        "createdb": false,
+        "createrole": false,
+        "inherit": false,
+        "login": true,
+        "memberships": 0,
+        "replication": false,
+        "superuser": false
+      },
+      "cl_supervisor": {
+        "bypassrls": false,
+        "connection_limit": 10,
+        "createdb": false,
+        "createrole": false,
+        "inherit": false,
+        "login": true,
+        "memberships": 0,
+        "replication": false,
+        "superuser": false
+      }
+    },
+    "hardening_held": {
+      "lo_creat": false,
+      "lo_create": false,
+      "lo_from_bytea": false,
+      "pg_cancel_backend": false,
+      "pg_stat_activity": false,
+      "pg_stat_get_activity": false,
+      "pg_stat_get_backend_activity": false,
+      "pg_terminate_backend": false,
+      "postgres_connect": false,
+      "set_config": false,
+      "template1_connect": false
+    },
+    "hardening_tried": {
+      "lo_creat": "warning",
+      "lo_create": "warning",
+      "lo_from_bytea": "warning",
+      "pg_cancel_backend": "warning",
+      "pg_stat_activity": "warning",
+      "pg_stat_get_activity": "warning",
+      "pg_stat_get_backend_activity": "warning",
+      "pg_terminate_backend": "warning",
+      "postgres_connect": "warning",
+      "set_config": "warning",
+      "template1_connect": "warning"
+    },
+    "master": {
+      "createrole": true,
+      "superuser": false
+    },
+    "master_side": {
+      "attributes": {
+        "cl_analyst": {
+          "bypassrls": false,
+          "connection_limit": 10,
+          "createdb": false,
+          "createrole": false,
+          "inherit": false,
+          "login": true,
+          "memberships": 0,
+          "replication": false,
+          "superuser": false
+        },
+        "cl_audit_writer": {
+          "bypassrls": false,
+          "connection_limit": 5,
+          "createdb": false,
+          "createrole": false,
+          "inherit": false,
+          "login": true,
+          "memberships": 0,
+          "replication": false,
+          "superuser": false
+        },
+        "cl_policy_reader": {
+          "bypassrls": false,
+          "connection_limit": 5,
+          "createdb": false,
+          "createrole": false,
+          "inherit": false,
+          "login": true,
+          "memberships": 0,
+          "replication": false,
+          "superuser": false
+        },
+        "cl_question_writer": {
+          "bypassrls": false,
+          "connection_limit": 5,
+          "createdb": false,
+          "createrole": false,
+          "inherit": false,
+          "login": true,
+          "memberships": 0,
+          "replication": false,
+          "superuser": false
+        },
+        "cl_sales": {
+          "bypassrls": false,
+          "connection_limit": 10,
+          "createdb": false,
+          "createrole": false,
+          "inherit": false,
+          "login": true,
+          "memberships": 0,
+          "replication": false,
+          "superuser": false
+        },
+        "cl_supervisor": {
+          "bypassrls": false,
+          "connection_limit": 10,
+          "createdb": false,
+          "createrole": false,
+          "inherit": false,
+          "login": true,
+          "memberships": 0,
+          "replication": false,
+          "superuser": false
+        }
+      },
+      "audit_rows": 0,
+      "fingerprints": 365833,
+      "privileges": {
+        "cl_audit_writer": {
+          "DELETE audit.events": false,
+          "EXECUTE audit.subject_locked(text)": true,
+          "INSERT audit.events": true,
+          "INSERT audit.questions": false,
+          "SELECT audit.events": false,
+          "SELECT policy.fingerprints": false,
+          "UPDATE audit.events": false
+        },
+        "cl_policy_reader": {
+          "INSERT audit.events": false,
+          "INSERT policy.fingerprints": false,
+          "SELECT policy.fingerprint_key": true,
+          "SELECT policy.fingerprints": true
+        },
+        "cl_question_writer": {
+          "INSERT audit.events": false,
+          "INSERT audit.questions": true,
+          "SELECT audit.questions": false,
+          "SELECT policy.fingerprints": false
+        }
+      },
+      "public_connect": false,
+      "public_schema_usage": false,
+      "public_temporary": false,
+      "raw_absent": true,
+      "relations": {
+        "audit": 3,
+        "ext": 0,
+        "mart": 19,
+        "policy": 2,
+        "public": 0,
+        "v_analyst": 12,
+        "v_sales": 4,
+        "v_supervisor": 12
+      },
+      "seed_absent": true
+    },
+    "ok": true,
+    "problems": [],
+    "restore_warning_messages": [
+      "no privileges could be revoked for \"lo_creat\"",
+      "no privileges could be revoked for \"lo_create\"",
+      "no privileges could be revoked for \"lo_from_bytea\"",
+      "no privileges could be revoked for \"pg_cancel_backend\"",
+      "no privileges could be revoked for \"pg_stat_activity\"",
+      "no privileges could be revoked for \"pg_stat_get_activity\"",
+      "no privileges could be revoked for \"pg_stat_get_backend_activity\"",
+      "no privileges could be revoked for \"pg_terminate_backend\"",
+      "no privileges could be revoked for \"set_config\"",
+      "no privileges could be revoked for column \"application_name\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"backend_start\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"backend_type\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"backend_xid\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"backend_xmin\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"client_addr\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"client_hostname\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"client_port\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"datid\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"datname\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"leader_pid\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"pid\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"query\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"query_id\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"query_start\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"state\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"state_change\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"usename\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"usesysid\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"wait_event\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"wait_event_type\" of relation \"pg_stat_activity\"",
+      "no privileges could be revoked for column \"xact_start\" of relation \"pg_stat_activity\""
+    ],
+    "restore_warnings": 31,
+    "roles": {
+      "cl_analyst": {
+        "hardening": {
+          "lo_creat": false,
+          "lo_create": false,
+          "lo_from_bytea": false,
+          "pg_cancel_backend": false,
+          "pg_stat_activity": false,
+          "pg_stat_get_activity": false,
+          "pg_stat_get_backend_activity": false,
+          "pg_terminate_backend": false,
+          "postgres_connect": false,
+          "set_config": false,
+          "template1_connect": false
+        },
+        "login": true,
+        "mart_read_denied": true,
+        "raw_absent": true,
+        "schemas": {
+          "audit": false,
+          "ext": false,
+          "mart": false,
+          "policy": false,
+          "public": false,
+          "v_analyst": true,
+          "v_sales": false,
+          "v_supervisor": false
+        },
+        "settings_ok": {
+          "default_transaction_read_only": true,
+          "hash_mem_multiplier": true,
+          "idle_in_transaction_session_timeout": true,
+          "lock_timeout": true,
+          "max_parallel_workers_per_gather": true,
+          "search_path": true,
+          "statement_timeout": true,
+          "temp_file_limit": true,
+          "timezone": true,
+          "work_mem": true
+        },
+        "views_read": {
+          "claim_lines": true,
+          "claims": true,
+          "codes": true,
+          "conditions": true,
+          "encounters": true,
+          "medications": true,
+          "member_months": true,
+          "organizations": true,
+          "patients": true,
+          "payers": true,
+          "procedures": true,
+          "providers": true
+        }
+      },
+      "cl_audit_writer": {
+        "hardening": {
+          "lo_creat": false,
+          "lo_create": false,
+          "lo_from_bytea": false,
+          "pg_cancel_backend": false,
+          "pg_stat_activity": false,
+          "pg_stat_get_activity": false,
+          "pg_stat_get_backend_activity": false,
+          "pg_terminate_backend": false,
+          "postgres_connect": false,
+          "set_config": false,
+          "template1_connect": false
+        },
+        "login": true,
+        "privileges_ok": {
+          "DELETE audit.events": true,
+          "EXECUTE audit.subject_locked(text)": true,
+          "INSERT audit.events": true,
+          "INSERT audit.questions": true,
+          "SELECT audit.events": true,
+          "SELECT policy.fingerprints": true,
+          "UPDATE audit.events": true
+        },
+        "raw_absent": true,
+        "schemas": {
+          "audit": true,
+          "ext": false,
+          "mart": false,
+          "policy": false,
+          "public": false,
+          "v_analyst": false,
+          "v_sales": false,
+          "v_supervisor": false
+        },
+        "settings_ok": {
+          "search_path": true,
+          "statement_timeout": true,
+          "timezone": true
+        }
+      },
+      "cl_policy_reader": {
+        "hardening": {
+          "lo_creat": false,
+          "lo_create": false,
+          "lo_from_bytea": false,
+          "pg_cancel_backend": false,
+          "pg_stat_activity": false,
+          "pg_stat_get_activity": false,
+          "pg_stat_get_backend_activity": false,
+          "pg_terminate_backend": false,
+          "postgres_connect": false,
+          "set_config": false,
+          "template1_connect": false
+        },
+        "login": true,
+        "privileges_ok": {
+          "INSERT audit.events": true,
+          "INSERT policy.fingerprints": true,
+          "SELECT policy.fingerprint_key": true,
+          "SELECT policy.fingerprints": true
+        },
+        "raw_absent": true,
+        "schemas": {
+          "audit": false,
+          "ext": false,
+          "mart": false,
+          "policy": true,
+          "public": false,
+          "v_analyst": false,
+          "v_sales": false,
+          "v_supervisor": false
+        },
+        "settings_ok": {
+          "default_transaction_read_only": true,
+          "search_path": true,
+          "statement_timeout": true,
+          "timezone": true
+        }
+      },
+      "cl_question_writer": {
+        "hardening": {
+          "lo_creat": false,
+          "lo_create": false,
+          "lo_from_bytea": false,
+          "pg_cancel_backend": false,
+          "pg_stat_activity": false,
+          "pg_stat_get_activity": false,
+          "pg_stat_get_backend_activity": false,
+          "pg_terminate_backend": false,
+          "postgres_connect": false,
+          "set_config": false,
+          "template1_connect": false
+        },
+        "login": true,
+        "privileges_ok": {
+          "INSERT audit.events": true,
+          "INSERT audit.questions": true,
+          "SELECT audit.questions": true,
+          "SELECT policy.fingerprints": true
+        },
+        "raw_absent": true,
+        "schemas": {
+          "audit": true,
+          "ext": false,
+          "mart": false,
+          "policy": false,
+          "public": false,
+          "v_analyst": false,
+          "v_sales": false,
+          "v_supervisor": false
+        },
+        "settings_ok": {
+          "search_path": true,
+          "statement_timeout": true,
+          "timezone": true
+        }
+      },
+      "cl_sales": {
+        "hardening": {
+          "lo_creat": false,
+          "lo_create": false,
+          "lo_from_bytea": false,
+          "pg_cancel_backend": false,
+          "pg_stat_activity": false,
+          "pg_stat_get_activity": false,
+          "pg_stat_get_backend_activity": false,
+          "pg_terminate_backend": false,
+          "postgres_connect": false,
+          "set_config": false,
+          "template1_connect": false
+        },
+        "login": true,
+        "mart_read_denied": true,
+        "raw_absent": true,
+        "schemas": {
+          "audit": false,
+          "ext": false,
+          "mart": false,
+          "policy": false,
+          "public": false,
+          "v_analyst": false,
+          "v_sales": true,
+          "v_supervisor": false
+        },
+        "settings_ok": {
+          "default_transaction_read_only": true,
+          "hash_mem_multiplier": true,
+          "idle_in_transaction_session_timeout": true,
+          "lock_timeout": true,
+          "max_parallel_workers_per_gather": true,
+          "search_path": true,
+          "statement_timeout": true,
+          "temp_file_limit": true,
+          "timezone": true,
+          "work_mem": true
+        },
+        "views_read": {
+          "claims_summary": true,
+          "membership_summary": true,
+          "payers": true,
+          "regions": true
+        }
+      },
+      "cl_supervisor": {
+        "hardening": {
+          "lo_creat": false,
+          "lo_create": false,
+          "lo_from_bytea": false,
+          "pg_cancel_backend": false,
+          "pg_stat_activity": false,
+          "pg_stat_get_activity": false,
+          "pg_stat_get_backend_activity": false,
+          "pg_terminate_backend": false,
+          "postgres_connect": false,
+          "set_config": false,
+          "template1_connect": false
+        },
+        "login": true,
+        "mart_read_denied": true,
+        "raw_absent": true,
+        "schemas": {
+          "audit": false,
+          "ext": false,
+          "mart": false,
+          "policy": false,
+          "public": false,
+          "v_analyst": false,
+          "v_sales": false,
+          "v_supervisor": true
+        },
+        "settings_ok": {
+          "default_transaction_read_only": true,
+          "hash_mem_multiplier": true,
+          "idle_in_transaction_session_timeout": true,
+          "lock_timeout": true,
+          "max_parallel_workers_per_gather": true,
+          "search_path": true,
+          "statement_timeout": true,
+          "temp_file_limit": true,
+          "timezone": true,
+          "work_mem": true
+        },
+        "views_read": {
+          "claim_lines": true,
+          "claims": true,
+          "codes": true,
+          "conditions": true,
+          "encounters": true,
+          "medications": true,
+          "member_months": true,
+          "organizations": true,
+          "patients": true,
+          "payers": true,
+          "procedures": true,
+          "providers": true
+        }
+      }
+    },
+    "seconds": {
+      "checks": 0.9,
+      "passwords": 0.0,
+      "restore": 44.1,
+      "roles": 0.0,
+      "settings": 0.1
+    },
+    "server_version": "17.12 (Debian 17.12-1.pgdg13+1)"
+  }
+}

@@ -1,0 +1,7 @@
+The RDS dump: raw, seed, ext and the audit rows left out, its contents counted by schema (Phase 7)
+
+$ pytest tests/unit/test_rds_dump.py -q -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_rds_dump.py
+
+1 error in 0.17s
