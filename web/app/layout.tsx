@@ -6,6 +6,7 @@ import { ConfigError } from "@/lib/config";
 import { pageSession } from "@/lib/page-session";
 import type { Role } from "@/lib/roles";
 
+import "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {

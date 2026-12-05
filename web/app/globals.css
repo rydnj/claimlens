@@ -1,51 +1,83 @@
-/* ClaimLens: system fonts only (the CSP allows no font downloads), light and dark. */
+/* ClaimLens in the designtheory language (docs/DESIGN.md): Slate by night (Nocturne), and by
+   day Paper in a lacquer case (Daylight). Light marks state only; gold marks the record in
+   focus only. Cinzel sets the app's name, titles and the record in focus; IBM Plex Sans the
+   civic text; JetBrains Mono identifiers, SQL and figures. The fonts are bundled with the
+   app, so the content security policy's default-src 'self' covers them. */
+
 :root {
   color-scheme: light dark;
-  --text: #1c2430;
-  --muted: #5b6676;
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-strong: #eef1f5;
-  --border: #dde2e8;
-  --border-strong: #b9c2cd;
-  --input-bg: #ffffff;
-  --code-bg: #f0f3f7;
-  --accent: #2f5d8a;
-  --accent-strong: #244a6f;
-  --accent-text: #ffffff;
-  --ok: #2b7a4b;
-  --warn: #a3561c;
-  --warn-bg: #fdf3ea;
-  --kind-model: #e7e1f7;
-  --kind-tool: #def0e6;
-  --kind-graph: #e1ebf7;
-  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+
+  /* Daylight: paper */
+  --ground: oklch(0.962 0.01 85);
+  --dial: oklch(0.99 0.005 85);
+  --raised: oklch(0.998 0.002 85);
+  --line: oklch(0.875 0.012 80);
+  --rule: oklch(0.77 0.016 75);
+  --ink: oklch(0.2 0.012 60);
+  --ink-2: oklch(0.4 0.014 65);
+  --ink-3: oklch(0.5 0.014 70);
+
+  /* The lacquer case: dark, so it borrows Nocturne's signals and gold (below). */
+  --case: oklch(0.24 0.012 60);
+  --case-ink: oklch(0.955 0.01 85);
+  --case-ink-2: oklch(0.78 0.014 80);
+  --case-rule: var(--case);
+
+  --alert: oklch(0.58 0.21 12);
+  --caution: oklch(0.635 0.147 60);
+  --live: oklch(0.5 0.14 250);
+  --done: oklch(0.6 0.1 195);
+  --gold-line: oklch(0.45 0.09 82);
+  --gold-leaf: oklch(0.84 0.11 90);
+  --tint: 12%;
+
+  --face-inscription: "Cinzel", Georgia, serif;
+  --face-civic: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --face-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #e6e9ee;
-    --muted: #9aa5b4;
-    --bg: #12161c;
-    --surface: #1a2029;
-    --surface-strong: #232b36;
-    --border: #2c3541;
-    --border-strong: #3d4856;
-    --input-bg: #10141a;
-    --code-bg: #10141a;
-    --accent: #6c9fd1;
-    --accent-strong: #8ab4de;
-    --accent-text: #0d1117;
-    --ok: #6fcf97;
-    --warn: #f2a65a;
-    --warn-bg: #2a1f14;
-    --kind-model: #352f4a;
-    --kind-tool: #23382c;
-    --kind-graph: #22324a;
+    /* Nocturne: slate */
+    --ground: oklch(0.17 0.014 255);
+    --dial: oklch(0.145 0.013 255);
+    --raised: oklch(0.25 0.016 255);
+    --line: oklch(0.305 0.016 255);
+    --rule: oklch(0.405 0.018 255);
+    --ink: oklch(0.945 0.008 250);
+    --ink-2: oklch(0.785 0.014 250);
+    --ink-3: oklch(0.655 0.016 250);
+
+    --case: oklch(0.22 0.016 255);
+    --case-ink: var(--ink);
+    --case-ink-2: var(--ink-2);
+    --case-rule: var(--rule);
+
+    --alert: oklch(0.58 0.21 12);
+    --caution: oklch(0.68 0.144 72);
+    --live: oklch(0.74 0.13 235);
+    --done: oklch(0.92 0.09 170);
+    --gold-line: oklch(0.8 0.11 88);
+    --gold-leaf: oklch(0.3 0.05 85);
+    --tint: 16%;
   }
 }
 
-* {
+/* A signal follows its local ground: in the dark lacquer case, signals and gold take their
+   Nocturne values. */
+@media (prefers-color-scheme: light) {
+  .site-header {
+    --caution: oklch(0.68 0.144 72);
+    --live: oklch(0.74 0.13 235);
+    --done: oklch(0.92 0.09 170);
+    --gold-line: oklch(0.8 0.11 88);
+    --gold-leaf: oklch(0.3 0.05 85);
+  }
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -59,84 +91,178 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  line-height: 1.5;
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.55 var(--face-civic);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: var(--face-inscription);
+  font-weight: 500;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.22;
+  letter-spacing: 0.05em;
+}
+
+p {
+  max-width: 72ch;
 }
 
 a {
-  color: var(--accent);
+  color: inherit;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
 }
 
 code,
 pre {
-  font-family: var(--mono);
+  font-family: var(--face-mono);
 }
 
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Buttons: a hairline by default; the one commit action on a screen is a block of ink. */
 button {
-  padding: 0.5rem 1.1rem;
-  border: 0;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--accent-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 
-button:disabled {
-  opacity: 0.55;
+.commit {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--dial);
+  font-weight: 600;
+}
+
+.commit:focus-visible {
+  outline-offset: 3px;
+}
+
+button:disabled,
+.commit:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-3);
+  font-weight: 400;
   cursor: not-allowed;
 }
 
+.mono {
+  font-family: var(--face-mono);
+  font-size: 0.9em;
+}
+
+/* The case: the app's chrome. */
 .site-header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.75rem;
-  padding: 0.85rem 1.5rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  gap: 0.35rem 1.25rem;
+  padding: 0.8rem max(1.5rem, calc((100% - 68rem) / 2 + 1.5rem));
+  border-bottom: 1px solid var(--case-rule);
+  background: var(--case);
+  color: var(--case-ink);
+}
+
+.site-header :focus-visible {
+  outline-color: var(--case-ink);
 }
 
 .brand {
-  color: var(--text);
-  font-size: 1.2rem;
-  font-weight: 700;
+  color: var(--case-ink);
+  font-family: var(--face-inscription);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-decoration: none;
 }
 
 .tagline {
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--case-ink-2);
+  font-size: 0.85rem;
 }
 
 .account {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
   margin-left: auto;
+  color: var(--case-ink-2);
+  font-size: 0.875rem;
+}
+
+.account a {
+  color: var(--case-ink);
+  text-decoration-color: var(--case-ink-2);
+}
+
+.account .role-name {
+  color: var(--case-ink);
 }
 
 .role-name {
-  font-weight: 700;
+  font-family: var(--face-mono);
+  font-size: 0.92em;
+  font-weight: 500;
 }
 
 .page {
   flex: 1;
   width: 100%;
-  max-width: 64rem;
+  max-width: 68rem;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 2rem 1.5rem 2.5rem;
 }
 
 .lead {
-  color: var(--muted);
+  margin: 0 0 1.5rem;
+  color: var(--ink-2);
+  font-size: 1.02rem;
 }
 
 .site-footer {
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.85rem;
+  padding: 1rem max(1.5rem, calc((100% - 68rem) / 2 + 1.5rem));
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+
+@media (forced-colors: active) {
+  .commit {
+    border: 1px solid ButtonText;
+  }
 }

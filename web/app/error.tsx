@@ -7,7 +7,7 @@ export default function PageError({ reset }: { error: Error & { digest?: string 
     <>
       <h1>Something went wrong</h1>
       <p>The page could not be shown.</p>
-      <button type="button" onClick={() => reset()}>
+      <button type="button" className="commit" onClick={() => reset()}>
         Try again
       </button>
     </>

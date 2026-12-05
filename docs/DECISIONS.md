@@ -2512,3 +2512,34 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - **L9, a successful question logs no request id:** DEPLOY.md already says so; logging every request's id in the web and the agent is an improvement.
 - **Alternatives:** fixing each now.
 - **Why:** none of them exposes data. M2 changes the design the owner approved, and the rest change little before the first deploy, which the owner is waiting to run.
+
+## Phase 7: the web app's design language (2026-12-05; [docs/DESIGN.md](DESIGN.md))
+
+### D314. The web app wears the owner's design language, and follows the visitor's light or dark setting
+- **Choice:** the first direction of the owner's design language, *designtheory*, as the owner chose it. By night it is Nocturne, a slate ground; by day, Daylight, paper in a dark lacquer case. The app follows `prefers-color-scheme`. Every value is a custom property at the top of `web/app/globals.css`, and `docs/DESIGN.md` says how the app applies them. Its rules, as the app keeps them:
+  - light marks state only, through four signals beside words in ink;
+  - gold marks the record in focus only: a gilt seam under an answer, and a plain line under a refusal, an error or a question back;
+  - the one commit action on a screen is a block of ink: Ask, Send reply or the hosted login;
+  - Cinzel sets titles of up to 32 characters, and a longer question goes under the short title "Your question".
+- **Alternatives:**
+  - the plain system-font theme the web session built;
+  - a component library or a utility-class framework;
+  - a theme switch in the page.
+- **Why:** the owner asked for their own language. It was made for screens that keep records, where the state and the record in focus matter most, and that is what the answer page is. A library would bring its own look and, with many of them, inline styles that the content security policy forbids. A switch would need a script and stored state, for what the visitor's system already says. An answer is the only record the page shows. Gilding a refusal would spend gold on what is not one, and its signal already gives its state.
+
+### D315. The fonts are bundled from pinned packages, so no visitor's browser contacts a font host
+- **Choice:** three packages, each pinned exactly in `web/package-lock.json` with its integrity hash: `@fontsource/cinzel`, `@fontsource/ibm-plex-sans` and `@fontsource/jetbrains-mono`, under the SIL Open Font License. `web/app/fonts.ts` imports the weights the app uses, and the build serves them from the site itself.
+- **Alternatives:**
+  - Google Fonts' own servers;
+  - `next/font/google`, which fetches the fonts from Google at build time;
+  - font files copied into the repository;
+  - system fonts only, as before.
+- **Why:** the content security policy stays as POLICY.md states it, since `default-src 'self'` covers fonts served by the site. Google's servers would need the policy opened to their hosts, and would tell Google of every visit. Fetching at build time would make CI and the image build depend on Google being up. Copied files would have no pinned source to update from. System fonts are not the language.
+
+### D316. The signal glyphs are CSS masks over empty spans, never inline SVG
+- **Choice:** each glyph is an empty span. Its background is the signal's colour, masked by the language's 16-pixel shape (`web/app/components/signals/`). The shape's cut-outs are holes in the mask, and the build bundles the files.
+- **Alternatives:**
+  - inline `<svg>`, as the language's own plates draw them;
+  - an `<img>` per glyph;
+  - an icon font.
+- **Why:** the test for injected markup forbids `svg` and `img` anywhere in the result and trace views (`tests/plain-text.test.tsx`). An exception for a decoration would weaken a security test. A mask needs no exception, since the bundled files are images from the site itself, which `img-src 'self'` allows. The plates fill their cut-outs with the ground's colour. Holes work on any surface instead, the tinted notices included. An icon font would add a fourth face to download.

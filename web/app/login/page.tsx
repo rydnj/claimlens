@@ -6,6 +6,7 @@ import { loginMessage } from "@/lib/messages";
 import { pageSession } from "@/lib/page-session";
 import { ROLES } from "@/lib/roles";
 
+import { Signal } from "../components/Signal";
 import styles from "./login.module.css";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -29,6 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <h1>Log in</h1>
       {message !== null && (
         <p className={styles.notice} role="alert" data-testid="login-error">
+          <Signal kind="caution" />
           {message}
         </p>
       )}
@@ -49,17 +51,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
       {config.authMode === "dev" && dev && (
         <>
-          <p>
+          <p className="lead">
             Local login: pick a role. The dev issuer on this machine gives the web a token for it; the agent and the MCP
             server check it as they would Cognito&apos;s.
           </p>
           <ul className={styles.roles}>
             {ROLES.map((role) => (
-              <li key={role}>
-                <a className={styles.primary} href={`/api/auth/dev-login?role=${role}`} data-testid={`login-${role}`}>
+              <li key={role} className={styles.role}>
+                <h2 className={styles.roleName}>{role}</h2>
+                <p className={styles.note}>{ROLE_NOTES[role]}</p>
+                <a className={styles.choose} href={`/api/auth/dev-login?role=${role}`} data-testid={`login-${role}`}>
                   Log in as {role}
                 </a>
-                <span className={styles.note}>{ROLE_NOTES[role]}</span>
               </li>
             ))}
           </ul>
@@ -68,6 +71,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
       {config.authMode === "dev" && !dev && (
         <p className={styles.notice} role="alert">
+          <Signal kind="caution" />
           Dev login is off: it works only when the app runs on this machine, on http://localhost or http://127.0.0.1.
         </p>
       )}

@@ -1,0 +1,60 @@
+/* A signal's glyph: its colour, masked by its shape. The cut-outs are holes in the mask,
+   so the local ground shows through them on any surface. */
+.signal {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: var(--ink);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.signal[data-signal="alert"] {
+  background-color: var(--alert);
+  -webkit-mask-image: url("./signals/alert.svg");
+  mask-image: url("./signals/alert.svg");
+}
+
+.signal[data-signal="caution"] {
+  background-color: var(--caution);
+  -webkit-mask-image: url("./signals/caution.svg");
+  mask-image: url("./signals/caution.svg");
+}
+
+.signal[data-signal="live"] {
+  background-color: var(--live);
+  -webkit-mask-image: url("./signals/live.svg");
+  mask-image: url("./signals/live.svg");
+}
+
+/* Success: the check is lit for four seconds, then settles to ink; its word stays. */
+.signal[data-signal="done"] {
+  background-color: var(--ink);
+  -webkit-mask-image: url("./signals/done.svg");
+  mask-image: url("./signals/done.svg");
+  animation: lit 4.6s ease-in forwards;
+}
+
+@keyframes lit {
+  0%,
+  87% {
+    background-color: var(--done);
+  }
+  100% {
+    background-color: var(--ink);
+  }
+}
+
+@media (forced-colors: active) {
+  .signal,
+  .signal[data-signal] {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+    animation: none;
+  }
+}

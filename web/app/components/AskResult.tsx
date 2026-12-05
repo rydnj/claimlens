@@ -1,6 +1,7 @@
-import type { AskResponse, Cell, Query } from "@/lib/types";
+import type { AskResponse, Cell, Column, Query } from "@/lib/types";
 
 import styles from "./AskResult.module.css";
+import { Signal, type SignalKind } from "./Signal";
 
 // One answer from the agent. Every value from the agent (the answer, column names, cells,
 // SQL, the metric) is a React text child, so React escapes it: markup and markdown show as
@@ -17,6 +18,27 @@ const STATUS_LABELS: Record<AskResponse["status"], string> = {
   failed: "Not answered",
 };
 
+// Light marks state only: each status shows its signal beside its word (docs/DESIGN.md).
+const STATUS_SIGNALS: Record<AskResponse["status"], SignalKind> = {
+  answered: "done",
+  clarify: "caution",
+  declined: "caution",
+  blocked: "alert",
+  failed: "alert",
+};
+
+/** Cinzel sets a title of up to 32 characters, in the scripts it has. */
+export const INSCRIPTION_LIMIT = 32;
+const INSCRIPTION_SCRIPTS = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u;
+const SHORT_TITLE = "Your question";
+
+export function fitsInscription(title: string): boolean {
+  return [...title].length <= INSCRIPTION_LIMIT && INSCRIPTION_SCRIPTS.test(title);
+}
+
+const NUMERIC_TYPES = new Set(["smallint", "integer", "bigint", "numeric", "real", "double precision"]);
+const IDENTIFIER_NAME = /(^|_)(id|key)$/i;
+
 export function formatCell(cell: Cell): string {
   if (cell === null) {
     return "";
@@ -28,14 +50,52 @@ function sqlOf(query: Query): string {
   return query.executed_sql ?? query.submitted;
 }
 
-export function AskResult({ result, langfuseTraceUrl }: { result: AskResponse; langfuseTraceUrl: string | null }) {
+/** Figures align on the right; identifiers are set in the mono face. */
+function columnClass(column: Column): string | undefined {
+  if (NUMERIC_TYPES.has(column.type)) return styles.figure;
+  if (IDENTIFIER_NAME.test(column.name)) return styles.identifier;
+  return undefined;
+}
+
+/**
+ * The record in focus is titled by its question: in Cinzel when it fits, otherwise under a
+ * short title in Cinzel, with the question itself in the civic face.
+ */
+function Inscription({ question }: { question: string | null }) {
+  if (question !== null && fitsInscription(question)) {
+    return <h2 className={styles.inscription}>{question}</h2>;
+  }
+  return (
+    <>
+      <h2 className={styles.inscription}>{SHORT_TITLE}</h2>
+      {question !== null && <p className={styles.question}>{question}</p>}
+    </>
+  );
+}
+
+export function AskResult({
+  result,
+  langfuseTraceUrl,
+  question = null,
+}: {
+  result: AskResponse;
+  langfuseTraceUrl: string | null;
+  question?: string | null;
+}) {
   const traceId = TRACE_ID.test(result.trace_id) ? result.trace_id : null;
   const table = result.table;
+  const classes = table?.columns.map(columnClass) ?? [];
   return (
     <section className={styles.result} aria-label="Answer" data-status={result.status}>
-      <p className={styles.status} data-testid="status">
-        {STATUS_LABELS[result.status]}
-      </p>
+      <div className={styles.head}>
+        <Inscription question={question} />
+        <p className={styles.status} data-testid="status">
+          <Signal kind={STATUS_SIGNALS[result.status]} />
+          {STATUS_LABELS[result.status]}
+        </p>
+      </div>
+      {/* Gold marks the record in focus: an answer. A refusal or a question back is no record. */}
+      <div className={result.status === "answered" ? styles.gilt : styles.seam} aria-hidden="true" />
       <p className={styles.answer} data-testid="answer">
         {result.answer}
       </p>
@@ -51,7 +111,7 @@ export function AskResult({ result, langfuseTraceUrl }: { result: AskResponse; l
             <thead>
               <tr>
                 {table.columns.map((column, index) => (
-                  <th key={index} scope="col" title={column.type}>
+                  <th key={index} scope="col" title={column.type} className={classes[index]}>
                     {column.name}
                   </th>
                 ))}
@@ -61,7 +121,12 @@ export function AskResult({ result, langfuseTraceUrl }: { result: AskResponse; l
               {table.rows.map((row, rowIndex) => (
                 <tr key={rowIndex}>
                   {row.map((cell, cellIndex) => (
-                    <td key={cellIndex} className={cell === null ? styles.nullCell : undefined}>
+                    <td
+                      key={cellIndex}
+                      className={[classes[cellIndex], cell === null ? styles.nullCell : undefined]
+                        .filter(Boolean)
+                        .join(" ") || undefined}
+                    >
                       {formatCell(cell)}
                     </td>
                   ))}
@@ -76,7 +141,7 @@ export function AskResult({ result, langfuseTraceUrl }: { result: AskResponse; l
         <dl className={styles.metric} data-testid="metric">
           <dt>Metric</dt>
           <dd>
-            {result.metric.label} ({result.metric.name})
+            {result.metric.label} (<span className={styles.identifier}>{result.metric.name}</span>)
           </dd>
           <dt>Definition</dt>
           <dd>{result.metric.definition}</dd>
@@ -112,12 +177,9 @@ export function AskResult({ result, langfuseTraceUrl }: { result: AskResponse; l
         <p className={styles.links}>
           <a href={`/traces/${traceId}`}>Trace</a>
           {langfuseTraceUrl !== null && (
-            <>
-              {" · "}
-              <a href={`${langfuseTraceUrl}${traceId}`} rel="noreferrer" target="_blank">
-                Open in Langfuse
-              </a>
-            </>
+            <a href={`${langfuseTraceUrl}${traceId}`} rel="noreferrer" target="_blank">
+              Open in Langfuse
+            </a>
           )}
           <span className={styles.requestId}>request {result.request_id}</span>
         </p>

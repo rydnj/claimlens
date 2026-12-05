@@ -1,6 +1,6 @@
 .ask {
   display: grid;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 .form {
@@ -9,21 +9,36 @@
 }
 
 .label {
-  font-weight: 600;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .question,
 .reply {
   width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--input-bg);
-  color: var(--text);
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--dial);
+  color: var(--ink);
   font: inherit;
+  font-size: 1.02rem;
+}
+
+.question::placeholder,
+.reply::placeholder {
+  color: var(--ink-3);
+}
+
+.question:focus-visible,
+.reply:focus-visible {
+  border-color: var(--ink);
+  outline-offset: 0;
 }
 
 .question {
+  min-height: 6.5rem;
   resize: vertical;
 }
 
@@ -31,17 +46,31 @@
   display: flex;
   align-items: center;
   gap: 1rem;
+  margin-top: 0.25rem;
 }
 
 .hint {
-  font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
+/* An error, as the alert state: tinted ground, a 4px edge, the glyph and words in ink. */
 .error {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin: 0;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--warn);
-  border-radius: 6px;
-  background: var(--warn-bg);
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--alert) var(--tint), var(--dial));
+  box-shadow: inset 4px 0 0 var(--alert);
+  color: var(--ink);
+}
+
+@media (forced-colors: active) {
+  .error {
+    border-left: 4px solid CanvasText;
+  }
 }

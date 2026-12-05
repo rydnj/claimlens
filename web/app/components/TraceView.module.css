@@ -1,29 +1,33 @@
 .summary {
-  color: var(--muted);
+  color: var(--ink-2);
+}
+
+.summary code {
+  color: var(--ink);
+  font-size: 0.85em;
 }
 
 .spans {
   display: grid;
   gap: 0.5rem;
+  margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .span {
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--border);
-  border-left-width: 4px;
-  border-radius: 6px;
-  background: var(--surface);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--dial);
 }
 
-/* Indentation by depth in the tree, without inline styles. */
+/* Indentation by depth in the tree, without inline styles; a rule marks each level. */
 .depth0 { margin-left: 0; }
-.depth1 { margin-left: 1.25rem; }
-.depth2 { margin-left: 2.5rem; }
-.depth3 { margin-left: 3.75rem; }
-.depth4 { margin-left: 5rem; }
-.depth5 { margin-left: 6.25rem; }
+.depth1 { margin-left: 1.25rem; box-shadow: inset 2px 0 0 var(--rule); }
+.depth2 { margin-left: 2.5rem; box-shadow: inset 2px 0 0 var(--rule); }
+.depth3 { margin-left: 3.75rem; box-shadow: inset 2px 0 0 var(--rule); }
+.depth4 { margin-left: 5rem; box-shadow: inset 2px 0 0 var(--rule); }
+.depth5 { margin-left: 6.25rem; box-shadow: inset 2px 0 0 var(--rule); }
 
 .head {
   display: flex;
@@ -31,37 +35,39 @@
   align-items: baseline;
   gap: 0.6rem;
   margin: 0;
+  max-width: none;
 }
 
+/* A span's kind is a category, not a state, so it carries no light. */
 .kind {
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  background: var(--surface-strong);
-  font-size: 0.75rem;
-  font-weight: 600;
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-family: var(--face-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.kind[data-kind="model"] { background: var(--kind-model); }
-.kind[data-kind="tool"] { background: var(--kind-tool); }
-.kind[data-kind="graph"] { background: var(--kind-graph); }
-
 .name {
-  font-family: var(--mono);
-  font-weight: 600;
+  font-family: var(--face-mono);
+  font-size: 0.9rem;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .timing {
   margin-left: auto;
-  font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .attributes {
   display: grid;
-  gap: 0.15rem;
-  margin: 0.5rem 0 0;
+  gap: 0.2rem;
+  margin: 0.55rem 0 0;
   font-size: 0.85rem;
 }
 
@@ -72,8 +78,9 @@
 }
 
 .attribute dt {
-  font-family: var(--mono);
-  color: var(--muted);
+  color: var(--ink-2);
+  font-family: var(--face-mono);
+  font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
 

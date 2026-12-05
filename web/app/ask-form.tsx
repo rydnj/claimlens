@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import type { AskRequest, AskResponse, ErrorBody } from "@/lib/types";
 
 import { AskResult } from "./components/AskResult";
+import { Signal } from "./components/Signal";
 import styles from "./ask-form.module.css";
 
 // The ask form talks to the web's own /api/ask, never to the agent: the token stays on
@@ -113,7 +114,13 @@ export function AskForm({ langfuseTraceUrl }: { langfuseTraceUrl: string | null 
           }}
         />
         <div className={styles.actions}>
-          <button type="submit" disabled={!hydrated || pending || question.trim() === ""} aria-busy={pending}>
+          <button
+            type="submit"
+            className="commit"
+            disabled={!hydrated || pending || question.trim() === ""}
+            aria-busy={pending}
+          >
+            {pending && <Signal kind="live" />}
             {pending ? "Asking…" : "Ask"}
           </button>
           <span className={styles.hint}>
@@ -124,11 +131,14 @@ export function AskForm({ langfuseTraceUrl }: { langfuseTraceUrl: string | null 
 
       {error !== null && (
         <p className={styles.error} role="alert" data-testid="error">
+          <Signal kind="alert" />
           {error}
         </p>
       )}
 
-      {result !== null && <AskResult result={result} langfuseTraceUrl={langfuseTraceUrl} />}
+      {result !== null && (
+        <AskResult key={result.request_id} result={result} langfuseTraceUrl={langfuseTraceUrl} question={asked} />
+      )}
 
       {result !== null && result.status === "clarify" && (
         <form className={styles.form} onSubmit={onReply} aria-label="Reply to the agent">
@@ -145,7 +155,13 @@ export function AskForm({ langfuseTraceUrl }: { langfuseTraceUrl: string | null 
             onChange={(event) => setReply(event.target.value)}
           />
           <div className={styles.actions}>
-            <button type="submit" disabled={!hydrated || pending || reply.trim() === ""} aria-busy={pending}>
+            <button
+              type="submit"
+              className="commit"
+              disabled={!hydrated || pending || reply.trim() === ""}
+              aria-busy={pending}
+            >
+              {pending && <Signal kind="live" />}
               {pending ? "Sending…" : "Send reply"}
             </button>
           </div>
