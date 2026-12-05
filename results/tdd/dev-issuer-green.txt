@@ -1,0 +1,6 @@
+The development issuer service: known roles only, never in the hosted mode (Phase 7)
+
+$ pytest tests/unit/test_dev_issuer.py -q -rfE -p no:cacheprovider
+
+
+15 passed in 2.81s
