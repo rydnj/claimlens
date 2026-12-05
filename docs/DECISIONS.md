@@ -2301,7 +2301,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
   - The rule reads `*` and `?` as wildcards and compares without regard to case, hence lower-case letters and digits.
   - WAF bills monthly. VPC origins would remove the public load balancer altogether, a change of the approved design rather than of its code, so it is left as a later improvement.
   - The header crosses AWS's network between CloudFront and the load balancer in clear: the accepted cost of no domain.
-- **Changed (2026-12-05):** the review counted the full cost (docs/reviews/phase-7-review.md, M2): every request and answer on that hop crosses in clear, the session cookie, the login callback and each answer's rows included, not the header alone. POLICY.md section 12 lists it, and the owner is asked to confirm the choice again.
+- **Changed (2026-12-05):** the review counted the full cost (docs/reviews/phase-7-review.md, M2): every request and answer on that hop crosses in clear, the session cookie, the login callback and each answer's rows included, not the header alone. POLICY.md section 12 lists it. The owner kept the choice with the full cost in view (2026-12-05).
 
 ### D287. CloudFront: the default certificate, caching for the static files only, every viewer header but Host, and HSTS (I8)
 - **Choice:**
@@ -2501,7 +2501,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 
 ### D313. What the review found that stays open, and where it is recorded
 - **Choice:** these findings are recorded, not fixed, in this phase:
-  - **M2, CloudFront to the load balancer in clear:** D286 and POLICY.md section 12 now state the full cost, and the owner is asked to confirm the choice again or pick a domain with a certificate, or CloudFront VPC origins.
+  - **M2, CloudFront to the load balancer in clear:** D286 and POLICY.md section 12 now state the full cost. Offered a domain with a certificate or CloudFront VPC origins, the owner kept the hop as it is (2026-12-05): the data is synthetic, and VPC origins could not be tried before the first deploy.
   - **M3, the web against the real stack:** the end-to-end run against the Compose stack, recorded in `results/web/e2e_roles.json`.
   - **L2, the smoke baseline:** small drops can pass one at a time, and a deliberate drop jams `main` until a baseline is replaced by hand (D272). A fixed floor and a recorded reset are improvements for when the smoke runs at all.
   - **L4, TLS 1.0 at the edge:** D287 and POLICY.md section 12.
