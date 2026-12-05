@@ -604,6 +604,20 @@ def test_the_web_runs_on_a_read_only_root_with_a_writable_tmp() -> None:
     )
 
 
+def test_the_web_image_declares_the_tmp_it_writes() -> None:
+    # On Fargate, a task volume with no source starts owned by root with mode 0755, unless
+    # the image declares VOLUME for the same path: then it takes the image's owner and mode
+    # (root and 1777 for /tmp). The web runs as `node`, so without the declaration it could
+    # not write /tmp. Docker's legacy builder drops a later step's changes to a declared
+    # volume, so the declaration comes after the runtime stage's last RUN.
+    dockerfile = (ROOT / "web" / "Dockerfile").read_text(encoding="utf-8")
+    runtime = dockerfile.split(" AS runtime", 1)[1].splitlines()
+    steps = [line.split(maxsplit=1) for line in runtime if re.match(r"[A-Z]+\s", line)]
+    names = [step[0] for step in steps]
+    assert ["VOLUME", "/tmp"] in steps  # noqa: S108 - the Dockerfile's text, no file used
+    assert names.index("VOLUME") > max(i for i, name in enumerate(names) if name == "RUN")
+
+
 def test_the_dev_issuer_is_never_deployed() -> None:
     # scripts/dev_issuer.py signs a token for any role: it serves local runs only, so no
     # repository, image, task or setting in AWS names it.

@@ -2415,7 +2415,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
 - **Why:** the plan has Terraform installed by the owner and run in CI. `terraform fmt -check` and `validate` there are the real checks; here a script checked the alignment of every `=` against `fmt`'s rule.
 
 ### D302. The web runs on a read-only root file system, with a writable /tmp of its own (I23)
-- **Choice:** the web container has `readonlyRootFilesystem = true`, and a task volume with no source is mounted writable at `/tmp`. The web image declares `VOLUME /tmp` (not yet on `phase-7`: see the list for the main session below).
+- **Choice:** the web container has `readonlyRootFilesystem = true`, and a task volume with no source is mounted writable at `/tmp`. The web image declares `VOLUME /tmp` after its last `RUN`, and a test checks both (`results/tdd/web-tmp-volume-red.txt`, `results/tdd/web-tmp-volume-green.txt`).
 - **Alternatives:** a writable root, as the other services have; a tmpfs mount, which would take its room from the web's 512 MiB of memory; an extra container that opens the volume's permissions at start.
 - **Why:**
   - The web is the service that faces the internet. With a read-only root, a process taken over there cannot change its own code or leave files anywhere but `/tmp`, which goes when the task stops. The web's notes say it runs this way when `/tmp` is writable.
