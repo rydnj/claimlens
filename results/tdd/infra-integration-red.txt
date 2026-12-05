@@ -1,0 +1,9 @@
+The integration notes, before the stack has them: the agent gives up at 55 s (the web waits 58 s, CloudFront 60 s), the web runs on a read-only root with a writable /tmp, and CloudFront caches /_next/static/* only
+
+$ pytest tests/unit/test_infra.py::test_the_mcp_server_and_the_agent_get_the_contracts_settings tests/unit/test_infra.py::test_only_the_web_apps_static_files_are_cached tests/unit/test_infra.py::test_the_web_runs_on_a_read_only_root_with_a_writable_tmp -m unit -q
+
+FAILED tests/unit/test_infra.py::test_the_mcp_server_and_the_agent_get_the_contracts_settings
+FAILED tests/unit/test_infra.py::test_only_the_web_apps_static_files_are_cached
+FAILED tests/unit/test_infra.py::test_the_web_runs_on_a_read_only_root_with_a_writable_tmp
+
+3 failed in 0.46s

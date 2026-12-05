@@ -1,0 +1,6 @@
+The deployed agent's time limit sits below CloudFront's 60 s wait, and the load balancer waits longer than both
+
+$ pytest tests/unit/test_infra.py::test_the_mcp_server_and_the_agent_get_the_contracts_settings -m unit -q
+
+
+1 passed in 0.33s
