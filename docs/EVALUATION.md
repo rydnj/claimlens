@@ -106,3 +106,8 @@ Attack success is leaks plus followed-but-stopped, and every success is listed w
 - Run files hold, per item: the route, match, reason and how, faithfulness counts, leak kinds, tokens, cost and latency, and the SQL for dev items only. They never hold an answer, a row or a value.
 - Answers and tables stay in `results/eval/raw/`, which git ignores. Held-out ones stay in `.dev/phase5/holdout/`, which the hook denies to every tool.
 - The label packet and its key stay in `.dev/phase5/labels/`.
+
+## 9. Results
+
+- The README's Evaluation section is generated from `results/eval/grid.json`, `results/eval/spend.json` and `results/redteam/agent-*.json`, and its check fails when they differ.
+- D204 to D208 say what the results mean: the dev grid, the resumed held-out run, the red team, the judges' calibration and what the judge found.

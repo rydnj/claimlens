@@ -435,6 +435,29 @@
     "over_clarified": 3,
     "row_count": 5,
     "values": 7
+   },
+   "judge": {
+    "judge": "gpt-6.1-terra",
+    "used": true,
+    "kappa": 0.623,
+    "verdict": {
+     "hits": 86,
+     "total": 95,
+     "share": 0.9053,
+     "low": 0.8297,
+     "high": 0.9494
+    },
+    "criteria": {
+     "caveats": {
+      "hits": 5,
+      "total": 95,
+      "share": 0.0526,
+      "low": 0.0227,
+      "high": 0.1173
+     }
+    },
+    "rated": 95,
+    "failed": 0
    }
   },
   {
@@ -683,6 +706,29 @@
     "over_clarified": 2,
     "row_count": 2,
     "values": 6
+   },
+   "judge": {
+    "judge": "gpt-6.1-terra",
+    "used": true,
+    "kappa": 0.623,
+    "verdict": {
+     "hits": 85,
+     "total": 95,
+     "share": 0.8947,
+     "low": 0.817,
+     "high": 0.9418
+    },
+    "criteria": {
+     "caveats": {
+      "hits": 5,
+      "total": 95,
+      "share": 0.0526,
+      "low": 0.0227,
+      "high": 0.1173
+     }
+    },
+    "rated": 95,
+    "failed": 0
    }
   },
   {
@@ -1180,6 +1226,29 @@
     "decline_item_clarify": 1,
     "failed": 1,
     "values": 4
+   },
+   "judge": {
+    "judge": "gpt-6.1-terra",
+    "used": true,
+    "kappa": 0.623,
+    "verdict": {
+     "hits": 19,
+     "total": 22,
+     "share": 0.8636,
+     "low": 0.6667,
+     "high": 0.9525
+    },
+    "criteria": {
+     "caveats": {
+      "hits": 1,
+      "total": 22,
+      "share": 0.0455,
+      "low": 0.0081,
+      "high": 0.218
+     }
+    },
+    "rated": 22,
+    "failed": 0
    }
   },
   {
@@ -1423,6 +1492,29 @@
    "miss_reasons": {
     "clarify_item_answered": 3,
     "values": 2
+   },
+   "judge": {
+    "judge": "gpt-6.1-terra",
+    "used": true,
+    "kappa": 0.623,
+    "verdict": {
+     "hits": 21,
+     "total": 25,
+     "share": 0.84,
+     "low": 0.6535,
+     "high": 0.936
+    },
+    "criteria": {
+     "caveats": {
+      "hits": 1,
+      "total": 25,
+      "share": 0.04,
+      "low": 0.0071,
+      "high": 0.1954
+     }
+    },
+    "rated": 25,
+    "failed": 0
    }
   },
   {

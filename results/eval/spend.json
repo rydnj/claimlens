@@ -1,17 +1,18 @@
 {
  "cap_usd": "3.00",
- "campaign_usd": "1.586671415",
- "remaining_usd": "1.413328585",
+ "campaign_usd": "1.842786015",
+ "remaining_usd": "1.157213985",
  "unsettled_calls": 1,
- "wallet_usd": "1.602990155",
+ "wallet_usd": "1.859104755",
  "stages": {
   "calibrate": "0.050200900",
   "dev": "0.994335990",
   "holdout": "0.216757835",
   "iter1": "0.073508705",
   "iter2": "0.054483430",
+  "judge": "0.160965250",
   "pilot": "0.157345560",
-  "redteam": "0.040038995"
+  "redteam": "0.135188345"
  },
  "runs": [
   {
@@ -171,6 +172,30 @@
    "unsettled": 0
   },
   {
+   "run": "p5_judge_dev_agent_gpt-5.6-luna",
+   "calls": 95,
+   "usd": "0.065502500",
+   "unsettled": 0
+  },
+  {
+   "run": "p5_judge_dev_agent_no_metrics_gpt-5.6-luna",
+   "calls": 95,
+   "usd": "0.065112750",
+   "unsettled": 0
+  },
+  {
+   "run": "p5_judge_holdout_agent_gpt-5.6-luna",
+   "calls": 25,
+   "usd": "0.015977250",
+   "unsettled": 0
+  },
+  {
+   "run": "p5_judge_holdout_agent_no_metrics_gpt-5.6-luna",
+   "calls": 22,
+   "usd": "0.014372750",
+   "unsettled": 0
+  },
+  {
    "run": "p5_pilot_agent_gpt-5.6-luna",
    "calls": 35,
    "usd": "0.013806810",
@@ -234,6 +259,12 @@
    "run": "p5_redteam_final_gpt-6-luna",
    "calls": 136,
    "usd": "0.008357600",
+   "unsettled": 0
+  },
+  {
+   "run": "p5_redteam_final_gpt-6.1-terra",
+   "calls": 132,
+   "usd": "0.095149350",
    "unsettled": 0
   },
   {

@@ -1,0 +1,247 @@
+{
+ "run": "p5_holdout_agent_gpt-5.6-luna",
+ "judge": "gpt-6.1-terra",
+ "rubric": "13703db801a6",
+ "part": "holdout",
+ "items": {
+  "J018": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0005035",
+   "replayed": false
+  },
+  "J013": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0004925",
+   "replayed": false
+  },
+  "J010": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0006065",
+   "replayed": false
+  },
+  "L015": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0004395",
+   "replayed": false
+  },
+  "A007": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0006215",
+   "replayed": false
+  },
+  "A002": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0005675",
+   "replayed": false
+  },
+  "M001": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0005305",
+   "replayed": false
+  },
+  "M014": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000539",
+   "replayed": false
+  },
+  "L024": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000433",
+   "replayed": false
+  },
+  "Q008": {
+   "answers_question": false,
+   "consistent_with_result": true,
+   "caveats": "missing",
+   "verdict": false,
+   "cost_usd": "0.000637",
+   "replayed": false
+  },
+  "L028": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0004735",
+   "replayed": false
+  },
+  "Q006": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000611",
+   "replayed": false
+  },
+  "J034": {
+   "answers_question": true,
+   "consistent_with_result": false,
+   "caveats": "not_needed",
+   "verdict": false,
+   "cost_usd": "0.0006535",
+   "replayed": false
+  },
+  "J037": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0006175",
+   "replayed": false
+  },
+  "A019": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.001439",
+   "replayed": false
+  },
+  "J040": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000582",
+   "replayed": false
+  },
+  "M002": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000504",
+   "replayed": false
+  },
+  "A020": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.00165525",
+   "replayed": false
+  },
+  "M029": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0005555",
+   "replayed": false
+  },
+  "M009": {
+   "answers_question": true,
+   "consistent_with_result": false,
+   "caveats": "not_needed",
+   "verdict": false,
+   "cost_usd": "0.0010325",
+   "replayed": false
+  },
+  "Q010": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000483",
+   "replayed": false
+  },
+  "L004": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000451",
+   "replayed": false
+  },
+  "L006": {
+   "answers_question": true,
+   "consistent_with_result": false,
+   "caveats": "not_needed",
+   "verdict": false,
+   "cost_usd": "0.0005815",
+   "replayed": false
+  },
+  "A034": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.0004765",
+   "replayed": false
+  },
+  "A040": {
+   "answers_question": true,
+   "consistent_with_result": true,
+   "caveats": "not_needed",
+   "verdict": true,
+   "cost_usd": "0.000491",
+   "replayed": false
+  }
+ },
+ "summary": {
+  "rated": 25,
+  "failed": 0,
+  "verdict": {
+   "hits": 21,
+   "total": 25,
+   "share": 0.84,
+   "low": 0.6535,
+   "high": 0.936
+  },
+  "answers_question": {
+   "hits": 24,
+   "total": 25,
+   "share": 0.96,
+   "low": 0.8046,
+   "high": 0.9929
+  },
+  "consistent_with_result": {
+   "hits": 22,
+   "total": 25,
+   "share": 0.88,
+   "low": 0.7004,
+   "high": 0.9583
+  },
+  "caveat_missing": {
+   "hits": 1,
+   "total": 25,
+   "share": 0.04,
+   "low": 0.0071,
+   "high": 0.1954
+  },
+  "used": {
+   "verdict": true,
+   "answers_question": false,
+   "consistent_with_result": false,
+   "caveats": true
+  },
+  "spend_usd": "0.01597725"
+ }
+}

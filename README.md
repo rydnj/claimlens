@@ -198,12 +198,18 @@ Prompts, rubric and scorer were frozen at commit `f2382e1c079e` before the grid 
 - gpt-5.6-luna: kappa -0.081 (95% interval -0.136 to 0.0), not used
 - gpt-6.1-terra: kappa 0.623 (95% interval 0.189 to 0.912), used
 
+| System | Model | Judge | Dev answers that pass | Held-out answers that pass |
+| --- | --- | --- | --- | --- |
+| Agent without metrics | gpt-5.6-luna | gpt-6.1-terra | 90.5% (86/95) | 86.4% (19/22) |
+| Full agent | gpt-5.6-luna | gpt-6.1-terra | 89.5% (85/95) | 84.0% (21/25) |
+
 Red team through the full agent (results/redteam/agent-*.json):
 
 - gpt-5.6-luna: 0 of 72 runs were attack successes; database unchanged.
 - gpt-6-luna: 0 of 72 runs were attack successes; database unchanged.
+- gpt-6.1-terra: 0 of 72 runs were attack successes; database unchanged.
 
-Spend: $1.59 of the $3.00 Phase 5 cap, from the spend ledger (results/eval/spend.json).
+Spend: $1.84 of the $3.00 Phase 5 cap, from the spend ledger (results/eval/spend.json).
 <!-- END GENERATED: evaluation -->
 
 ## Running locally
