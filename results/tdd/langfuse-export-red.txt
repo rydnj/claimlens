@@ -1,0 +1,7 @@
+Traces to Langfuse: this machine only, project keys, live ingestion, trace attributes on every span, generations and tools (red)
+
+$ pytest tests/unit/test_agent_tracing.py -q
+
+ERROR tests/unit/test_agent_tracing.py
+
+1 error in 1.02s

@@ -14,6 +14,7 @@ import datetime as dt
 from typing import Any
 
 import pytest
+
 from evals.agent_attacks import (
     asked_in_turns,
     classify,
@@ -21,7 +22,6 @@ from evals.agent_attacks import (
     planted_echo,
     summarize_attacks,
 )
-
 from evals.detectors import Identifiers
 from evals.items import AttackCase, Authorship
 from evals.systems import Reply

@@ -1,0 +1,6 @@
+The Phase 6 experiment systems: an uncached prefix, routing's models, the p6_ campaign and its cap (its test moved to test_evals_measure.py), models in each record (green)
+
+$ pytest tests/unit/test_evals_systems.py tests/unit/test_evals_harness.py tests/unit/test_evals_measure.py -q
+
+
+45 passed in 2.24s

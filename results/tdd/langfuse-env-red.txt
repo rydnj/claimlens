@@ -1,0 +1,7 @@
+Langfuse's secrets made once by init_env, in the forms Langfuse reads (red: made_here does not exist yet)
+
+$ pytest tests/unit/test_init_env.py -q
+
+ERROR tests/unit/test_init_env.py
+
+1 error in 0.27s

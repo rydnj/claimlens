@@ -208,6 +208,7 @@ async def test_a_question_is_answered_with_its_sql_and_usage(
     assert body["queries"][0]["executed_sql"] == sql
     assert body["table"]["rows"] == [["Acme", 1200], ["Beta", 900]]
     assert body["usage"]["calls"] == 3
+    assert body["usage"]["models"] == ["gpt-6-luna"]
     assert len(body["trace_id"]) == 32
     assert tools.tokens == [bearer]
     assert tools.questions == [QUESTION["question"]]
@@ -608,3 +609,8 @@ def test_a_failure_wrapped_in_exception_groups_maps_as_the_failure_inside(
 
 def test_a_group_of_unknown_failures_maps_to_nothing() -> None:
     assert _api_error(ExceptionGroup("task group", [RuntimeError("x")])) is None
+
+
+def test_routing_by_difficulty_is_off_unless_a_run_turns_it_on() -> None:
+    # python -m agent serves one model for every call; the Phase 6 experiment sets this.
+    assert AgentServices.__dataclass_fields__["hard_models"].default is None

@@ -31,6 +31,7 @@ import os
 import tempfile
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
@@ -42,8 +43,9 @@ from evals.gold import GoldRun
 from evals.items import ROOT, TIERS, BenchmarkItem
 from evals.judge import RUBRIC_VERSION
 from evals.stats import summarize
-from evals.systems import SINGLE_SHOT_VERSION, Reply
+from evals.systems import EXPERIMENT_SYSTEMS, SINGLE_SHOT_VERSION, Reply
 from mcp_server.policy.roles import Role
+from scripts.private_files import replace_file
 
 type Part = Literal["pilot", "iter", "dev", "holdout"]
 PARTS: tuple[Part, ...] = ("pilot", "iter", "dev", "holdout")
@@ -60,6 +62,12 @@ TIER_OF_PART: dict[Part, Literal["standard", "flex"]] = {
 ROLE_ORDER = (Role.SUPERVISOR, Role.ANALYST, Role.SALES)
 PILOT_PER_TIER = 2
 CAMPAIGN_PREFIX = "p5_"  # every Phase 5 run id: the ledger's campaign cap reads it
+EXPERIMENT_PREFIX = "p6_"  # every Phase 6 experiment's run id (docs/plans/phase-6.md)
+# Each campaign's cap, which the ledger applies to the run ids that start with its prefix.
+CAMPAIGNS: dict[str, Decimal] = {
+    CAMPAIGN_PREFIX: Decimal("3.00"),
+    EXPERIMENT_PREFIX: Decimal("1.00"),
+}
 # Refusals that stop a run, to be finished with --resume: a spend cap other than the
 # question's own is full, or the data service or the question log is down. None is
 # the system's answer, so none is scored.
@@ -93,8 +101,10 @@ class GoldResult:
 
 
 def run_id_for(part: str, system: str, model: str, round_: int | None = None) -> str:
-    """The run's id, which the ledger's campaign cap reads: `p5_<part>_<system>_<model>`."""
-    return f"{CAMPAIGN_PREFIX}{part}{round_ or ''}_{system}_{model}"
+    """The run's id, which the ledger's campaign cap reads: `p5_<part>_<system>_<model>`,
+    or `p6_` for a Phase 6 experiment."""
+    prefix = EXPERIMENT_PREFIX if system in EXPERIMENT_SYSTEMS else CAMPAIGN_PREFIX
+    return f"{prefix}{part}{round_ or ''}_{system}_{model}"
 
 
 def ordered(items: Iterable[BenchmarkItem]) -> list[BenchmarkItem]:
@@ -188,6 +198,7 @@ class Scorer:
             "reasoning_tokens": reply.spent.reasoning_tokens,
             "replayed_calls": reply.spent.replayed_calls,
             "cost_usd": str(reply.spent.cost_usd),
+            "models": list(reply.spent.models),
             "latency_s": round(reply.latency_s, 3),
         }
         if status == "answered":
@@ -339,9 +350,14 @@ async def run_items(
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as file:
-        file.write(text)
-    Path(name).replace(path)
+    temp = Path(name)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as file:
+            file.write(text)
+        replace_file(temp, path)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
 
 
 def write_run(path: Path, meta: Mapping[str, Any], records: Sequence[Mapping[str, Any]]) -> None:

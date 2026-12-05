@@ -1,0 +1,6 @@
+Traces to Langfuse: this machine only, project keys, live ingestion, trace attributes on every span, generations and tools (green)
+
+$ pytest tests/unit/test_agent_tracing.py -q
+
+
+23 passed in 2.44s

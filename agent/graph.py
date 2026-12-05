@@ -128,6 +128,10 @@ class AgentContext:
     # False for the Phase 5 baseline without the metrics layer: the planner is asked for
     # one SELECT and never offered a metric (docs/plans/phase-5.md section 2).
     metrics: bool = True
+    # Routing by difficulty (Phase 6): when set, a question the classify step labels hard
+    # is planned and answered with these models' plan and answer settings. Classify, and
+    # every easy question, keep `models`.
+    hard_models: ModelChoice | None = None
 
 
 @dataclass(frozen=True)
@@ -243,8 +247,10 @@ async def _call[T: BaseModel](
     instructions: str,
     text: str,
     schema: type[T],
+    *,
+    models: ModelChoice | None = None,
 ) -> LlmResult[T]:
-    models = context.models
+    models = models or context.models
     model, effort, cap = {
         "classify": (models.classify, models.classify_effort, models.classify_max_tokens),
         "plan": (models.plan, models.plan_effort, models.plan_max_tokens),
@@ -260,6 +266,15 @@ async def _call[T: BaseModel](
         subject=context.subject,
     )
     return await context.llm.structured(request, schema)
+
+
+def models_for(state: AgentState, context: AgentContext) -> ModelChoice:
+    """The models for a question's plan and answer: the strong ones when routing is on
+    and the classify step labelled the question hard, else the configured ones."""
+    route = state.get("route")
+    if context.hard_models is not None and route is not None and route.difficulty == "hard":
+        return context.hard_models
+    return context.models
 
 
 @_node("classify")
@@ -358,11 +373,12 @@ async def plan(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, A
         state["question"], state.get("clarification"), _previous(state), metrics=context.metrics
     )
     called: LlmResult[Plan] | LlmResult[SqlPlan]
+    models = models_for(state, context)
     if context.metrics:
-        called = await _call(context, "plan", context.prefix, text, Plan)
+        called = await _call(context, "plan", context.prefix, text, Plan, models=models)
         planned = called.output
     else:
-        called = await _call(context, "plan", context.prefix, text, SqlPlan)
+        called = await _call(context, "plan", context.prefix, text, SqlPlan, models=models)
         planned = Plan(
             approach="sql", metric=None, sql=called.output.sql, purpose=called.output.purpose
         )
@@ -477,6 +493,7 @@ async def answer(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str,
         ANSWER_RULES,
         answer_input(question, result, state.get("metric")),
         Answer,
+        models=models_for(state, runtime.context),
     )
     screened = screen(called.output.answer.strip())
     if not screened.blocked and not screened.text.strip():
@@ -582,4 +599,5 @@ def usage_of(state: AgentState) -> dict[str, Any]:
         "reasoning_tokens": sum(call.reasoning_tokens for call in calls),
         "replayed_calls": sum(call.replayed for call in calls),
         "cost_usd": str(sum((call.cost_usd for call in calls), Decimal(0))),
+        "models": sorted({call.model for call in calls}),
     }

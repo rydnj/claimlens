@@ -4,18 +4,31 @@ model call; no result rows and no answer text in any span; errors by type only."
 
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
 import httpx2
 import pytest
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from pydantic import SecretStr
 
+from agent.config import AgentSettings
 from agent.llm.fake import ScriptedLlm
 from agent.schemas import Answer, Plan, Route
-from agent.tracing import WITHHELD_QUESTION, JsonLinesExporter, span
+from agent.tracing import (
+    WITHHELD_QUESTION,
+    JsonLinesExporter,
+    LangfuseExport,
+    TraceAttributes,
+    exporters,
+    langfuse_export,
+    span,
+    trace_attributes,
+)
 from tests.unit.agent_fakes import (
     DevIssuer,
     FakeTools,
@@ -195,3 +208,138 @@ def test_the_file_exporter_writes_a_line_per_span_and_errors_by_type_only(
     assert failed["status"] == "ERROR"
     assert failed["attributes"]["error.type"] == "ValueError"
     assert "secret detail" not in text
+
+
+# -- Langfuse (Phase 6) --------------------------------------------------------------
+
+LOCAL = "http://localhost:3000"
+PUBLIC = "pk-lf-" + "a" * 48
+SECRET = "sk-lf-" + "b" * 48
+
+
+def export(host: str = LOCAL) -> LangfuseExport:
+    return LangfuseExport(host=host, public_key=PUBLIC, secret_key=SecretStr(SECRET))
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000", "https://localhost"],
+)
+def test_traces_may_go_to_a_langfuse_on_this_machine(host: str) -> None:
+    assert export(host).endpoint == host + "/api/public/otel/v1/traces"
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "https://cloud.langfuse.com",
+        "http://langfuse.example:3000",
+        "http://10.0.0.5:3000",
+        "http://localhost.example.com:3000",
+        "ftp://localhost:3000",
+        "localhost:3000",
+    ],
+)
+def test_traces_never_go_to_a_langfuse_anywhere_else(host: str) -> None:
+    # A trace is a copy of the data (POLICY.md): its questions and SQL stay on this machine.
+    with pytest.raises(ValueError, match="this machine"):
+        export(host)
+
+
+def test_the_exporter_sends_the_project_keys_and_asks_for_live_ingestion() -> None:
+    headers = export().headers()
+    token = base64.b64encode(f"{PUBLIC}:{SECRET}".encode()).decode()
+    assert headers == {"Authorization": f"Basic {token}", "x-langfuse-ingestion-version": "4"}
+    assert SECRET not in repr(export())
+
+
+def test_traces_go_to_langfuse_only_when_it_is_set_up(tmp_path: Path) -> None:
+    assert exporters(None, None) == []
+    assert [type(item) for item in exporters(tmp_path / "t.jsonl", None)] == [JsonLinesExporter]
+    both = exporters(tmp_path / "t.jsonl", export())
+    assert [type(item) for item in both] == [JsonLinesExporter, OTLPSpanExporter]
+
+
+def settings(host: str | None, *, keys: bool = True) -> AgentSettings:
+    public, secret = (SecretStr(PUBLIC), SecretStr(SECRET)) if keys else (None, None)
+    return AgentSettings(
+        _env_file=None,
+        cl_langfuse_host=host,
+        cl_langfuse_public_key=public,
+        cl_langfuse_secret_key=secret,
+    )
+
+
+def test_settings_turn_langfuse_on_only_with_its_address_and_both_keys() -> None:
+    assert langfuse_export(settings(None)) is None
+    found = langfuse_export(settings(LOCAL))
+    assert found is not None
+    assert found.endpoint == export().endpoint
+    assert found.headers() == export().headers()
+    with pytest.raises(ValueError, match="CL_LANGFUSE_PUBLIC_KEY"):
+        langfuse_export(settings(LOCAL, keys=False))
+
+
+def test_trace_attributes_reach_every_span_started_inside_them() -> None:
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(TraceAttributes())
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    tracer = provider.get_tracer("test")
+    with trace_attributes({"langfuse.user.id": "u1"}), span(tracer, "outer"), span(tracer, "inner"):
+        pass
+    with span(tracer, "outside"):
+        pass
+    found = {
+        item.name: (item.attributes or {}).get("langfuse.user.id")
+        for item in exporter.get_finished_spans()
+    }
+    assert found == {"outer": "u1", "inner": "u1", "outside": None}
+
+
+def tags_of(item: ReadableSpan) -> set[str]:
+    tags = (item.attributes or {}).get("langfuse.trace.tags", ())
+    assert isinstance(tags, tuple | list)
+    return {str(tag) for tag in tags}
+
+
+async def test_every_span_of_a_question_carries_its_user_and_tags(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    _, spans = await answered(issuer, tmp_path)
+    users = {(item.attributes or {}).get("langfuse.user.id") for item in spans}
+    assert len(users) == 1
+    assert None not in users
+    for item in spans:
+        assert {"role:supervisor", "model:gpt-6-luna"} <= tags_of(item), item.name
+
+
+async def test_model_calls_are_generations_and_tool_calls_are_tools(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    _, spans = await answered(issuer, tmp_path)
+    kinds = {
+        (item.name, (item.attributes or {}).get("langfuse.observation.type")) for item in spans
+    }
+    assert ("llm.call", "generation") in kinds
+    assert ("mcp.tool", "tool") in kinds
+    for item in spans:
+        attributes = item.attributes or {}
+        if item.name == "llm.call":
+            assert attributes["gen_ai.usage.cost"] == 0.0
+            usage = json.loads(str(attributes["langfuse.observation.usage_details"]))
+            assert usage["input"] == 1_000
+            assert usage["output"] == 50
+
+
+async def test_the_root_span_holds_the_question_and_its_outcome(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    _, spans = await answered(issuer, tmp_path)
+    (root,) = [item for item in spans if item.name == "agent.ask"]
+    attributes = root.attributes or {}
+    assert attributes["langfuse.trace.name"] == "agent.ask"
+    question = json.loads(str(attributes["langfuse.observation.input"]))
+    assert question == {"question": "Which payer had the most claims?"}
+    assert json.loads(str(attributes["langfuse.observation.output"])) == {"status": "answered"}
+    assert "outcome:answered" in tags_of(root)

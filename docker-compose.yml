@@ -1,11 +1,58 @@
-# ClaimLens local stack: Postgres and the one-off Synthea generator. The MCP server runs
-# on the host for now (python -m mcp_server); its container, the agent API, the web app
-# and Langfuse come with later phases.
+# ClaimLens local stack: Postgres, the one-off Synthea generator, and Langfuse, which
+# holds the agent's traces (Phase 6). The MCP server and the agent API run on the host
+# for now (python -m mcp_server, python -m agent); their containers and the web app come
+# with Phase 7.
 #
-#   uv run python -m scripts.init_env      # creates .env (gitignored)
+#   uv run python -m scripts.init_env      # creates .env (gitignored), Langfuse's secrets too
 #   docker compose up -d postgres
 #   uv run python -m datagen generate ...  # runs the synthea service below
+#   docker compose up -d langfuse-web langfuse-worker   # Langfuse, at http://localhost:3000
 name: claimlens
+
+# Langfuse 4.94.0, laid out as Langfuse's own docker-compose.yml lays it out, with these
+# changes (docs/OBSERVABILITY.md): every secret comes from .env and none has a default;
+# only the web UI is published, and only to this machine; telemetry and sign-up are off;
+# each container has a memory cap; and its Postgres is its own, never the claims database.
+x-langfuse-env: &langfuse-env
+  NEXTAUTH_URL: http://localhost:3000
+  DATABASE_URL: postgresql://langfuse:${LANGFUSE_DB_PASSWORD:?create .env with uv run python -m scripts.init_env}@langfuse-db:5432/langfuse
+  SALT: ${LANGFUSE_SALT:?create .env with uv run python -m scripts.init_env}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?create .env with uv run python -m scripts.init_env}
+  TELEMETRY_ENABLED: "false"
+  LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+  CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?create .env with uv run python -m scripts.init_env}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${LANGFUSE_REDIS_PASSWORD:?create .env with uv run python -m scripts.init_env}
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?create .env with uv run python -m scripts.init_env}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?create .env with uv run python -m scripts.init_env}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  LANGFUSE_S3_BATCH_EXPORT_ENABLED: "false"
+
+x-langfuse-depends-on: &langfuse-depends-on
+  langfuse-db:
+    condition: service_healthy
+  langfuse-clickhouse:
+    condition: service_healthy
+  langfuse-redis:
+    condition: service_healthy
+  langfuse-minio:
+    condition: service_healthy
 
 services:
   postgres:
@@ -61,5 +108,122 @@ services:
       - -c
       - /config/synthea.properties
 
+  langfuse-web:
+    # Langfuse 4.94.0, pinned by digest (pulled 2026-12-04).
+    image: docker.langfuse.com/langfuse/langfuse:4.94.0@sha256:6a08d0f90e11e05149197117602735d9aaa98c30eeeb445bc1844538f499aa67
+    restart: unless-stopped
+    depends_on: *langfuse-depends-on
+    mem_limit: 1536m
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?create .env with uv run python -m scripts.init_env}
+      AUTH_DISABLE_SIGNUP: "true"
+      # Headless setup: the organization, the project with the API keys the agent sends
+      # traces with, and one login, all from .env.
+      LANGFUSE_INIT_ORG_ID: claimlens
+      LANGFUSE_INIT_ORG_NAME: ClaimLens
+      LANGFUSE_INIT_PROJECT_ID: claimlens-agent
+      LANGFUSE_INIT_PROJECT_NAME: ClaimLens agent
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${CL_LANGFUSE_PUBLIC_KEY:?create .env with uv run python -m scripts.init_env}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${CL_LANGFUSE_SECRET_KEY:?create .env with uv run python -m scripts.init_env}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:?create .env with uv run python -m scripts.init_env}
+      LANGFUSE_INIT_USER_NAME: ClaimLens owner
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:?create .env with uv run python -m scripts.init_env}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  langfuse-worker:
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.94.0@sha256:32b94b87c99ad51375e5dddf15c57f572e3d8a59aa602c63e68158c014caad8d
+    restart: unless-stopped
+    depends_on: *langfuse-depends-on
+    mem_limit: 1g
+    environment:
+      <<: *langfuse-env
+
+  langfuse-db:
+    # The same PostgreSQL image as the claims database, as a separate server and volume.
+    image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: ${LANGFUSE_DB_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      POSTGRES_DB: langfuse
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - langfuse_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:26.3.62.3@sha256:de3e47c64078aa196dae2349e048fc98ba81947f651f5c20e06e46baea8ae40a
+    restart: unless-stopped
+    user: "101:101"
+    # ClickHouse sizes its own memory to the container's limit.
+    mem_limit: 2g
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?create .env with uv run python -m scripts.init_env}
+    volumes:
+      - langfuse_clickhouse_data:/var/lib/clickhouse
+      - langfuse_clickhouse_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 1s
+
+  langfuse-redis:
+    # Redis 7.4.12, pinned by digest (pulled 2026-12-04).
+    image: redis:7.4.12@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+    restart: unless-stopped
+    mem_limit: 256m
+    command:
+      - --requirepass
+      - ${LANGFUSE_REDIS_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      - --maxmemory-policy
+      - noeviction
+    environment:
+      REDISCLI_AUTH: ${LANGFUSE_REDIS_PASSWORD:?create .env with uv run python -m scripts.init_env}
+    volumes:
+      - langfuse_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+
+  langfuse-minio:
+    # MinIO by Chainguard, which publishes no version tags: pinned by digest (built
+    # 2026-12-03, pulled 2026-12-04).
+    image: cgr.dev/chainguard/minio:latest@sha256:33c0bd052ced5ed23feb802e08c43dc241129ceeccec4182be87fdfb7cccfcf7
+    restart: unless-stopped
+    mem_limit: 512m
+    # Creates the langfuse bucket before the server starts.
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_PASSWORD:?create .env with uv run python -m scripts.init_env}
+    volumes:
+      - langfuse_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+      start_period: 1s
+
 volumes:
   pgdata:
+  langfuse_postgres_data:
+  langfuse_clickhouse_data:
+  langfuse_clickhouse_logs:
+  langfuse_minio_data:
+  langfuse_redis_data:

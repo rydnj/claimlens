@@ -1,0 +1,12 @@
+Langfuse in compose: pinned, local-only, its own database, no weak secrets, no telemetry (red)
+
+$ pytest tests/unit/test_compose.py -q
+
+FAILED tests/unit/test_compose.py::test_langfuse_runs_beside_the_claims_database
+FAILED tests/unit/test_compose.py::test_only_the_langfuse_ui_is_published_and_only_to_this_machine
+FAILED tests/unit/test_compose.py::test_langfuse_starts_only_with_secrets_from_env_and_never_a_weak_default
+FAILED tests/unit/test_compose.py::test_langfuse_sends_nothing_to_its_makers
+FAILED tests/unit/test_compose.py::test_langfuse_never_touches_the_claims_database
+FAILED tests/unit/test_compose.py::test_clickhouse_has_a_memory_limit - KeyEr...
+
+6 failed, 3 passed in 0.23s

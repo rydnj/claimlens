@@ -1,0 +1,6 @@
+Langfuse's secrets made once by init_env, in the forms Langfuse reads (green)
+
+$ pytest tests/unit/test_init_env.py -q
+
+
+24 passed in 0.16s

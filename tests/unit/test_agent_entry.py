@@ -139,7 +139,7 @@ def test_python_m_agent_always_builds_the_full_agent(
     monkeypatch.setattr(entry, "Jwks", FakeJwks)
     monkeypatch.setattr(entry, "JwtVerifier", lambda **_: object())
     monkeypatch.setattr(entry, "build_llm", lambda settings, ledger: object())
-    monkeypatch.setattr(entry, "tracer_provider", lambda path: tracer_provider(None))
+    monkeypatch.setattr(entry, "tracer_provider", lambda path, langfuse: tracer_provider(None))
     settings = AgentSettings(cl_llm_ledger_path=tmp_path / "spend.jsonl")
     built = entry.build_services(settings, ServerSettings())
     assert built.metrics is True

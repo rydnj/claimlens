@@ -2,8 +2,9 @@
 
 The token checks reuse the MCP server's own settings (mcp_server.config.ServerSettings):
 the agent accepts exactly the tokens the server accepts, and forwards them. The OpenAI
-key is the only secret here; scripts/init_env.py does not write it, and the owner adds
-it to .env by hand.
+key is a secret scripts/init_env.py does not write; the owner adds it to .env by hand.
+Langfuse's project keys are made by init_env, and traces go to Langfuse only when its
+address is set too (agent/tracing.py).
 """
 
 from __future__ import annotations
@@ -46,5 +47,10 @@ class AgentSettings(BaseSettings):
     cl_llm_cache: Literal["readwrite", "replay", "off"] = "readwrite"
     cl_llm_cache_dir: Path = DEV_DIR / "llm_cache"
     cl_trace_path: Path = DEV_DIR / "traces" / "agent.jsonl"
+    # The local Langfuse (docker-compose.yml), such as http://localhost:3000. Unset, the
+    # traces go to the file alone. Its keys are the project's, made by init_env.
+    cl_langfuse_host: str | None = None
+    cl_langfuse_public_key: SecretStr | None = None
+    cl_langfuse_secret_key: SecretStr | None = None
     cl_quota_per_minute: int = 6
     cl_quota_per_day: int = 200

@@ -1,0 +1,6 @@
+The Phase 6 experiments run on dev only, and a held-out run never sends traces to Langfuse (green)
+
+$ pytest tests/unit/test_evals_measure.py -q
+
+
+4 passed in 2.05s

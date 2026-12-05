@@ -1,0 +1,7 @@
+The Phase 6 experiment systems: an uncached prefix, routing's models, the p6_ campaign and its cap, models in each record (red)
+
+$ pytest tests/unit/test_evals_systems.py tests/unit/test_evals_harness.py -q
+
+ERROR tests/unit/test_evals_systems.py
+
+1 error in 1.58s

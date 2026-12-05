@@ -1,0 +1,6 @@
+The experiments' report: the planned pairs, each arm from its records, the 3-point gate, the pair checks, the files (green)
+
+$ pytest tests/unit/test_evals_experiments.py -q
+
+
+18 passed in 1.39s

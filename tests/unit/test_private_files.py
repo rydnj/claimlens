@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from scripts.private_files import restrict_to_owner, write_private
+from scripts.private_files import REPLACE_ATTEMPTS, restrict_to_owner, write_private
 from tests.unit.owner_only import SYSTEM32, current_user, mode, principals
 
 POSIX = pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
@@ -84,3 +85,46 @@ def test_an_entry_added_by_hand_is_refused_rather_than_left_open(tmp_path: Path)
     subprocess.run(icacls, capture_output=True, check=True)  # noqa: S603 - a fixed system tool
     with pytest.raises(PermissionError, match="other accounts"):
         restrict_to_owner(folder)
+
+
+def refusing(times: int) -> tuple[list[int], Callable[[Path, Path], None]]:
+    """A rename that Windows refuses `times` times, as while a scanner has the file open."""
+    real = os.replace
+    tries: list[int] = []
+
+    def replace(source: Path, target: Path) -> None:
+        tries.append(1)
+        if len(tries) <= times:
+            raise PermissionError(13, "Access is denied")
+        real(source, target)
+
+    return tries, replace
+
+
+def test_a_rename_refused_for_a_moment_is_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "secret.txt"
+    write_private(path, b"first")
+    tries, replace = refusing(2)
+    monkeypatch.setattr("scripts.private_files.os.replace", replace)
+    monkeypatch.setattr("scripts.private_files.time.sleep", lambda _: None)
+    write_private(path, b"second")
+    assert len(tries) == 3
+    assert path.read_bytes() == b"second"
+    assert [entry.name for entry in tmp_path.iterdir()] == ["secret.txt"]
+
+
+def test_a_rename_refused_every_time_fails_and_keeps_the_old_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "secret.txt"
+    write_private(path, b"first")
+    tries, replace = refusing(REPLACE_ATTEMPTS)
+    monkeypatch.setattr("scripts.private_files.os.replace", replace)
+    monkeypatch.setattr("scripts.private_files.time.sleep", lambda _: None)
+    with pytest.raises(PermissionError):
+        write_private(path, b"second")
+    assert len(tries) == REPLACE_ATTEMPTS
+    assert path.read_bytes() == b"first"
+    assert [entry.name for entry in tmp_path.iterdir()] == ["secret.txt"]

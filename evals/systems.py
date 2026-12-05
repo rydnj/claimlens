@@ -14,6 +14,15 @@ section 2; SPEC.md's baselines).
 All three use the same model client, spend ledger and MCP tools. `OracleLlm` answers every
 call from the item's gold, at no cost: run through the real harness, it shows that the
 servers, the tokens and the scorer agree with the gold results before anything is spent.
+
+The Phase 6 experiments (docs/plans/phase-6.md section 3) are the full agent, on its frozen
+prompts, with one thing changed; each is paired with a Phase 5 run of the full agent:
+
+- `agent_uncached` puts a line of its own at the start of every call's instructions
+  (`UncachedPrefix`), so the provider's prompt cache never matches: caching's "before".
+- `agent_routed` classifies on gpt-6-luna and, by the classify step's own difficulty
+  label, plans and answers hard questions with the run's model and easy ones with
+  gpt-6-luna (`run_models`; agent/graph.py): routing's "after".
 """
 
 from __future__ import annotations
@@ -23,13 +32,14 @@ import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any, Literal, cast
 
 import httpx2
 from pydantic import BaseModel, ConfigDict, Field
 
+from agent.graph import ModelChoice
 from agent.llm.client import (
     Effort,
     LlmClient,
@@ -50,6 +60,13 @@ from mcp_server.policy.roles import Role
 
 type SystemName = Literal["single_shot", "agent_no_metrics", "agent"]
 SYSTEMS: tuple[SystemName, ...] = ("single_shot", "agent_no_metrics", "agent")
+type ExperimentName = Literal["agent_uncached", "agent_routed"]
+EXPERIMENT_SYSTEMS: tuple[ExperimentName, ...] = ("agent_uncached", "agent_routed")
+type RunSystem = SystemName | ExperimentName
+# The systems served as the full agent, with the metrics layer, and the prompts each runs.
+FULL_AGENT: frozenset[str] = frozenset({"agent", *EXPERIMENT_SYSTEMS})
+PROMPTS_OF: Mapping[str, SystemName] = {"agent_uncached": "agent", "agent_routed": "agent"}
+ROUTER_MODEL = "gpt-6-luna"  # routing's classifier, and its model for easy questions
 REQUEST_TIMEOUT_S = 180.0
 STOP_CODES = frozenset({"blocked", "locked_out"})  # as the agent graph reads them
 
@@ -92,6 +109,7 @@ class Spent:
     reasoning_tokens: int = 0
     replayed_calls: int = 0
     cost_usd: Decimal = Decimal(0)
+    models: tuple[str, ...] = ()  # the models its calls used, when the system says
 
 
 @dataclass(frozen=True)
@@ -173,6 +191,7 @@ def reply_from_response(http_status: int, body: Mapping[str, Any], latency_s: fl
             reasoning_tokens=int(usage.get("reasoning_tokens", 0)),
             replayed_calls=int(usage.get("replayed_calls", 0)),
             cost_usd=Decimal(str(usage.get("cost_usd", "0"))),
+            models=tuple(str(model) for model in usage.get("models") or ()),
         ),
         latency_s=latency_s,
     )
@@ -205,6 +224,30 @@ class AgentSystem:
             )
             latency = time.monotonic() - started
         return reply_from_response(response.status_code, response.json(), latency)
+
+
+def run_models(system: RunSystem, model: str) -> tuple[ModelChoice, ModelChoice | None]:
+    """A run's models, and the models for hard questions when it routes: routing
+    classifies on gpt-6-luna, keeps easy questions there and sends hard ones to the run's
+    model. Every other system uses the run's model for every call."""
+    if system == "agent_routed":
+        cheap = ModelChoice(classify=ROUTER_MODEL, plan=ROUTER_MODEL, answer=ROUTER_MODEL)
+        return cheap, ModelChoice(classify=ROUTER_MODEL, plan=model, answer=model)
+    return ModelChoice(classify=model, plan=model, answer=model), None
+
+
+class UncachedPrefix:
+    """Caching's "before": every call's instructions start with a line of their own, so
+    the provider's prompt cache, which reuses only an exact start of an earlier prompt,
+    finds nothing to reuse. The rest of every call is unchanged."""
+
+    def __init__(self, llm: LlmClient) -> None:
+        self.llm = llm
+
+    async def structured[T: BaseModel](self, request: LlmRequest, schema: type[T]) -> LlmResult[T]:
+        first = f"Request {uuid.uuid4().hex}."
+        unique = replace(request, instructions=f"{first}\n\n{request.instructions}")
+        return await self.llm.structured(unique, schema)
 
 
 def _spent(result: LlmResult[Any] | None) -> Spent:

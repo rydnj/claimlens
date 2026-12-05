@@ -1,0 +1,7 @@
+The experiments' report: the planned pairs, each arm from its records, the 3-point gate, the pair checks, the files (red)
+
+$ pytest tests/unit/test_evals_experiments.py -q
+
+ERROR tests/unit/test_evals_experiments.py
+
+1 error in 0.16s

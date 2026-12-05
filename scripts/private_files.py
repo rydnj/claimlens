@@ -15,7 +15,9 @@ the machine must be able neither to read these nor to change them.
 
 A file is written whole: to a new temporary file in the same folder, restricted before
 any byte goes in and flushed to disk, then renamed over the old file. A write that fails
-part way leaves the old file and no temporary one.
+part way leaves the old file and no temporary one. Windows refuses the rename while
+another program, such as a virus scanner, has the old file open for a moment, so a
+refused rename is tried again a few times (`replace_file`).
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 SYSTEM32 = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
@@ -34,6 +37,22 @@ OWNER_FILE_MODE = 0o600
 # SYSTEM, Administrators and OWNER RIGHTS: what Python writes for mode 0o700 on Windows.
 PYTHON_PRIVATE_SIDS = ("*S-1-5-18", "*S-1-5-32-544", "*S-1-3-4")
 _SID = re.compile(r"^S-1-\d+(-\d+)+$")
+REPLACE_ATTEMPTS = 5
+REPLACE_PAUSE_S = 0.2  # after the first refusal; one more each time: 2 s in all
+
+
+def replace_file(source: Path, target: Path) -> None:
+    """Rename `source` over `target`, trying again while the rename is refused for a
+    moment, as Windows refuses it while another program has `target` open."""
+    for attempt in range(1, REPLACE_ATTEMPTS + 1):
+        try:
+            source.replace(target)
+        except PermissionError:
+            if attempt == REPLACE_ATTEMPTS:
+                raise
+            time.sleep(REPLACE_PAUSE_S * attempt)
+        else:
+            return
 
 
 def _system_tool(name: str, *args: str) -> str:
@@ -96,7 +115,7 @@ def write_private(path: Path, data: bytes) -> None:
             file.write(data)
             file.flush()
             os.fsync(file.fileno())
-        temp.replace(path)
+        replace_file(temp, path)
     except BaseException:
         temp.unlink(missing_ok=True)
         raise

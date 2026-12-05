@@ -1,0 +1,7 @@
+A rename Windows refuses for a moment is tried again, for private files and run files (red)
+
+$ pytest tests/unit/test_private_files.py tests/unit/test_evals_harness.py -q
+
+ERROR tests/unit/test_private_files.py
+
+1 error in 1.53s

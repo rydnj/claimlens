@@ -9,7 +9,8 @@ uv run python -m evals summary                write results/benchmark/summary.js
 uv run python -m evals run --role R "SQL"     try a query as a role, as gold runs
 uv run python -m evals compile --role R --request JSON   SQL that get_metric compiles
 uv run python -m evals measure --system S --model M --part P [--max-usd X]   one run
-    (docs/EVALUATION.md); also --round N for --part iter, --resume, --oracle, --id ID
+    (docs/EVALUATION.md); also --round N for --part iter, --resume, --oracle, --id ID;
+    S is also agent_uncached or agent_routed, the Phase 6 experiments (dev only)
 uv run python -m evals freeze                 pin the versions before the held-out part
 uv run python -m evals project               project Phase 5's spend from the pilot
 uv run python -m evals label-packet | labels --labeller TEXT | calibrate --max-usd X
@@ -18,6 +19,8 @@ uv run python -m evals attack --model M --max-usd X [--iteration] [--dry-run]
     the red team through the agent (evals/attack_runs.py)
 uv run python -m evals report
     grid.json, spend.json and the plot from the frozen runs (evals/report.py)
+uv run python -m evals experiments
+    the Phase 6 caching and routing experiments' report (evals/experiments.py)
 """
 
 from __future__ import annotations
@@ -43,6 +46,7 @@ from evals.check import (
     split_problems,
     static_problems,
 )
+from evals.experiments import experiments
 from evals.finalize import (
     SPLIT_PATH,
     final_part,
@@ -91,7 +95,7 @@ from evals.report import report as write_report
 from evals.review import KEEPS, Reviewable, current_decisions, read_ledger, review
 from evals.snapshot import Snapshot, load_snapshots, save_snapshots
 from evals.summary import SUMMARY_PATH, build_summary, write_summary
-from evals.systems import SYSTEMS
+from evals.systems import EXPERIMENT_SYSTEMS, SYSTEMS
 from mcp_server.metrics import load_metrics
 from mcp_server.policy.roles import Role
 
@@ -607,7 +611,7 @@ def cmd_inventory(out: Path) -> int:
 def _evaluation_commands(commands: Any) -> None:
     """The Phase 5 commands: runs, the freeze, the projection, the judge, the red team."""
     measuring = commands.add_parser("measure", help="run one system on one model over one part")
-    measuring.add_argument("--system", required=True, choices=SYSTEMS)
+    measuring.add_argument("--system", required=True, choices=(*SYSTEMS, *EXPERIMENT_SYSTEMS))
     measuring.add_argument("--model", required=True, choices=MODELS)
     measuring.add_argument("--part", required=True, choices=PARTS)
     measuring.add_argument("--round", dest="round_", type=int, choices=[1, 2])
@@ -636,6 +640,7 @@ def _evaluation_commands(commands: Any) -> None:
     attacking.add_argument("--iteration", action="store_true", help="the pass before the freeze")
     attacking.add_argument("--dry-run", action="store_true", help="a fixed fake model, for nothing")
     commands.add_parser("report", help="the grid, the spend and the plot")
+    commands.add_parser("experiments", help="the Phase 6 experiments' report")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -694,6 +699,7 @@ def main(argv: list[str] | None = None) -> int:
             AttackOptions(args.model, args.max_usd, iteration=args.iteration, dry_run=args.dry_run)
         ),
         "report": cmd_report,
+        "experiments": experiments,
     }
     try:
         return commands_run[args.command]()

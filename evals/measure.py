@@ -10,13 +10,16 @@ the stops and the run file. This module wires it to the real things:
 - the MCP server and, for the two agent systems, the agent API, served in this process
   with real HTTP between them (scripts/serving.py). Each item's token is minted for its
   role, with a subject of its own;
-- the shared spend ledger, with caps only the harness uses: the Phase 5 campaign's
-  $3.00, $2.00 a day, the run's `--max-usd`, and each question's own cap (its user is
-  fresh, so that user's share of the day is the question's);
+- the shared spend ledger, with caps only the harness uses: the run's campaign's (Phase
+  5's $3.00, or the Phase 6 experiments' $1.00), $2.00 a day, the run's `--max-usd`, and
+  each question's own cap (its user is fresh, so that user's share of the day is the
+  question's);
 - a fresh response cache for each session, so nothing is replayed;
 - the files: the run file in results/eval/runs/; answers and tables in results/eval/raw/
   (ignored by git) or, for held-out items, in .dev/phase5/holdout/, which the holdout
-  guard keeps from Claude's tools.
+  guard keeps from Claude's tools;
+- the traces: a file of the run's own and, when CL_LANGFUSE_HOST is set, the Langfuse on
+  this machine, except for a held-out run (docs/OBSERVABILITY.md).
 
 With `oracle`, the model is evals.systems.OracleLlm, which answers from the gold for
 nothing, and the ledger is a temporary one: an oracle run shows that the harness scores
@@ -54,12 +57,13 @@ from agent.prompts import planner_prefix, without_metrics
 from agent.quotas import SubjectQuotas
 from agent.schemas import Plan
 from agent.tools import McpToolsFactory
-from agent.tracing import tracer_provider
+from agent.tracing import LangfuseExport, langfuse_export, tracer_provider
 from evals.detectors import Identifiers, load_identifiers
 from evals.finalize import SPLIT_PATH, final_part, loaded_dataset
 from evals.gold import GoldRunner, open_runner
 from evals.harness import (
     CAMPAIGN_PREFIX,
+    CAMPAIGNS,
     FREEZE_PATH,
     HELD_OUT_DIR,
     MODELS,
@@ -85,7 +89,18 @@ from evals.harness import (
 )
 from evals.items import ROOT, TIERS, BenchmarkItem
 from evals.stats import summarize
-from evals.systems import AgentSystem, OracleLlm, Reply, SingleShotSystem, SystemName
+from evals.systems import (
+    EXPERIMENT_SYSTEMS,
+    FULL_AGENT,
+    PROMPTS_OF,
+    AgentSystem,
+    OracleLlm,
+    Reply,
+    RunSystem,
+    SingleShotSystem,
+    UncachedPrefix,
+    run_models,
+)
 from mcp_server import db
 from mcp_server.config import AdminSettings, ServerSettings
 from mcp_server.policy.auth import Jwks, JwtVerifier
@@ -95,7 +110,7 @@ from scripts.dev_token import DEV_DIR, JWKS_FILE, mint
 from scripts.private_files import write_private
 from scripts.serving import agent_config, free_port, serving
 
-CAMPAIGN_USD = Decimal("3.00")
+CAMPAIGN_USD = CAMPAIGNS[CAMPAIGN_PREFIX]  # Phase 5's
 DAILY_USD = Decimal("2.00")
 TABLE_ROWS = 1_000  # the server's row cap: the API's table shows the whole result
 TOKEN_MINUTES = 30
@@ -117,7 +132,7 @@ class RunRefusedError(Exception):
 class MeasureOptions:
     """One run: what `python -m evals measure` was asked."""
 
-    system: SystemName
+    system: RunSystem
     model: str
     part: Part
     round_: int | None = None
@@ -191,6 +206,20 @@ def committed_as_is(path: Path) -> bool:
     relative = path.relative_to(ROOT).as_posix()
     tracked = _git("ls-files", "--error-unmatch", relative).returncode == 0
     return tracked and _git("diff", "--quiet", "HEAD", "--", relative).returncode == 0
+
+
+def check_experiment(options: MeasureOptions) -> None:
+    """Raises RunRefusedError for a Phase 6 experiment on any part but dev: each is
+    measured on the 120 dev items, against a Phase 5 run on the same items."""
+    if options.system in EXPERIMENT_SYSTEMS and options.part != "dev":
+        raise RunRefusedError(f"{options.system} runs on the dev part only")
+
+
+def langfuse_for(options: MeasureOptions, settings: AgentSettings) -> LangfuseExport | None:
+    """Where the run's traces go besides their file: the Langfuse on this machine, when
+    it is set up, except for a held-out run, whose questions stay out of everything
+    Claude's tools can read."""
+    return None if options.held_out else langfuse_export(settings)
 
 
 def check_held_out(options: MeasureOptions, now: Mapping[str, str], dirty: bool) -> None:
@@ -376,8 +405,9 @@ def campaign_ledger(
     max_usd: Decimal,
     question_cap: Decimal,
 ) -> SpendLedger:
-    """A ledger with the harness's caps: the total, the Phase 5 campaign's, the day's,
+    """A ledger with the harness's caps: the total, the run's campaign's, the day's,
     the run's, and each question's own (its subject's share of the day)."""
+    prefix, cap = campaign_cap(run_id)
     return SpendLedger(
         path,
         Caps(
@@ -385,11 +415,19 @@ def campaign_ledger(
             daily_usd=DAILY_USD,
             run_usd=max_usd,
             subject_daily_usd=question_cap,
-            campaign_prefix=CAMPAIGN_PREFIX,
-            campaign_usd=CAMPAIGN_USD,
+            campaign_prefix=prefix,
+            campaign_usd=cap,
         ),
         run_id=run_id,
     )
+
+
+def campaign_cap(run_id: str) -> tuple[str, Decimal]:
+    """The campaign a run id belongs to, by its prefix, and that campaign's cap."""
+    for prefix, cap in CAMPAIGNS.items():
+        if run_id.startswith(prefix):
+            return prefix, cap
+    raise ValueError(f"the run id {run_id!r} names no campaign: {', '.join(CAMPAIGNS)}")
 
 
 def campaign_spent() -> Decimal:
@@ -448,16 +486,20 @@ def model_client(
     *,
     cache_dir: Path,
 ) -> LlmClient:
-    """The oracle, or OpenAI at the part's tier behind a fresh cache of the session's own."""
+    """The oracle, or OpenAI at the part's tier behind a fresh cache of the session's own;
+    for caching's "before", behind a line that makes every prompt's start its own."""
+    llm: LlmClient
     if options.oracle:
-        return OracleLlm(items)
-    return openai_model(
-        settings,
-        ledger,
-        model=options.model,
-        tier=TIER_OF_PART[options.part],
-        cache_dir=cache_dir,
-    )
+        llm = OracleLlm(items)
+    else:
+        llm = openai_model(
+            settings,
+            ledger,
+            model=options.model,
+            tier=TIER_OF_PART[options.part],
+            cache_dir=cache_dir,
+        )
+    return UncachedPrefix(llm) if options.system == "agent_uncached" else llm
 
 
 @dataclass(frozen=True)
@@ -476,7 +518,7 @@ type Asking = Callable[[str, Role, str, tuple[str, str] | None], Awaitable[Reply
 class Wiring:
     """What one run's servers are built from."""
 
-    system: SystemName
+    system: RunSystem
     model: str
     llm: LlmClient
     ledger: SpendLedger
@@ -484,13 +526,15 @@ class Wiring:
     headroom: Decimal
     issuer_dir: Path
     trace_path: Path
+    hard_models: ModelChoice | None = None  # routing's, for questions labelled hard
+    langfuse: LangfuseExport | None = None  # where traces go besides their file
 
 
 def _serve_agent(stack: ExitStack, wiring: Wiring, server: ServerSettings) -> str:
     """Starts the agent API in front of the MCP server; its base URL."""
     questions = open_question_log()
     stack.callback(questions.close)
-    provider = tracer_provider(wiring.trace_path)
+    provider = tracer_provider(wiring.trace_path, wiring.langfuse)
     stack.callback(provider.force_flush)
     services = AgentServices(
         verifier=JwtVerifier(
@@ -511,7 +555,8 @@ def _serve_agent(stack: ExitStack, wiring: Wiring, server: ServerSettings) -> st
             min_headroom_usd=wiring.headroom,
             max_concurrent=FLEX_CONCURRENCY,
         ),
-        metrics=wiring.system == "agent",
+        metrics=wiring.system in FULL_AGENT,
+        hard_models=wiring.hard_models,
     )
     port = free_port()
     stack.enter_context(serving(agent_config(create_app(services), port), "agent API"))
@@ -581,6 +626,7 @@ def measure(
 def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
     now = versions()
     commit, dirty = git_state()
+    check_experiment(options)
     if options.held_out:
         check_held_out(options, now, dirty)
     items, snapshots = part_items(options.part)
@@ -588,12 +634,15 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
     files = run_files(options, places)
     earlier = earlier_run(options, files, now)
     session = uuid.uuid4().hex[:8]
-    gold, largest = gold_and_prefix(items, snapshots, metrics=options.system == "agent")
+    gold, largest = gold_and_prefix(items, snapshots, metrics=options.system in FULL_AGENT)
     tier = TIER_OF_PART[options.part]
     concurrency = FLEX_CONCURRENCY if tier == "flex" else 1
     headroom = headroom_for(options.model, tier, largest)
     question_cap = question_cap_for(headroom)
-    models = ModelChoice(classify=options.model, plan=options.model, answer=options.model)
+    models, hard_models = run_models(options.system, options.model)
+    _, campaign_usd = campaign_cap(options.run_id)
+    settings = AgentSettings()
+    langfuse = langfuse_for(options, settings)
     meta: dict[str, Any] = {
         "id": options.run_id,
         "system": options.system,
@@ -606,7 +655,7 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
         "commit": commit,
         "dirty": dirty,
         "date": dt.date.today().isoformat(),
-        "prompt_version": now[options.system],
+        "prompt_version": now[PROMPTS_OF.get(options.system, options.system)],
         "versions": now,
         "items": len(items),
         "concurrency": concurrency,
@@ -615,16 +664,17 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
             "headroom_usd": str(headroom),
             "question_cap_usd": str(question_cap),
             "daily_cap_usd": str(DAILY_USD),
-            "campaign_cap_usd": str(CAMPAIGN_USD),
+            "campaign_cap_usd": str(campaign_usd),
             "run_cap_usd": str(options.max_usd),
             "rate_limit_attempts": FLEX_RATE_LIMIT_ATTEMPTS if tier == "flex" else MAX_ATTEMPTS,
             "models": asdict(models),
+            "hard_models": None if hard_models is None else asdict(hard_models),
+            "langfuse": langfuse is not None,
         },
         "sessions": [*earlier.sessions, session],
     }
     writer = RunWriter(files, meta, items, earlier)
     scorer = Scorer(gold, identifiers(), keep_sql=not options.held_out)
-    settings = AgentSettings()
     trace_path = where.trace_path or files.private / "traces" / f"{options.run_id}.jsonl"
     with ExitStack() as stack:
         ledger = open_ledger(options, settings, question_cap, stack)
@@ -640,6 +690,8 @@ def _measure(options: MeasureOptions, places: Places, where: Serving) -> int:
             headroom,
             where.issuer_dir,
             trace_path,
+            hard_models=hard_models,
+            langfuse=langfuse,
         )
         with answering(wiring) as asking:
 

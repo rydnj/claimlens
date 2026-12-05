@@ -1,0 +1,6 @@
+Routing by the classify step's difficulty: hard to the strong model for plan and answer, easy and clarify cheap, off by default; usage names the models (green)
+
+$ pytest tests/unit/test_agent_graph.py tests/unit/test_agent_api.py -q
+
+
+86 passed in 4.14s

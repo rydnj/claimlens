@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import json
+import os
 from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
@@ -131,6 +132,9 @@ def test_the_pilot_takes_two_smoke_items_from_each_tier() -> None:
 def test_run_ids_name_the_campaign_part_system_and_model() -> None:
     assert run_id_for("dev", "agent", "gpt-6-luna") == "p5_dev_agent_gpt-6-luna"
     assert run_id_for("iter", "single_shot", "gpt-6-luna", 2) == "p5_iter2_single_shot_gpt-6-luna"
+    # The Phase 6 experiments spend from their own campaign.
+    found = run_id_for("dev", "agent_routed", "gpt-6.1-terra")
+    assert found == "p6_dev_agent_routed_gpt-6.1-terra"
 
 
 # -- gold ------------------------------------------------------------------------------
@@ -196,6 +200,13 @@ def test_an_answer_item_is_scored_against_its_gold() -> None:
     wrong = Scorer(gold_for(one), None, keep_sql=False).score(one, answered([("Acme", 3)]))
     assert wrong["match"] is False
     assert "sql" not in wrong
+
+
+def test_each_record_names_the_models_its_question_used() -> None:
+    one = item("L001")
+    reply = answered(spent=Spent(calls=3, models=("gpt-6-luna", "gpt-6.1-terra")))
+    record = Scorer(gold_for(one), None, keep_sql=True).score(one, reply)
+    assert record["models"] == ["gpt-6-luna", "gpt-6.1-terra"]
 
 
 def test_an_error_reply_counts_as_wrong_with_its_code() -> None:
@@ -381,6 +392,27 @@ async def test_a_question_over_its_own_cap_fails_without_stopping_the_run() -> N
     )
     assert complete
     assert [record["status"] for record in records] == ["error", "answered"]
+
+
+def test_a_run_file_refused_for_a_moment_is_written_on_a_later_try(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Windows refuses a rename while a scanner has the old file open: the run goes on.
+    path = tmp_path / "run.json"
+    write_run(path, {"id": "r"}, [])
+    real, tries = os.replace, []
+
+    def replace(source: str, target: str) -> None:
+        tries.append(1)
+        if len(tries) == 1:
+            raise PermissionError(13, "Access is denied")
+        real(source, target)
+
+    monkeypatch.setattr("scripts.private_files.os.replace", replace)
+    monkeypatch.setattr("scripts.private_files.time.sleep", lambda _: None)
+    write_run(path, {"id": "r2"}, [])
+    assert json.loads(path.read_text(encoding="utf-8"))["run"]["id"] == "r2"
+    assert [entry.name for entry in tmp_path.iterdir()] == ["run.json"]
 
 
 def test_a_run_with_a_replayed_call_is_not_a_measurement() -> None:

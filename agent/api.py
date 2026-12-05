@@ -72,7 +72,14 @@ from agent.prompts import (
 )
 from agent.quotas import QuotaExceededError, SubjectQuotas
 from agent.tools import Cell, ToolRefusal, Tools, ToolsFactory, ToolUnavailable
-from agent.tracing import TracedLlm, TracedTools, question_for_trace, span, trace_id_of
+from agent.tracing import (
+    TracedLlm,
+    TracedTools,
+    question_for_trace,
+    span,
+    trace_attributes,
+    trace_id_of,
+)
 from mcp_server.db import AuditUnavailableError
 from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.auth import SCOPE, JwtVerifier, Principal, principal_from
@@ -144,6 +151,9 @@ class AgentServices:
     # False only for the Phase 5 baseline without the metrics layer, which the evaluation
     # harness builds; `python -m agent` always serves the full agent.
     metrics: bool = True
+    # Routing by difficulty (Phase 6, agent/graph.py): set only by the harness's routing
+    # experiment. `python -m agent` serves `models` for every call.
+    hard_models: ModelChoice | None = None
 
 
 # -- the request and the response ------------------------------------------------------
@@ -207,6 +217,7 @@ class UsageOut(BaseModel):
     reasoning_tokens: int
     replayed_calls: int  # answered from the response cache, at no cost
     cost_usd: str
+    models: list[str]  # the models the question's calls used
 
 
 class AskResponse(BaseModel):
@@ -513,9 +524,17 @@ class _Answerer:
             if asked.clarification is not None
             else None
         )
-        with span(services.tracer, "agent.ask", SpanKind.SERVER) as root:
+        tags = [f"role:{principal.role.value}", f"model:{services.models.plan}"]
+        with (
+            trace_attributes({"langfuse.user.id": principal.subject, "langfuse.trace.tags": tags}),
+            span(services.tracer, "agent.ask", SpanKind.SERVER) as root,
+        ):
             root.set_attributes(
                 {
+                    "langfuse.trace.name": "agent.ask",
+                    "langfuse.observation.input": json.dumps(
+                        {"question": question_for_trace(asked.question)}
+                    ),
                     "claimlens.request_id": request_id,
                     "claimlens.subject": principal.subject,
                     "claimlens.role": principal.role.value,
@@ -538,6 +557,7 @@ class _Answerer:
                     models=services.models,
                     tracer=services.tracer,
                     metrics=services.metrics,
+                    hard_models=services.hard_models,
                 )
                 state = await run_agent(
                     self.graph,
@@ -548,6 +568,8 @@ class _Answerer:
             usage = usage_of(state)
             root.set_attributes(
                 {
+                    "langfuse.trace.tags": [*tags, f"outcome:{state['status']}"],
+                    "langfuse.observation.output": json.dumps({"status": state["status"]}),
                     "claimlens.status": state["status"],
                     "claimlens.steps": state.get("steps", []),
                     "claimlens.difficulty": state["route"].difficulty if "route" in state else "",

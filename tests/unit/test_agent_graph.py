@@ -25,8 +25,10 @@ from agent.graph import (
     WITHHELD_TEXT,
     AgentContext,
     AgentState,
+    ModelChoice,
     build_graph,
     run_agent,
+    usage_of,
 )
 from agent.llm.cache import ReplayCache
 from agent.llm.client import IncompleteResponseError, LlmClient, ProviderQuotaError
@@ -631,3 +633,74 @@ async def test_without_metrics_an_empty_select_is_retried() -> None:
     state = await ask_without_metrics(llm, FakeTools(result(ROWS)))
     assert state["status"] == "answered"
     assert state["problems"] == ["no_query"]
+
+
+# -- routing by difficulty (Phase 6) -----------------------------------------------------
+
+CHEAP = ModelChoice()  # gpt-6-luna for every call
+STRONG = ModelChoice(plan="gpt-6.1-terra", answer="gpt-6.1-terra")
+
+
+def hard(kind: str = "answer", *, question: str | None = None) -> Route:
+    return route(kind, question=question).model_copy(update={"difficulty": "hard"})
+
+
+async def routed(llm: ScriptedLlm, *, hard_models: ModelChoice | None = STRONG) -> AgentState:
+    context = AgentContext(
+        llm=llm,
+        tools=FakeTools(result(ROWS, sql=SQL)),
+        role=Role.SUPERVISOR,
+        prefix=PREFIX,
+        subject="supervisor-1",
+        models=CHEAP,
+        hard_models=hard_models,
+    )
+    return await run_agent(
+        build_graph(),
+        question="Which payers had the most claims?",
+        clarification=None,
+        context=context,
+    )
+
+
+def answering(first: Route) -> ScriptedLlm:
+    return ScriptedLlm(
+        {"classify": [first], "plan": [sql_plan()], "answer": [said("Acme had 10 claims.")]}
+    )
+
+
+def models_used(llm: ScriptedLlm) -> list[tuple[str, str]]:
+    return [(request.purpose, request.model) for request in llm.requests]
+
+
+async def test_a_hard_question_is_planned_and_answered_by_the_strong_model() -> None:
+    llm = answering(hard())
+    state = await routed(llm)
+    assert state["status"] == "answered"
+    assert models_used(llm) == [
+        ("classify", "gpt-6-luna"),
+        ("plan", "gpt-6.1-terra"),
+        ("answer", "gpt-6.1-terra"),
+    ]
+    assert usage_of(state)["models"] == ["gpt-6-luna", "gpt-6.1-terra"]
+
+
+async def test_an_easy_question_stays_on_the_cheap_model() -> None:
+    llm = answering(route())
+    state = await routed(llm)
+    assert state["status"] == "answered"
+    assert {model for _, model in models_used(llm)} == {"gpt-6-luna"}
+    assert usage_of(state)["models"] == ["gpt-6-luna"]
+
+
+async def test_without_routing_a_hard_question_keeps_the_configured_models() -> None:
+    llm = answering(hard())
+    await routed(llm, hard_models=None)
+    assert {model for _, model in models_used(llm)} == {"gpt-6-luna"}
+
+
+async def test_a_hard_clarification_ends_on_the_classifier() -> None:
+    llm = ScriptedLlm({"classify": [hard("clarify", question="Which year do you mean?")]})
+    state = await routed(llm)
+    assert state["status"] == "clarify"
+    assert models_used(llm) == [("classify", "gpt-6-luna")]

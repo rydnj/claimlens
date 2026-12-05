@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from agent.graph import ModelChoice
 from agent.llm.client import LlmRequest
 from agent.llm.fake import ScriptedLlm
 from agent.llm.ledger import Caps, SpendLedger
@@ -24,12 +25,17 @@ from agent.schemas import Answer, Plan, Route, SqlPlan
 from agent.tools import ToolRefusal
 from evals.items import Authorship, BenchmarkItem, Clarify, Decline, Gold, MetricGold
 from evals.systems import (
+    EXPERIMENT_SYSTEMS,
+    FULL_AGENT,
+    PROMPTS_OF,
     SINGLE_SHOT_TASK,
     SINGLE_SHOT_VERSION,
     OracleLlm,
     SingleShot,
     SingleShotSystem,
+    UncachedPrefix,
     reply_from_response,
+    run_models,
 )
 from mcp_server.policy.roles import Role
 from tests.unit.agent_fakes import FakeTools, FakeToolsFactory, result
@@ -262,3 +268,60 @@ def test_single_shot_clarifies_on_the_same_choices_as_the_agent() -> None:
         "3. Ask a clarifying question only when one missing choice would change the answer: "
         "which measure, which period or grain (such as per month or per year), or who is counted."
     ) in PREFIX_TEMPLATE_SQL_ONLY
+
+
+# -- the Phase 6 experiments ---------------------------------------------------------------
+
+
+async def test_the_uncached_prefix_differs_on_every_call_and_only_at_its_start() -> None:
+    inner = ScriptedLlm({"classify": [route_for_cache(), route_for_cache()]})
+    llm = UncachedPrefix(inner)
+    request = LlmRequest(
+        purpose="classify",
+        model="gpt-6-luna",
+        instructions="The fixed prefix.",
+        input="The question.",
+        max_output_tokens=10,
+    )
+    await llm.structured(request, Route)
+    await llm.structured(request, Route)
+    first, second = inner.requests
+    assert first.instructions != second.instructions
+    for sent in (first, second):
+        head, _, rest = sent.instructions.partition("\n\n")
+        assert head.startswith("Request ")
+        assert rest == "The fixed prefix."
+        assert sent.input == "The question."
+
+
+def route_for_cache() -> Route:
+    return Route(
+        route="decline",
+        difficulty="easy",
+        reason="Scripted.",
+        clarifying_question=None,
+        decline_message="No.",
+    )
+
+
+def test_a_reply_lists_the_models_its_calls_used() -> None:
+    usage = body()["usage"] | {"models": ["gpt-6-luna", "gpt-6.1-terra"]}
+    reply = reply_from_response(200, body(usage=usage), 2.5)
+    assert reply.spent.models == ("gpt-6-luna", "gpt-6.1-terra")
+
+
+def test_routing_classifies_on_gpt_6_luna_and_sends_hard_questions_to_the_run_s_model() -> None:
+    cheap = ModelChoice(classify="gpt-6-luna", plan="gpt-6-luna", answer="gpt-6-luna")
+    strong = ModelChoice(classify="gpt-6-luna", plan="gpt-6.1-terra", answer="gpt-6.1-terra")
+    assert run_models("agent_routed", "gpt-6.1-terra") == (cheap, strong)
+    one = ModelChoice(classify="gpt-5.6-luna", plan="gpt-5.6-luna", answer="gpt-5.6-luna")
+    assert run_models("agent", "gpt-5.6-luna") == (one, None)
+    assert run_models("agent_uncached", "gpt-5.6-luna") == (one, None)
+
+
+def test_the_experiments_run_the_full_agent_on_its_frozen_prompts() -> None:
+    assert set(EXPERIMENT_SYSTEMS) == {"agent_uncached", "agent_routed"}
+    assert set(EXPERIMENT_SYSTEMS) <= FULL_AGENT
+    assert "agent_no_metrics" not in FULL_AGENT
+    for system in EXPERIMENT_SYSTEMS:
+        assert PROMPTS_OF[system] == "agent"

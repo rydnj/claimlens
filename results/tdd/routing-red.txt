@@ -1,0 +1,12 @@
+Routing by the classify step's difficulty: hard to the strong model for plan and answer, easy and clarify cheap, off by default; usage names the models (red)
+
+$ pytest tests/unit/test_agent_graph.py tests/unit/test_agent_api.py -q
+
+FAILED tests/unit/test_agent_graph.py::test_a_hard_question_is_planned_and_answered_by_the_strong_model
+FAILED tests/unit/test_agent_graph.py::test_an_easy_question_stays_on_the_cheap_model
+FAILED tests/unit/test_agent_graph.py::test_without_routing_a_hard_question_keeps_the_configured_models
+FAILED tests/unit/test_agent_graph.py::test_a_hard_clarification_ends_on_the_classifier
+FAILED tests/unit/test_agent_api.py::test_a_question_is_answered_with_its_sql_and_usage
+FAILED tests/unit/test_agent_api.py::test_routing_by_difficulty_is_off_unless_a_run_turns_it_on
+
+6 failed, 80 passed in 4.30s

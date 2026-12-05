@@ -21,7 +21,16 @@ from mcp_server.config import (
     ServerSettings,
 )
 from mcp_server.policy.roles import DbRole
-from scripts.init_env import ENV_PATH, OBSOLETE, SECRETS, STATIC, build_env, read_env, write_env
+from scripts.init_env import (
+    ENV_PATH,
+    OBSOLETE,
+    SECRETS,
+    STATIC,
+    build_env,
+    made_here,
+    read_env,
+    write_env,
+)
 from tests.unit.owner_only import current_user, mode, principals
 
 HEX_48 = re.compile(r"^[0-9a-f]{48}$")
@@ -33,8 +42,50 @@ def test_fresh_env_has_every_key_with_hex_secrets() -> None:
     env = build_env({}, force=False)
     assert set(STATIC) | set(SECRETS) <= set(env)
     for key in SECRETS:
-        assert HEX_48.match(env[key]), key
+        assert made_here(key, env[key]), key
+    assert HEX_48.match(env["CL_SALES_PASSWORD"])
     assert len({env[key] for key in SECRETS}) == len(SECRETS), "secrets must be distinct"
+
+
+LANGFUSE_SECRETS = (
+    "LANGFUSE_DB_PASSWORD",
+    "LANGFUSE_CLICKHOUSE_PASSWORD",
+    "LANGFUSE_MINIO_PASSWORD",
+    "LANGFUSE_REDIS_PASSWORD",
+    "LANGFUSE_NEXTAUTH_SECRET",
+    "LANGFUSE_SALT",
+    "LANGFUSE_ENCRYPTION_KEY",
+    "LANGFUSE_INIT_USER_PASSWORD",
+    "CL_LANGFUSE_PUBLIC_KEY",
+    "CL_LANGFUSE_SECRET_KEY",
+)
+
+
+def test_langfuse_gets_its_own_secrets_in_the_forms_it_reads() -> None:
+    env = build_env({}, force=False)
+    assert set(LANGFUSE_SECRETS) <= set(SECRETS)
+    # Langfuse reads a 256-bit encryption key as 64 hex digits, and API keys by prefix.
+    assert re.fullmatch(r"[0-9a-f]{64}", env["LANGFUSE_ENCRYPTION_KEY"])
+    assert re.fullmatch(r"pk-lf-[0-9a-f]{48}", env["CL_LANGFUSE_PUBLIC_KEY"])
+    assert re.fullmatch(r"sk-lf-[0-9a-f]{48}", env["CL_LANGFUSE_SECRET_KEY"])
+
+
+def test_langfuse_secrets_are_made_once_and_kept() -> None:
+    first = build_env({}, force=False)
+    again = build_env(first, force=False)
+    for key in LANGFUSE_SECRETS:
+        assert again[key] == first[key], key
+
+
+def test_a_langfuse_key_the_script_did_not_make_is_refused() -> None:
+    # The official compose file's examples use short keys such as "sk-lf-1234567890".
+    with pytest.raises(ValueError, match="CL_LANGFUSE_SECRET_KEY") as refused:
+        build_env({"CL_LANGFUSE_SECRET_KEY": "sk-lf-1234567890"}, force=False)
+    assert "1234567890" not in str(refused.value)
+
+
+def test_the_langfuse_login_is_an_address_on_this_machine_only() -> None:
+    assert build_env({}, force=False)["LANGFUSE_INIT_USER_EMAIL"].endswith("@claimlens.localhost")
 
 
 @pytest.mark.parametrize("role", list(DbRole), ids=str)

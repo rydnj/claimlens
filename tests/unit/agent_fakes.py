@@ -30,6 +30,7 @@ from agent.quotas import SubjectQuotas
 from agent.schemas import MetricCall, Route
 from agent.tools import Cell, CompiledMetric, QueryResult, ToolRefusal
 from agent.tools import ToolsFactory as OpenTools
+from agent.tracing import TraceAttributes
 from mcp_server.config import ServerSettings
 from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.auth import SCOPE, Jwks, JwtVerifier
@@ -283,6 +284,7 @@ def agent_services(
     given), a question log kept in memory unless one is given, and spans kept in
     memory."""
     provider = TracerProvider()
+    provider.add_span_processor(TraceAttributes())
     provider.add_span_processor(SimpleSpanProcessor(exporter or InMemorySpanExporter()))
     caps = Caps(
         total_usd=Decimal(total),
