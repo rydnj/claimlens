@@ -40,7 +40,7 @@ Only you can do these. They are listed in the order they block the build.
 - [x] **Choose the three models**, chosen by Claude in the Phase 3 plan at your request: `gpt-6-luna`, `gpt-5.6-luna` and `gpt-6.1-terra` (D122). Phase 3 used only the first. You can change the other two before Phase 5.
 - [x] **Say whether to add one Claude model** as a fourth run in Phase 5: OpenAI only, the owner's answer when Phase 5 was planned (D201).
 - [ ] **Review Phase 3's policy choices**, made by Claude at your request and open to your review (POLICY.md status table):
-  - **D126:** the agent API accepts tokens issued for the MCP server, until Phase 7 gives it an audience of its own.
+  - **D126:** the agent API accepts tokens issued for the MCP server. Cognito has no token exchange, so this stays in AWS (D224).
   - **D139:** an answer that holds any markup, link or URL is withheld whole. It replaced D128, which removed links and images and kept the rest; review 3 got links past those edits.
   - **D129:** every text a model writes is checked by the server for identifier values, as SPEC.md rule 6 asks; the plan had checked SSN patterns only.
   - **D130:** every question is recorded before anything runs, through a database login of the agent API's own that can only append questions.
@@ -72,7 +72,12 @@ Only you can do these. They are listed in the order they block the build.
 
 - [ ] **AWS:** create the account access and an AWS Budgets alert at a limit you choose, before anything else is created. The budget exists (2026-12-04); use an administrator user with MFA, not the root user, for everything after.
 - [x] **Identity provider:** Amazon Cognito, your choice on 2026-12-04 (D202). It lives in the AWS account, and Terraform creates the user pool and the app, so there is no second account to make. It replaces the local dev token issuer.
-- [ ] **GitHub:** create the public repository and connect GitHub Actions to AWS through OIDC, with no stored access keys. The repository exists (`rydnj/claimlens`, MIT licence, D203); the OIDC connection comes with Phase 7.
+- [ ] **GitHub:** create the public repository and connect GitHub Actions to AWS through OIDC, with no stored access keys. The repository exists (`rydnj/claimlens`, MIT licence, D203). For CI:
+  - apply `infra/bootstrap/` ([docs/DEPLOY.md](DEPLOY.md)), then set the repository variable `AWS_ROLE_ARN` to the role it creates;
+  - add a CI-only OpenAI key, in an OpenAI project with its own monthly budget, as the repository secret `OPENAI_API_KEY`.
+
+  Without them CI skips the Terraform plan and the 30 smoke questions, and runs everything else.
+- [ ] **Install GitHub's CLI and sign in** (`winget install GitHub.cli`, then `gh auth login`), so Claude can open the Phase 7 pull requests and read their CI. Signing in to GitHub in the app's browser also works.
 - [ ] **Run `terraform apply` yourself**, reading every resource first. Deploy from scratch at least twice, record the demo, run `terraform destroy`, and check the Billing console the next day.
 
 ### Phase 8 and housekeeping
@@ -158,6 +163,13 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - A Node lockfile pins the Inspector's dependencies (D117).
   - The service images install only what each service runs (D1, D62).
 - SPEC.md allows running the evaluation harness, the web app and Terraform in parallel worktree sessions once the interfaces are fixed, which they are.
+- **Built (2026-12-05), on the `phase-7` branch:**
+  - the backend: Cognito's tokens, the forwarded address, the trace view, the deployed ledger's seed and the agent's time limit;
+  - the images and one `docker compose up` for the whole stack, with a development login per role;
+  - the web app, the CI workflow with its smoke gate, and the Terraform stack with its bootstrap, deploy scripts and runbook, from three parallel sessions;
+  - the RDS loader, rehearsed here against a PostgreSQL 17 whose master is no superuser (`results/deploy/rds_rehearsal.json`);
+  - the decisions, D224 to D303.
+- **Left:** the end-to-end test against the real stack (`results/web/e2e_roles.json`); CI green, with the smoke once the GitHub secret is set; the leaky change's failed run recorded; the pull requests; then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense
 
