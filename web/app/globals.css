@@ -1,0 +1,142 @@
+/* ClaimLens: system fonts only (the CSP allows no font downloads), light and dark. */
+:root {
+  color-scheme: light dark;
+  --text: #1c2430;
+  --muted: #5b6676;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-strong: #eef1f5;
+  --border: #dde2e8;
+  --border-strong: #b9c2cd;
+  --input-bg: #ffffff;
+  --code-bg: #f0f3f7;
+  --accent: #2f5d8a;
+  --accent-strong: #244a6f;
+  --accent-text: #ffffff;
+  --ok: #2b7a4b;
+  --warn: #a3561c;
+  --warn-bg: #fdf3ea;
+  --kind-model: #e7e1f7;
+  --kind-tool: #def0e6;
+  --kind-graph: #e1ebf7;
+  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6e9ee;
+    --muted: #9aa5b4;
+    --bg: #12161c;
+    --surface: #1a2029;
+    --surface-strong: #232b36;
+    --border: #2c3541;
+    --border-strong: #3d4856;
+    --input-bg: #10141a;
+    --code-bg: #10141a;
+    --accent: #6c9fd1;
+    --accent-strong: #8ab4de;
+    --accent-text: #0d1117;
+    --ok: #6fcf97;
+    --warn: #f2a65a;
+    --warn-bg: #2a1f14;
+    --kind-model: #352f4a;
+    --kind-tool: #23382c;
+    --kind-graph: #22324a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+}
+
+code,
+pre {
+  font-family: var(--mono);
+}
+
+button {
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.85rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.brand {
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tagline {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.account {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+.role-name {
+  font-weight: 700;
+}
+
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.lead {
+  color: var(--muted);
+}
+
+.site-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}

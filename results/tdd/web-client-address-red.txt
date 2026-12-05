@@ -1,0 +1,22 @@
+The viewer's address from CloudFront-Viewer-Address, alone and without its port, as X-Forwarded-For to the agent in cognito mode only; the browser's own X-Forwarded-For never passed on (red: stubs)
+
+$ cd web && npx vitest run tests/client-address.test.ts
+
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > reads IPv4 and port - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > reads IPv6 and port - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > reads full IPv6 and port - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > reads surrounding space - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores nothing - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores an empty header - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores no port - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores a port that is not a number - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores a list, as X-Forwarded-For would be - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores a name, not an address - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores an IPv4 address out of range - Error: not implemented
+FAILED web/tests/client-address.test.ts > addressFromViewerHeader > ignores brackets around IPv6 - Error: not implemented
+FAILED web/tests/client-address.test.ts > the address the agent is told > in cognito mode is the viewer's, from CloudFront, on /api/ask and /api/traces - Error: not implemented
+FAILED web/tests/client-address.test.ts > the address the agent is told > in cognito mode without CloudFront's header is not given at all - Error: not implemented
+FAILED web/tests/client-address.test.ts > the address the agent is told > in cognito mode with a malformed CloudFront header is not given at all - Error: not implemented
+FAILED web/tests/client-address.test.ts > the address the agent is told > in dev mode is never given, whatever the request carries - Error: not implemented
+
+16 failed in 0.26s

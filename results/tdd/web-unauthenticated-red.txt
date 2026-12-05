@@ -1,0 +1,15 @@
+Nothing but the health check answers without a session; a forged, expired or other-mode session is none; the agent's 401 clears it (red: the routes are stubs)
+
+$ cd web && npx vitest run tests/unauthenticated.test.ts
+
+FAILED web/tests/unauthenticated.test.ts > without a session > POST /api/ask is 401 and the agent is never called - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > without a session > GET /api/traces/[id] is 401 and the agent is never called - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > without a session > GET /api/session is 401 - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > without a session > GET /api/healthz still answers 200 - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > with a session that does not hold > a cookie sealed with another secret is no session - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > with a session that does not hold > an expired session is no session - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > with a session that does not hold > a session from dev mode is no session in cognito mode - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > with a session that does not hold > a session cookie under the http name is not read on https - Error: not implemented
+FAILED web/tests/unauthenticated.test.ts > with a session that does not hold > when the agent refuses the token, the session is cleared and the user sent to log in - Error: not implemented
+
+9 failed in 0.24s

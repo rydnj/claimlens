@@ -1,0 +1,5 @@
+The viewer's address from CloudFront-Viewer-Address, alone and without its port, as X-Forwarded-For to the agent in cognito mode only; the browser's own X-Forwarded-For never passed on: every test passes
+
+$ cd web && npx vitest run tests/client-address.test.ts
+
+16 passed in 0.29s

@@ -1,0 +1,131 @@
+.result {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.status {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.result[data-status="answered"] .status {
+  color: var(--ok);
+}
+
+.result[data-status="declined"] .status,
+.result[data-status="blocked"] .status,
+.result[data-status="failed"] .status {
+  color: var(--warn);
+}
+
+/* The answer is plain text: keep its line breaks, show nothing else. */
+.answer {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  min-width: 50%;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  caption-side: bottom;
+  padding-top: 0.4rem;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.table th,
+.table td {
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: pre;
+}
+
+.table th {
+  font-weight: 600;
+  background: var(--surface-strong);
+}
+
+.nullCell::after {
+  content: "null";
+  color: var(--muted);
+  font-style: italic;
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.metric dt {
+  font-weight: 600;
+}
+
+.metric dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.queries summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.queries ol {
+  padding-left: 1.25rem;
+}
+
+.queryMeta {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.sql {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--code-bg);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.requestId {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}

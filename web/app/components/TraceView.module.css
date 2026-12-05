@@ -1,0 +1,84 @@
+.summary {
+  color: var(--muted);
+}
+
+.spans {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.span {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+/* Indentation by depth in the tree, without inline styles. */
+.depth0 { margin-left: 0; }
+.depth1 { margin-left: 1.25rem; }
+.depth2 { margin-left: 2.5rem; }
+.depth3 { margin-left: 3.75rem; }
+.depth4 { margin-left: 5rem; }
+.depth5 { margin-left: 6.25rem; }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.kind {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.kind[data-kind="model"] { background: var(--kind-model); }
+.kind[data-kind="tool"] { background: var(--kind-tool); }
+.kind[data-kind="graph"] { background: var(--kind-graph); }
+
+.name {
+  font-family: var(--mono);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.timing {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.attributes {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+.attribute {
+  display: grid;
+  grid-template-columns: minmax(10rem, max-content) 1fr;
+  gap: 1rem;
+}
+
+.attribute dt {
+  font-family: var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.attribute dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

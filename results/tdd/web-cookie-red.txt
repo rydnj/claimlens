@@ -1,0 +1,20 @@
+The session cookie: a JWE under a key from SESSION_SECRET, holding nothing in clear, httpOnly, Secure and __Host- on https, SameSite=Lax, gone when the token expires (red: lib/session.ts is a stub)
+
+$ cd web && npx vitest run tests/session-cookie.test.ts
+
+FAILED web/tests/session-cookie.test.ts > the sealed session > is a JWE encrypted with a key from SESSION_SECRET, not a readable token - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > holds no part of the token, the subject or the role in clear - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > opens with the same secret to the same session - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > is sealed afresh each time, so two seals of one session differ - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > does not open with another secret - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > does not open once changed - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > does not open once the token inside it has expired - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > does not open from nothing or from junk - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the sealed session > is not accepted as a pending login, nor a pending login as a session - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the session cookie > is httpOnly, Secure, SameSite=Lax, host-only and lasts as long as the token, on https - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the session cookie > is httpOnly and SameSite=Lax but not Secure on http://localhost - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the session cookie > is named for the scheme - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the session cookie > reads back from a request, and only in the mode that wrote it - Error: not implemented
+FAILED web/tests/session-cookie.test.ts > the session cookie > is cleared with an expired cookie of the same name and flags - Error: not implemented
+
+14 failed, 1 passed in 0.29s

@@ -1,0 +1,5 @@
+Answers, cells, column names, SQL, metric definitions and span attributes render as text: markup and markdown make no element: with the components, every test passes
+
+$ cd web && npx vitest run tests/plain-text.test.tsx
+
+10 passed in 1.20s

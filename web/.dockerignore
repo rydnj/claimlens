@@ -1,0 +1,19 @@
+# The image is built from web/ alone: no secrets, no local builds, no tests.
+.env
+.env.*
+node_modules
+.next
+out
+coverage
+test-results
+playwright-report
+blob-report
+e2e
+tests
+scripts
+*.tsbuildinfo
+next-env.d.ts
+vitest.config.mts
+playwright.config.ts
+Dockerfile
+.dockerignore

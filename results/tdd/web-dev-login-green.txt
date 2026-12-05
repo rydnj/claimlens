@@ -1,0 +1,5 @@
+Dev login only with AUTH_MODE=dev and an http APP_URL on localhost or 127.0.0.1; the token from the dev issuer's POST /token, kept in the session: with the route and lib/dev-login.ts, every test passes
+
+$ cd web && npx vitest run tests/dev-login.test.ts
+
+19 passed in 0.30s

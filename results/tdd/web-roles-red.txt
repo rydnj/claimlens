@@ -1,0 +1,31 @@
+The role from the dev login or Cognito's cognito:groups: exactly one of sales, supervisor or analyst, else none (red: lib/roles.ts is a stub)
+
+$ cd web && npx vitest run tests/roles.test.ts
+
+FAILED web/tests/roles.test.ts > parseRole > accepts sales - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > accepts supervisor - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > accepts analyst - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses another case - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses surrounding space - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses an unknown role - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses an empty string - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses a list - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses a number - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses null - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses nothing - Error: not implemented
+FAILED web/tests/roles.test.ts > parseRole > refuses an inherited property name - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > accepts exactly one group, sales - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > accepts exactly one group, supervisor - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > accepts exactly one group, analyst - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses no group - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses two known groups - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses the same group twice - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses a known group and an unknown one - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses one unknown group - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses a group in another case - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses a bare string, not Cognito's list - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses a group that is not a string - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses a missing claim - Error: not implemented
+FAILED web/tests/roles.test.ts > roleFromGroups (Cognito's cognito:groups claim) > refuses null - Error: not implemented
+
+25 failed in 0.17s

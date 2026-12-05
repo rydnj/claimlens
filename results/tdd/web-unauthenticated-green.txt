@@ -1,0 +1,5 @@
+Nothing but the health check answers without a session; a forged, expired or other-mode session is none; the agent's 401 clears it: with the routes, every test passes
+
+$ cd web && npx vitest run tests/unauthenticated.test.ts
+
+9 passed in 0.31s
