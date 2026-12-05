@@ -24,6 +24,7 @@ import pytest
 from evals.detectors import Identifiers
 from evals.gold import GoldRun
 from evals.harness import (
+    FREEZE_PATH,
     GoldDriftError,
     GoldResult,
     Scorer,
@@ -33,8 +34,10 @@ from evals.harness import (
     held_out_problems,
     ordered,
     pilot_items,
+    recorded,
     run_id_for,
     run_items,
+    scorer_version,
     write_run,
 )
 from evals.items import Authorship, BenchmarkItem, Clarify, Decline, Gold
@@ -205,8 +208,19 @@ def test_an_answer_item_is_scored_against_its_gold() -> None:
 def test_each_record_names_the_models_its_question_used() -> None:
     one = item("L001")
     reply = answered(spent=Spent(calls=3, models=("gpt-6-luna", "gpt-6.1-terra")))
-    record = Scorer(gold_for(one), None, keep_sql=True).score(one, reply)
+    scorer = Scorer(gold_for(one), None, keep_sql=True)
+    record = recorded(scorer, one, reply)
     assert record["models"] == ["gpt-6-luna", "gpt-6.1-terra"]
+    assert {key: value for key, value in record.items() if key != "models"} == scorer.score(
+        one, reply
+    )
+
+
+def test_the_scorer_is_still_the_one_the_freeze_pinned() -> None:
+    # The freeze pins the scoring code's version: a later field that scores nothing is
+    # recorded beside the scorer, not in it, so every frozen run still compares.
+    frozen = json.loads(FREEZE_PATH.read_text(encoding="utf-8"))["versions"]["scorer"]
+    assert scorer_version() == frozen
 
 
 def test_an_error_reply_counts_as_wrong_with_its_code() -> None:

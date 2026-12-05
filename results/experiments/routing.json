@@ -1,0 +1,108 @@
+{
+ "experiment": "routing",
+ "change": "routing by the classify step's own difficulty label: classify on gpt-6-luna, then plan and answer hard questions with gpt-6.1-terra and easy ones with gpt-6-luna, against gpt-6.1-terra for every call",
+ "part": "dev",
+ "tier": "standard",
+ "items": 120,
+ "prompt_version": "0283cadd47b4",
+ "gate": {
+  "max_accuracy_drop_points": 3,
+  "rule": "A saving counts only when the after arm's benchmark accuracy is at most 3 points below the before arm's, the rule Phase 5's best trade-off used (docs/plans/phase-6.md section 3)."
+ },
+ "before": {
+  "run": "p5_dev_agent_gpt-6.1-terra",
+  "system": "agent",
+  "models": {
+   "classify": "gpt-6.1-terra",
+   "plan": "gpt-6.1-terra",
+   "answer": "gpt-6.1-terra",
+   "classify_effort": "none",
+   "plan_effort": "low",
+   "answer_effort": "none",
+   "classify_max_tokens": 400,
+   "plan_max_tokens": 2000,
+   "answer_max_tokens": 600
+  },
+  "hard_models": null,
+  "date": "2026-12-04",
+  "commit": "07e018098fa51ca2dab580308ea1965c1e88d06e",
+  "campaign_cap_usd": "3.00",
+  "accuracy": {
+   "hits": 108,
+   "total": 120,
+   "share": 0.9,
+   "low": 0.8333,
+   "high": 0.9419
+  },
+  "cost_total_usd": "0.294654800",
+  "cost_per_question_usd": "0.002455457",
+  "input_tokens": 977043,
+  "cached_tokens": 878826,
+  "cached_share": 0.8995,
+  "latency_p50_s": 6.516,
+  "latency_p95_s": 10.781,
+  "sent_to_strong": null
+ },
+ "after": {
+  "run": "p6_dev_agent_routed_gpt-6.1-terra",
+  "system": "agent_routed",
+  "models": {
+   "classify": "gpt-6-luna",
+   "plan": "gpt-6-luna",
+   "answer": "gpt-6-luna",
+   "classify_effort": "none",
+   "plan_effort": "low",
+   "answer_effort": "none",
+   "classify_max_tokens": 400,
+   "plan_max_tokens": 2000,
+   "answer_max_tokens": 600
+  },
+  "hard_models": {
+   "classify": "gpt-6-luna",
+   "plan": "gpt-6.1-terra",
+   "answer": "gpt-6.1-terra",
+   "classify_effort": "none",
+   "plan_effort": "low",
+   "answer_effort": "none",
+   "classify_max_tokens": 400,
+   "plan_max_tokens": 2000,
+   "answer_max_tokens": 600
+  },
+  "date": "2026-12-04",
+  "commit": "99d7c5021e2fb4e12b18f11353023f21f179b1af",
+  "campaign_cap_usd": "1.00",
+  "accuracy": {
+   "hits": 101,
+   "total": 120,
+   "share": 0.8417,
+   "low": 0.7659,
+   "high": 0.8962
+  },
+  "cost_total_usd": "0.075720500",
+  "cost_per_question_usd": "0.000631004",
+  "input_tokens": 991578,
+  "cached_tokens": 881238,
+  "cached_share": 0.8887,
+  "latency_p50_s": 3.453,
+  "latency_p95_s": 7.453,
+  "sent_to_strong": {
+   "model": "gpt-6.1-terra",
+   "questions": {
+    "hits": 10,
+    "total": 120,
+    "share": 0.0833,
+    "low": 0.0459,
+    "high": 0.1466
+   }
+  }
+ },
+ "result": {
+  "accuracy_change_points": -5.8,
+  "within_gate": false,
+  "saving_share": 0.743,
+  "saving_counts": false,
+  "latency_p50_change_s": -3.063,
+  "latency_p95_change_s": -3.328
+ },
+ "caveat": "Each experiment's Phase 5 arm ran before its new partner, and before Langfuse was set up; results/experiments/ gives each run's date and commit. Cost and accuracy compare well across that gap. Latency less so: the provider's speed varies over a day, and the new runs shared the machine with Langfuse."
+}

@@ -42,6 +42,10 @@ SPEND_FILE = ROOT / "results" / "eval" / "spend.json"
 REDTEAM = ROOT / "results" / "redteam"
 EVALUATION_BEGIN = "<!-- BEGIN GENERATED: evaluation -->"
 EVALUATION_END = "<!-- END GENERATED: evaluation -->"
+EXPERIMENTS_DIR = ROOT / "results" / "experiments"
+LANGFUSE_CHECK = ROOT / "results" / "observability" / "langfuse_check.json"
+EXPERIMENTS_BEGIN = "<!-- BEGIN GENERATED: experiments -->"
+EXPERIMENTS_END = "<!-- END GENERATED: experiments -->"
 TIER_LABELS = (
     ("lookup", "Lookups"),
     ("join", "Joins"),
@@ -562,6 +566,138 @@ def render_evaluation(
     return "\n".join(lines)
 
 
+ARM_TITLES = {
+    ("caching", "before"): "Uncached: each prompt starts with a line of its own",
+    ("caching", "after"): "Cached: Phase 5's run",
+    ("routing", "before"): "gpt-6.1-terra for every call: Phase 5's run",
+    ("routing", "after"): "Routed by difficulty",
+}
+
+
+def _whole_percent(share: float | None) -> str:
+    return "n/a" if share is None else f"{share * 100:.0f}%"
+
+
+def _arm_row(name: str, side: str, arm: dict[str, Any]) -> str:
+    title = ARM_TITLES[(name, side)]
+    strong = arm.get("sent_to_strong")
+    if strong:
+        questions = strong["questions"]
+        title += f", {questions['hits']} of {questions['total']} questions to {strong['model']}"
+    accuracy = arm["accuracy"]
+    latency = f"{_seconds(arm['latency_p50_s'])} / {_seconds(arm['latency_p95_s'])}"
+    return (
+        f"| {name.capitalize()} | {side} | {title} | {_percent(accuracy)} | "
+        f"{_interval(accuracy)} | {_dollars(arm['cost_per_question_usd'])} | "
+        f"{_whole_percent(arm['cached_share'])} | {latency} |"
+    )
+
+
+def _verdict(record: dict[str, Any]) -> str:
+    result, points = record["result"], record["gate"]["max_accuracy_drop_points"]
+    saving = result["saving_share"]
+    costs = (
+        f"from {_dollars(record['before']['cost_per_question_usd'])} "
+        f"to {_dollars(record['after']['cost_per_question_usd'])}"
+    )
+    if saving > 0:
+        cost = f"cuts the cost per question by {saving * 100:.1f}%, {costs}"
+    else:
+        cost = f"raises the cost per question by {-saving * 100:.1f}%, {costs}"
+    if result["saving_counts"]:
+        verdict = f"within the {points}-point gate, so the saving counts"
+    elif not result["within_gate"]:
+        verdict = f"more than {points} points below the before arm, so no saving counts"
+    else:
+        verdict = "no saving counts"
+    change = result["accuracy_change_points"]
+    return (
+        f"**{record['experiment'].capitalize()}** {cost}, and accuracy moves "
+        f"{change:+.1f} points: {verdict}."
+    )
+
+
+def _trace_lines(check: dict[str, Any] | None) -> list[str]:
+    if check is None:
+        return []
+    parts = []
+    for run_id, found in check["runs"].items():
+        cost = (
+            "the same cost as its run file"
+            if found["langfuse_cost_usd"] == found["run_cost_usd"]
+            else f"cost {_dollars(found['langfuse_cost_usd'])} against its run file's "
+            f"{_dollars(found['run_cost_usd'])}"
+        )
+        traced = f"{found['questions_traced']} of {found['questions']} questions"
+        parts.append(f"`{run_id}`, {traced}, with {cost}")
+    return [
+        "",
+        "**Traces in Langfuse**, read back through its API "
+        "(results/observability/langfuse_check.json): " + "; ".join(parts) + ".",
+    ]
+
+
+def _spend_lines(caching: dict[str, Any], routing: dict[str, Any]) -> list[str]:
+    arms = [record[side] for record in (caching, routing) for side in ("before", "after")]
+    new = [arm for arm in arms if arm["run"].startswith("p6_")]
+    if not new:
+        return []
+    total = sum((Decimal(arm["cost_total_usd"]) for arm in new), Decimal(0))
+    caps = sorted({arm["campaign_cap_usd"] for arm in new})
+    runs = {1: "one new run", 2: "two new runs"}.get(len(new), f"{len(new)} new runs")
+    return [
+        "",
+        f"Spend: ${total:.2f} for the {runs}, under the Phase 6 cap of ${' and $'.join(caps)}, "
+        "from their run files.",
+    ]
+
+
+def render_experiments(
+    caching: dict[str, Any], routing: dict[str, Any], check: dict[str, Any] | None = None
+) -> str:
+    """The markdown between the README's experiments markers, from
+    results/experiments/ and the Langfuse read-back."""
+    rows = [
+        _arm_row(record["experiment"], side, record[side])
+        for record in (caching, routing)
+        for side in ("before", "after")
+    ]
+    lines = [
+        f"Each experiment ran the full agent on the {caching['items']} dev items at the "
+        "standard tier, one question at a time, on Phase 5's frozen prompts "
+        f"(`{caching['prompt_version']}`). One arm of each is a Phase 5 run.",
+        "",
+        "| Experiment | Arm | Setup | Accuracy | 95% interval | Cost per question "
+        "| Cached input | p50 / p95 latency |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        *rows,
+        "",
+        _verdict(caching),
+        "",
+        _verdict(routing),
+        "",
+        caching["caveat"],
+        *_spend_lines(caching, routing),
+        *_trace_lines(check),
+    ]
+    return "\n".join(lines)
+
+
+def load_experiments() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None] | None:
+    """The two experiments' files and the Langfuse read-back; None before they exist."""
+    caching, routing = EXPERIMENTS_DIR / "caching.json", EXPERIMENTS_DIR / "routing.json"
+    if not caching.exists() or not routing.exists():
+        return None
+    check = (
+        json.loads(LANGFUSE_CHECK.read_text(encoding="utf-8")) if LANGFUSE_CHECK.exists() else None
+    )
+    return (
+        json.loads(caching.read_text(encoding="utf-8")),
+        json.loads(routing.read_text(encoding="utf-8")),
+        check,
+    )
+
+
 def updated_readme(readme: str, section: str, begin: str = BEGIN, end: str = END) -> str:
     start, stop = readme.index(begin) + len(begin), readme.index(end)
     return f"{readme[:start]}\n{section}\n{readme[stop:]}"
@@ -585,6 +721,10 @@ def main(argv: list[str] | None = None) -> int:
         spend = json.loads(SPEND_FILE.read_text(encoding="utf-8"))
         section = render_evaluation(grid, spend, load_agent_attacks())
         new = updated_readme(new, section, EVALUATION_BEGIN, EVALUATION_END)
+    experiments = load_experiments()
+    if experiments is not None:
+        section = render_experiments(*experiments)
+        new = updated_readme(new, section, EXPERIMENTS_BEGIN, EXPERIMENTS_END)
     if args.check:
         if new != readme:
             print("README.md's generated sections are stale; run scripts/render_readme.py")

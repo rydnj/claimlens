@@ -21,6 +21,8 @@ from scripts.render_readme import (
     EVALS_SUMMARY,
     EVALUATION_BEGIN,
     EVALUATION_END,
+    EXPERIMENTS_BEGIN,
+    EXPERIMENTS_END,
     GRID,
     MANIFEST,
     README,
@@ -28,11 +30,13 @@ from scripts.render_readme import (
     SAMPLES,
     SPEND_FILE,
     load_agent_attacks,
+    load_experiments,
     load_review,
     render,
     render_agent,
     render_evals,
     render_evaluation,
+    render_experiments,
     updated_readme,
 )
 
@@ -659,3 +663,134 @@ def test_the_red_team_through_the_agent_is_counted_from_its_records() -> None:
     assert "gpt-6-luna: 1 of 52 runs were attack successes" in section
     assert "database unchanged" in section
     assert "not run yet" in render_evaluation(eval_grid(), SPEND).split("Red team")[1]
+
+
+# -- the Phase 6 experiments --------------------------------------------------------------
+
+
+def experiment_arm(
+    run: str, hits: int, cost: str, cached: float, strong: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    new = run.startswith("p6_")
+    return {
+        "run": run,
+        "date": "2026-12-04",
+        "cost_total_usd": "0.136189325" if new else "0.034983750",
+        "campaign_cap_usd": "1.00" if new else "3.00",
+        "accuracy": eval_rate(hits, 120),
+        "cost_per_question_usd": cost,
+        "cached_share": cached,
+        "latency_p50_s": 3.04,
+        "latency_p95_s": 5.51,
+        "sent_to_strong": strong,
+    }
+
+
+def experiment(
+    name: str, before: dict[str, Any], after: dict[str, Any], **result: Any
+) -> dict[str, Any]:
+    return {
+        "experiment": name,
+        "items": 120,
+        "prompt_version": "0283cadd47b4",
+        "gate": {"max_accuracy_drop_points": 3},
+        "before": before,
+        "after": after,
+        "result": result,
+        "caveat": "The Phase 5 arm ran earlier.",
+    }
+
+
+CACHING = experiment(
+    "caching",
+    experiment_arm("p6_dev_agent_uncached_gpt-6-luna", 97, "0.000712000", 0.0),
+    experiment_arm("p5_dev_agent_gpt-6-luna", 98, "0.000291531", 0.8912),
+    accuracy_change_points=0.8,
+    within_gate=True,
+    saving_share=0.5912,
+    saving_counts=True,
+)
+ROUTING = experiment(
+    "routing",
+    experiment_arm("p5_dev_agent_gpt-6.1-terra", 108, "0.003100000", 0.85),
+    experiment_arm(
+        "p6_dev_agent_routed_gpt-6.1-terra",
+        100,
+        "0.001200000",
+        0.8,
+        strong={"model": "gpt-6.1-terra", "questions": eval_rate(41, 120)},
+    ),
+    accuracy_change_points=-6.7,
+    within_gate=False,
+    saving_share=0.6129,
+    saving_counts=False,
+)
+TRACED = {
+    "questions": 120,
+    "questions_traced": 120,
+    "traces": 120,
+    "langfuse_cost_usd": "0.085440000",
+    "run_cost_usd": "0.085440000",
+}
+CHECK = {
+    "every_question_traced": True,
+    "runs": {
+        "p6_dev_agent_uncached_gpt-6-luna": TRACED,
+        "p6_dev_agent_routed_gpt-6.1-terra": TRACED | {"questions_traced": 119},
+    },
+}
+
+
+def test_the_experiments_section_takes_every_number_from_its_files() -> None:
+    section = render_experiments(CACHING, ROUTING, CHECK)
+    assert "`0283cadd47b4`" in section
+    assert "80.8% (97/120)" in section
+    assert "81.7% (98/120)" in section
+    assert "$0.00071" in section
+    assert "$0.00029" in section
+    assert "| 0% |" in section
+    assert "| 89% |" in section
+    assert "3.0 s / 5.5 s" in section
+    assert "41 of 120 questions to gpt-6.1-terra" in section
+    assert "59.1%" in section
+    assert "61.3%" in section
+    assert "+0.8 points" in section
+    assert "-6.7 points" in section
+
+
+def test_a_saving_is_claimed_only_where_the_gate_lets_it_count() -> None:
+    section = render_experiments(CACHING, ROUTING, CHECK)
+    lines = section.splitlines()
+    (caching,) = [line for line in lines if line.startswith("**Caching**")]
+    (routing,) = [line for line in lines if line.startswith("**Routing**")]
+    assert "the saving counts" in caching
+    assert "no saving counts" in routing
+    assert "from $0.00071 to $0.00029" in caching  # each saving shows the costs it is from
+    assert "from $0.0031 to $0.0012" in routing
+    assert "more than 3 points" in routing
+    assert "The Phase 5 arm ran earlier." in section
+
+
+def test_the_experiments_section_cites_the_langfuse_read_back() -> None:
+    section = render_experiments(CACHING, ROUTING, CHECK)
+    assert "results/observability/langfuse_check.json" in section
+    assert "120 of 120 questions" in section
+    assert "119 of 120 questions" in section
+    assert "langfuse_check.json" not in render_experiments(CACHING, ROUTING, None)
+
+
+def test_readme_matches_the_committed_experiment_files() -> None:
+    found = load_experiments()
+    if found is None:
+        pytest.skip("the experiments have not run yet")
+    readme = README.read_text(encoding="utf-8")
+    section = render_experiments(*found)
+    assert updated_readme(readme, section, EXPERIMENTS_BEGIN, EXPERIMENTS_END) == readme, (
+        "README.md is stale; run scripts/render_readme.py"
+    )
+
+
+def test_the_experiments_section_states_what_the_new_runs_spent() -> None:
+    # The two new runs, 0.136189325 each here, against the cap their campaign ran under.
+    section = render_experiments(CACHING, ROUTING, CHECK)
+    assert "Spend: $0.27 for the two new runs, under the Phase 6 cap of $1.00" in section

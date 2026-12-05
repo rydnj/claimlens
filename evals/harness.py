@@ -198,7 +198,6 @@ class Scorer:
             "reasoning_tokens": reply.spent.reasoning_tokens,
             "replayed_calls": reply.spent.replayed_calls,
             "cost_usd": str(reply.spent.cost_usd),
-            "models": list(reply.spent.models),
             "latency_s": round(reply.latency_s, 3),
         }
         if status == "answered":
@@ -246,6 +245,13 @@ def not_run(one: BenchmarkItem) -> dict[str, Any]:
         "cost_usd": "0",
         "latency_s": 0.0,
     }
+
+
+def recorded(scorer: Scorer, one: BenchmarkItem, reply: Reply) -> dict[str, Any]:
+    """An item's record: the scorer's, and beside it what scores nothing, the models the
+    question's calls used (Phase 6). The scorer's source is part of the version the freeze
+    pins (`scorer_version`), so a field added after the freeze goes here, not in it."""
+    return scorer.score(one, reply) | {"models": list(reply.spent.models)}
 
 
 def describe_records(records: Sequence[Mapping[str, Any]]) -> dict[str, bool]:
@@ -330,7 +336,7 @@ async def run_items(
         if reply.error in STOP_ERRORS:
             stopped.append(reply.error or "")
             return
-        record = scorer.score(one, reply)
+        record = recorded(scorer, one, reply)
         scored[one.id] = record
         if on_item is not None:
             on_item(record, reply)

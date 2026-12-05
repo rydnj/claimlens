@@ -1,0 +1,6 @@
+The Langfuse read-back: the two new runs, no input, output or metadata asked for, counts beside the run files, paging with the project keys (green)
+
+$ pytest tests/unit/test_langfuse_check.py -q
+
+
+7 passed in 1.59s

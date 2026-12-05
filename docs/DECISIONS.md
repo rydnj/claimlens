@@ -1615,3 +1615,128 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
 - **Why:**
   - They are the phase's only calibrated reading of answer quality, so they are shown. But a kappa of 0.623 whose interval reaches down to 0.189 means the judge agrees with the labels better than chance, not that it is right.
   - The pass rate asks whether an answer answers the question and reads its own result faithfully, which execution accuracy does not ask, so the two are reported apart.
+
+## Phase 6: observability and cost (2026-12-04)
+
+### D209. Langfuse v4 runs self-hosted in Docker Compose, beside the claims database and apart from it
+- **Choice:**
+  - Langfuse v4's web and worker containers, with its own Postgres, ClickHouse, Redis and MinIO, as Langfuse's official compose file has them. None of them reaches the claims database.
+  - Every image is pinned by digest, like the others. Only the web UI is published, on `127.0.0.1:3000`; the stores are not published. Langfuse's telemetry to its makers is off, and sign-up is off.
+  - `scripts/init_env.py` writes every password, salt, encryption key and project key to `.env` once, as random values in the form each needs. Langfuse's headless setup creates the organization, the project, its keys and one login from them.
+  - The web container is capped at 1.5 GiB, the worker at 1 GiB and ClickHouse at 2 GiB, so the stack fits beside the claims database in Docker's 8 GB. The worker is not a dependency of the web container, so the start command names both.
+- **Alternatives:** Langfuse Cloud; Langfuse v2, a single container on Postgres alone; another tracer, such as Arize Phoenix or Jaeger.
+- **Why:**
+  - A trace is a copy of the data (POLICY.md section 1), so it stays on this machine. Langfuse Cloud would send every question and SQL text to a third party.
+  - v2 is simpler, but v4 is Langfuse's current line, and SPEC.md names Langfuse, self-hosted in Docker.
+  - The same hardening as the claims database: pinned images, nothing published beyond the loopback interface, secrets made once and never printed.
+
+### D210. Traces go to a Langfuse on this machine only, and held-out questions never go there
+- **Choice:**
+  - The OTLP exporter refuses, at startup, any address whose host is not `localhost`, `127.0.0.1` or `::1`, or whose scheme is not http or https (`LangfuseExport`, `agent/tracing.py`).
+  - An evaluation run on the held-out part never sends traces to Langfuse, whatever the settings (`langfuse_for`, `evals/measure.py`).
+  - The read-back check (`scripts/langfuse_check.py`) asks Langfuse's API for its `basic`, `usage`, `model` and `trace_context` field groups only, never `io` (span inputs and outputs) or `metadata` (other attributes, the SQL among them). It writes counts and names.
+- **Alternatives:** any host the settings name; a collector in between that filters spans; reading whole observations back and dropping fields afterwards.
+- **Why:**
+  - A setting can be changed by mistake or by anyone who can edit `.env`. A guard in code makes a remote Langfuse impossible without a code change, which review sees.
+  - The holdout guard keeps held-out items from Claude's tools (D164). Langfuse's API is a tool Claude can call, so held-out questions must never reach it.
+  - A field never asked for cannot be printed.
+
+### D211. Langfuse reads OpenTelemetry attributes, copied onto every span
+- **Choice:**
+  - Every span carries the trace's name, its user (the token's subject) and tags for the role, the configured model and, from the root, the outcome. A span processor copies the trace-level attributes from a context variable onto every span as it starts.
+  - Model calls are generations, with their model, token counts and cost (`gen_ai.usage.cost`); MCP calls are tools. The root holds the question as its input, withheld when it holds an SSN pattern, and the status as its output.
+  - In a routed run the `model:` tag names the configured model; each generation names the model its call used.
+- **Alternatives:** Langfuse's own Python SDK beside OpenTelemetry; setting the attributes on the root span only.
+- **Why:**
+  - One tracing system: the spans already existed for the JSON lines file, so Langfuse is one more exporter, not a second instrumentation.
+  - Langfuse filters each observation on its own attributes, so attributes on the root alone would leave the generations and tools unfilterable.
+  - The cost comes from the ledger's own figure, so Langfuse needs no price table of its own and agrees with the run files.
+
+### D212. Langfuse's own views are the dashboard (the owner's choice)
+- **Choice:** no dashboard of our own. Langfuse's trace, generation and user views, filtered by the tags, serve as the dashboard.
+- **Alternatives:** a Grafana dashboard over the trace files; a page in the Phase 7 web app.
+- **Why:** the owner chose the done-when only (2026-12-04): "traces appear in Langfuse" plus the two experiments. The tags make Langfuse's views answer the questions a dashboard would: cost and latency by model, role and outcome.
+
+### D213. Result-size control is left as built and unmeasured (the owner's choice)
+- **Choice:** the roadmap's third lever, summaries of large results, gets no experiment. Results stay capped as built: the server returns at most 1,000 rows, and the answer step sees the first 25 (D132, D142).
+- **Alternatives:** an experiment that summarizes large results before the answer step.
+- **Why:** the owner chose the done-when only, which names caching and routing alone.
+
+### D214. Routing uses the classify step's own difficulty label
+- **Choice:**
+  - With routing on, classify runs on gpt-6-luna. A question it labels hard is planned and answered by the strong model; an easy one stays on gpt-6-luna. Clarify and decline end at classify, on gpt-6-luna.
+  - No extra call and no prompt change, so the frozen prompt version stands. The label has been written since Phase 3, and nothing used it.
+  - Routing is an `AgentServices` option that only the harness sets. `python -m agent` serves one model for every call. Each response's usage lists the models its calls used.
+- **Alternatives:** a separate router call; a cascade that tries the cheap model and escalates when the check fails; routing by role.
+- **Why:**
+  - A router call adds cost and latency to every question. The classify call happens anyway.
+  - A cascade pays for the cheap attempt on every hard question, and its trigger, a failed check, misses wrong answers that pass.
+  - No prompt change keeps the comparison to Phase 5's frozen runs fair.
+
+### D215. Each experiment reuses one Phase 5 run, and the uncached arm is made in the harness
+- **Choice:**
+  - Caching: before is a new run, `agent_uncached` on gpt-6-luna; after is Phase 5's `p5_dev_agent_gpt-6-luna`. Routing: before is Phase 5's `p5_dev_agent_gpt-6.1-terra`; after is a new run, `agent_routed`.
+  - The uncached arm wraps the model client: every call's instructions start with a line of their own, `Request <random hex>.`, so no prompt ever starts like an earlier one and the provider's prompt cache cannot match. Nothing else changes.
+- **Alternatives:** running both arms of each experiment fresh; an uncached arm made by changing the agent.
+- **Why:**
+  - Phase 3's plan named Phase 5's top-model run as routing's before, and caching reuses Phase 5's gpt-6-luna run the same way. Both meet every condition the report checks: complete, measured, from a clean tree, the same prompts, scorer and items.
+  - OpenAI caches a prompt by its start, so a unique first line defeats it without touching the agent that ships.
+  - The cost is that the arms ran hours apart, which the report states: cost and accuracy compare well across the gap, latency less so.
+
+### D216. The experiments spend from a campaign of their own, on the dev part only
+- **Choice:** the experiments' run ids start with `p6_`, and the ledger holds that campaign to $1.00, apart from Phase 5's $3.00 (`CAMPAIGNS`, `evals/harness.py`). The harness refuses an experiment on any part but dev.
+- **Alternatives:** spending from Phase 5's campaign, which had room; any part.
+- **Why:** the plan approved $1.00 for Phase 6, and a cap in the ledger enforces it in code. Each experiment is defined on the 120 dev items, against a Phase 5 dev run.
+
+### D217. A saving counts only within 3 points of the before arm's accuracy
+- **Choice:** the after arm's benchmark accuracy may be at most 3 points below the before arm's for its saving to count, fixed before the runs. Otherwise the report and the README say no saving counts.
+- **Alternatives:** a significance test; no gate, reporting cost alone.
+- **Why:** it is the rule Phase 5's best trade-off used (docs/EVALUATION.md, D197). With 120 items a 3-point change is within noise, so the gate catches real losses without claiming precision the sample cannot give.
+
+### D218. `.env` holds Langfuse's keys, not its address
+- **Choice:** `init_env` writes the project keys, but traces go to Langfuse only when `CL_LANGFUSE_HOST` is set for the command. With the address set and a key missing, startup fails with the setting's name.
+- **Alternatives:** writing the address to `.env`, so every run exports.
+- **Why:** sending a copy of the data anywhere is a choice made per command. A run without Langfuse up then logs no export failures.
+
+### D219. A rename Windows refuses for a moment is tried again
+- **Choice:** the run file, the private answers file and every other private file are written whole and renamed over the old one. On a refusal, which Windows gives while another program such as a virus scanner has the old file open, the rename is tried again, up to five times over two seconds (`replace_file`, `scripts/private_files.py`).
+- **Alternatives:** leaving it, since a stopped run can be resumed; writing in place.
+- **Why:** the first oracle run of the uncached arm stopped part way on exactly this refusal, and was resumed (its run file records two sessions). A paid run would stop the same way. Writing in place would leave a half-written file when a write fails.
+
+### D220. Caching: the saving counts
+- **Choice:** the caching experiment is reported as measured (`results/experiments/caching.json`):
+  - **Uncached** (`p6_dev_agent_uncached_gpt-6-luna`): 97 of 120 right (80.8%, with a 95% interval of 72.9% to 86.9%), $0.00113 per question, no input token cached.
+  - **Cached**, Phase 5's run (`p5_dev_agent_gpt-6-luna`): 98 of 120 (81.7%, 73.8% to 87.6%), $0.00029 per question, 89% of its input tokens cached.
+  - Caching cuts the cost per question by 74.3% and moves accuracy by +0.8 points, within the gate, so the saving counts. Latency fell too, from 3.3 s to 3.2 s at the median and from 5.9 s to 4.2 s at p95, but the arms ran at different times, which latency feels more than cost.
+- **Alternatives:** working the saving out from the cached tokens' price alone, with no uncached run.
+- **Why:**
+  - The unique first line left no input token cached, so the uncached arm is the agent with no cache at all, and the cache is the only difference between the arms.
+  - A saving worked out from prices assumes the cache changes nothing else. The run measures it, and checks the gate on real answers.
+
+### D221. The new runs carry another scorer version, and compare through an alias proven from the code
+- **Choice:**
+  - Commit 99d7c50 recorded each question's models inside `Scorer.score`. The scorer's version hashes that method's source, so both new runs carry `20f895eaca88`, not the freeze's `ab932b3babd6`, and the report refused both pairs.
+  - Nothing about scoring changed: the frozen scorer with that one line put back hashes to exactly `20f895eaca88`, which a unit test checks. The report treats the two versions as one (`SAME_SCORING`, `evals/experiments.py`).
+  - The models are now recorded beside the scorer (`recorded`, `evals/harness.py`), so the code's scorer version is the freeze's again, and a unit test keeps it so.
+- **Alternatives:** running both new arms again on the fixed code; relaxing the report's scorer check; leaving the code's scorer version changed.
+- **Why:**
+  - Running again would spend $0.21 to change a label, and would swap measured results for another sample of the same runs.
+  - A relaxed check would also pass a real change to the scoring. The alias names one pair of versions, proven line for line.
+  - A changed scorer version would also hide the frozen runs from the judge and refuse any further held-out run, though scoring had not changed.
+
+### D222. Routing: no saving counts
+- **Choice:** the routing experiment is reported as measured (`results/experiments/routing.json`):
+  - **gpt-6.1-terra for every call**, Phase 5's run (`p5_dev_agent_gpt-6.1-terra`): 108 of 120 (90.0%, 83.3% to 94.2%), $0.0025 per question.
+  - **Routed** (`p6_dev_agent_routed_gpt-6.1-terra`): 101 of 120 (84.2%, 76.6% to 89.6%), $0.00063 per question. 10 of the 120 questions reached gpt-6.1-terra: those the classify step labelled hard and sent on to be planned.
+  - Routing cuts the cost per question by 74.3%, but accuracy falls 5.8 points, past the 3-point gate, so no saving counts, and none is quoted. Both experiments showing 74.3% is a coincidence: the shares are 0.7431 and 0.7430, from different costs.
+- **Alternatives:** tuning the classify prompt to label more questions hard; a cascade that escalates on a failed check; quoting the saving with the loss beside it.
+- **Why:**
+  - The gate was fixed before the runs (D217), and the prompts are frozen: tuning the label now would fit it to the dev items.
+  - The result is still a finding. The routed run's accuracy sits nearer gpt-6-luna's own 98 of 120 (`results/eval/runs/p5_dev_agent_gpt-6-luna.json`) than gpt-6.1-terra's 108: as written, the label calls too few questions hard to keep the strong model's accuracy. A router needs a difficulty measure of its own, calibrated on where the cheap model fails.
+
+### D223. Traces appear in Langfuse, and the experiments spent $0.21
+- **Choice:**
+  - The read-back found every question of both new runs in Langfuse 4.94.0: 120 of 120 each, as traces of spans, generations and tools, tagged by role, model and outcome. Langfuse's cost and input-token totals equal the run files' own (`results/observability/langfuse_check.json`).
+  - The two new runs spent $0.21 under the $1.00 campaign cap (`results/eval/runs/p6_dev_*.json`). The oracle checks spent nothing (`results/eval/oracle/p6_*.json`).
+- **Alternatives:** a screenshot of Langfuse as the evidence.
+- **Why:** counts read back through Langfuse's API, beside the run files' totals, show the traces arrived whole, which a screenshot cannot, and one command reproduces them.

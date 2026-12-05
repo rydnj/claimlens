@@ -2,7 +2,7 @@
 
 A governed AI analyst for insurance claims data. Non-technical users ask questions in plain English, an agent answers through an MCP server of read-only SQL tools, and patient data is masked by role inside the database. Synthetic data only, generated with [Synthea](https://github.com/synthetichealth/synthea).
 
-> **Status:** under construction. Phase 1 (the data and metrics layer), Phase 2 (the MCP server and policy layer), Phase 3 (the agent and its API) and Phase 4 (the benchmark and red-team suite) are built; the evaluation and the web app come next. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+> **Status:** under construction. Phase 1 (the data and metrics layer), Phase 2 (the MCP server and policy layer), Phase 3 (the agent and its API), Phase 4 (the benchmark and red-team suite), Phase 5 (the evaluation) and Phase 6 (observability and cost) are built; the web app and the deployment come next. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ## Dataset
 
@@ -212,6 +212,31 @@ Red team through the full agent (results/redteam/agent-*.json):
 Spend: $1.84 of the $3.00 Phase 5 cap, from the spend ledger (results/eval/spend.json).
 <!-- END GENERATED: evaluation -->
 
+## Observability and cost
+
+Phase 6 sends every question's trace to a self-hosted Langfuse and measures two cost levers, prompt caching and routing by difficulty ([docs/OBSERVABILITY.md](docs/OBSERVABILITY.md), [docs/plans/phase-6.md](docs/plans/phase-6.md), decisions from D209). Traces go to a Langfuse on this machine only: the exporter refuses any other host.
+
+<!-- BEGIN GENERATED: experiments -->
+Each experiment ran the full agent on the 120 dev items at the standard tier, one question at a time, on Phase 5's frozen prompts (`0283cadd47b4`). One arm of each is a Phase 5 run.
+
+| Experiment | Arm | Setup | Accuracy | 95% interval | Cost per question | Cached input | p50 / p95 latency |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Caching | before | Uncached: each prompt starts with a line of its own | 80.8% (97/120) | 72.9–86.9% | $0.0011 | 0% | 3.3 s / 5.9 s |
+| Caching | after | Cached: Phase 5's run | 81.7% (98/120) | 73.8–87.6% | $0.00029 | 89% | 3.2 s / 4.2 s |
+| Routing | before | gpt-6.1-terra for every call: Phase 5's run | 90.0% (108/120) | 83.3–94.2% | $0.0025 | 90% | 6.5 s / 10.8 s |
+| Routing | after | Routed by difficulty, 10 of 120 questions to gpt-6.1-terra | 84.2% (101/120) | 76.6–89.6% | $0.00063 | 89% | 3.5 s / 7.5 s |
+
+**Caching** cuts the cost per question by 74.3%, from $0.0011 to $0.00029, and accuracy moves +0.8 points: within the 3-point gate, so the saving counts.
+
+**Routing** cuts the cost per question by 74.3%, from $0.0025 to $0.00063, and accuracy moves -5.8 points: more than 3 points below the before arm, so no saving counts.
+
+Each experiment's Phase 5 arm ran before its new partner, and before Langfuse was set up; results/experiments/ gives each run's date and commit. Cost and accuracy compare well across that gap. Latency less so: the provider's speed varies over a day, and the new runs shared the machine with Langfuse.
+
+Spend: $0.21 for the two new runs, under the Phase 6 cap of $1.00, from their run files.
+
+**Traces in Langfuse**, read back through its API (results/observability/langfuse_check.json): `p6_dev_agent_uncached_gpt-6-luna`, 120 of 120 questions, with the same cost as its run file; `p6_dev_agent_routed_gpt-6.1-terra`, 120 of 120 questions, with the same cost as its run file.
+<!-- END GENERATED: experiments -->
+
 ## Running locally
 
 Prerequisites: Docker Desktop and [uv](https://docs.astral.sh/uv/).
@@ -271,6 +296,14 @@ uv run python -m agent
 ```powershell
 $token = uv run python -m scripts.dev_token mint --role analyst
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8100/v1/ask -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body '{"question": "How many claims were there in 2025?"}'
+```
+
+To see the traces in Langfuse, start it, set its address for the API and open `http://localhost:3000` with the login `.env` holds (`LANGFUSE_INIT_USER_EMAIL` and `LANGFUSE_INIT_USER_PASSWORD`). [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) says what a trace holds and how to run the experiments again.
+
+```powershell
+docker compose up -d langfuse-web langfuse-worker
+$env:CL_LANGFUSE_HOST = "http://localhost:3000"
+uv run python -m agent
 ```
 
 The done-when run serves both servers in one process and asks the questions in `evals/phase3_samples.yaml`. With `--dry-run` it uses a fixed fake model and spends nothing. A real run calls OpenAI and stops at `--max-usd`, which caps all of its runs together. `scripts.llm_spend` reports what the spend ledger holds and what is left under each cap.

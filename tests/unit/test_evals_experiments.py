@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -11,12 +13,20 @@ import pytest
 from evals.experiments import (
     EXPERIMENTS,
     GATE_POINTS,
+    SAME_SCORING,
     arm,
     compared,
     pair_problems,
     write_experiments,
 )
-from evals.harness import run_id_for
+from evals.harness import (
+    FREEZE_PATH,
+    SCORER_FILES,
+    Scorer,
+    describe_records,
+    run_id_for,
+)
+from evals.items import ROOT
 
 LUNA = {"classify": "gpt-6-luna", "plan": "gpt-6-luna", "answer": "gpt-6-luna"}
 TERRA = {"classify": "gpt-6.1-terra", "plan": "gpt-6.1-terra", "answer": "gpt-6.1-terra"}
@@ -77,7 +87,7 @@ def run_doc(
         "versions": {"agent": "v1", "scorer": "s1"},
         "items": len(items),
         "concurrency": 1,
-        "settings": {"models": models},
+        "settings": {"models": models, "campaign_cap_usd": "1.00"},
         "complete": True,
         "measured": True,
     }
@@ -111,6 +121,8 @@ def test_an_arm_reports_accuracy_cost_cache_and_latency_from_its_records() -> No
     assert found["latency_p50_s"] == 2.0
     assert found["latency_p95_s"] == 9.0
     assert found["sent_to_strong"] is None  # no routing in this run
+    assert found["cost_total_usd"] == "0.020000000"
+    assert found["campaign_cap_usd"] == "1.00"  # the cap its campaign ran under
 
 
 def test_routing_counts_the_questions_that_reached_the_strong_model() -> None:
@@ -231,3 +243,31 @@ def test_no_report_is_written_while_a_run_is_missing(tmp_path: Path) -> None:
     found = write_experiments(runs, out)
     assert any("p6_dev_agent_uncached_gpt-6-luna" in problem for problem in found)
     assert not out.exists()
+
+
+def test_the_phase_6_runs_were_scored_as_the_freeze_scores() -> None:
+    # Commit 99d7c50 recorded each question's models inside Scorer.score, whose source the
+    # scorer's version hashes, so its two runs carry another version. The frozen scorer
+    # with that one line put back hashes to exactly that version: the scoring is the same.
+    frozen = json.loads(FREEZE_PATH.read_text(encoding="utf-8"))["versions"]["scorer"]
+    source = inspect.getsource(Scorer)
+    anchor = '            "cost_usd": str(reply.spent.cost_usd),\n'
+    assert source.count(anchor) == 1
+    then = source.replace(anchor, anchor + '            "models": list(reply.spent.models),\n')
+    digest = hashlib.sha256()
+    for name in SCORER_FILES:
+        digest.update((ROOT / name).read_bytes())
+    digest.update(then.encode())
+    digest.update(inspect.getsource(describe_records).encode())
+    assert {digest.hexdigest()[:12]: frozen} == SAME_SCORING
+
+
+def test_a_pair_scored_the_same_way_under_another_version_compares() -> None:
+    (then, frozen), *_ = SAME_SCORING.items()
+    before = run_doc("p6_dev_agent_uncached_gpt-6-luna", records(8))
+    before["run"]["versions"] = {"agent": "v1", "scorer": then}
+    after = run_doc("p5_dev_agent_gpt-6-luna", records(8))
+    after["run"]["versions"] = {"agent": "v1", "scorer": frozen}
+    assert pair_problems(before, after) == []
+    after["run"]["versions"] = {"agent": "v1", "scorer": "another"}
+    assert pair_problems(before, after) == ["the two runs were scored by different scorers"]

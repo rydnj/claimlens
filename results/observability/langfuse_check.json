@@ -1,0 +1,98 @@
+{
+ "checked_on": "2026-12-04",
+ "langfuse_version": "4.94.0",
+ "fields_read": [
+  "basic",
+  "usage",
+  "model",
+  "trace_context"
+ ],
+ "every_question_traced": true,
+ "runs": {
+  "p6_dev_agent_uncached_gpt-6-luna": {
+   "questions": 120,
+   "questions_traced": 120,
+   "traces": 120,
+   "observations": {
+    "agent.ask": 120,
+    "agent.node.answer": 95,
+    "agent.node.check": 104,
+    "agent.node.clarify": 8,
+    "agent.node.classify": 120,
+    "agent.node.plan": 104,
+    "agent.node.query": 101,
+    "agent.node.refuse": 17,
+    "llm.call": 319,
+    "mcp.tool": 372
+   },
+   "types": {
+    "GENERATION": 319,
+    "SPAN": 669,
+    "TOOL": 372
+   },
+   "trace_names": {
+    "agent.ask": 120
+   },
+   "tags": {
+    "model:gpt-6-luna": 120,
+    "outcome:answered": 95,
+    "outcome:clarify": 8,
+    "outcome:declined": 17,
+    "role:analyst": 47,
+    "role:sales": 25,
+    "role:supervisor": 48
+   },
+   "models": {
+    "gpt-6-luna": 319
+   },
+   "langfuse_cost_usd": "0.136189325",
+   "run_cost_usd": "0.136189325",
+   "langfuse_input_tokens": 980085,
+   "run_input_tokens": 980085
+  },
+  "p6_dev_agent_routed_gpt-6.1-terra": {
+   "questions": 120,
+   "questions_traced": 120,
+   "traces": 120,
+   "observations": {
+    "agent.ask": 120,
+    "agent.node.answer": 96,
+    "agent.node.check": 108,
+    "agent.node.clarify": 7,
+    "agent.node.classify": 120,
+    "agent.node.fail": 1,
+    "agent.node.plan": 108,
+    "agent.node.query": 104,
+    "agent.node.refuse": 16,
+    "llm.call": 324,
+    "mcp.tool": 377
+   },
+   "types": {
+    "GENERATION": 324,
+    "SPAN": 680,
+    "TOOL": 377
+   },
+   "trace_names": {
+    "agent.ask": 120
+   },
+   "tags": {
+    "model:gpt-6-luna": 120,
+    "outcome:answered": 96,
+    "outcome:clarify": 7,
+    "outcome:declined": 16,
+    "outcome:failed": 1,
+    "role:analyst": 47,
+    "role:sales": 25,
+    "role:supervisor": 48
+   },
+   "models": {
+    "gpt-6-luna": 302,
+    "gpt-6.1-terra": 22
+   },
+   "langfuse_cost_usd": "0.075720500",
+   "run_cost_usd": "0.075720500",
+   "langfuse_input_tokens": 991578,
+   "run_input_tokens": 991578
+  }
+ }
+}

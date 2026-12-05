@@ -1,0 +1,6 @@
+The scorer stays the one the freeze pinned, models are recorded beside it, and the two Phase 6 runs compare through a proven alias (green)
+
+$ pytest tests/unit/test_evals_harness.py tests/unit/test_evals_experiments.py -q
+
+
+47 passed in 1.56s

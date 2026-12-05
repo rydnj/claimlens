@@ -37,15 +37,28 @@ from evals.systems import FULL_AGENT
 EXPERIMENTS_DIR = ROOT / "results" / "experiments"
 GATE_POINTS = 3
 CAVEAT = (
-    "Each experiment's Phase 5 arm ran earlier than its new partner; both runs' dates are "
-    "given. Cost and accuracy compare well across that gap. Latency less so: the "
-    "provider's speed varies over a day."
+    "Each experiment's Phase 5 arm ran before its new partner, and before Langfuse was set "
+    "up; results/experiments/ gives each run's date and commit. Cost and accuracy compare "
+    "well across that gap. Latency less so: the provider's speed varies over a day, and "
+    "the new runs shared the machine with Langfuse."
 )
 GATE_RULE = (
     f"A saving counts only when the after arm's benchmark accuracy is at most {GATE_POINTS} "
     "points below the before arm's, the rule Phase 5's best trade-off used "
     "(docs/plans/phase-6.md section 3)."
 )
+
+
+# Scorer versions that score as another does. Commit 99d7c50 recorded each question's
+# models inside Scorer.score, whose source the version hashes, and changed nothing else,
+# so its two runs score as the freeze's scorer (D221; the proof is
+# tests/unit/test_evals_experiments.py). Later code records the models beside the scorer.
+SAME_SCORING: dict[str, str] = {"20f895eaca88": "ab932b3babd6"}
+
+
+def _scoring(run: Mapping[str, Any]) -> str | None:
+    version = (run.get("versions") or {}).get("scorer")
+    return SAME_SCORING.get(version, version) if version else None
 
 
 @dataclass(frozen=True)
@@ -103,7 +116,7 @@ def pair_problems(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[s
     first, second = before["run"], after["run"]
     if first.get("prompt_version") != second.get("prompt_version"):
         problems.append("the two runs ran different prompts")
-    if first.get("versions", {}).get("scorer") != second.get("versions", {}).get("scorer"):
+    if _scoring(first) != _scoring(second):
         problems.append("the two runs were scored by different scorers")
     if sorted(one["id"] for one in before["items"]) != sorted(one["id"] for one in after["items"]):
         problems.append("the two runs asked different items")
@@ -135,6 +148,7 @@ def arm(doc: Mapping[str, Any]) -> dict[str, Any]:
         "hard_models": hard,
         "date": run["date"],
         "commit": run["commit"],
+        "campaign_cap_usd": settings.get("campaign_cap_usd"),
         "accuracy": summary["benchmark_accuracy"],
         "cost_total_usd": summary["cost"]["total_usd"],
         "cost_per_question_usd": summary["cost"]["per_question_usd"],

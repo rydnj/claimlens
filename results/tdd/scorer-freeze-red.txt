@@ -1,0 +1,8 @@
+The scorer stays the one the freeze pinned, models are recorded beside it, and the two Phase 6 runs compare through a proven alias (red)
+
+$ pytest tests/unit/test_evals_harness.py tests/unit/test_evals_experiments.py -q
+
+ERROR tests/unit/test_evals_harness.py
+ERROR tests/unit/test_evals_experiments.py
+
+2 errors in 1.71s

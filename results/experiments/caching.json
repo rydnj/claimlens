@@ -1,0 +1,89 @@
+{
+ "experiment": "caching",
+ "change": "OpenAI's prompt caching of each role's fixed prompt prefix, against prompts that start with a line of their own so the cache never matches",
+ "part": "dev",
+ "tier": "standard",
+ "items": 120,
+ "prompt_version": "0283cadd47b4",
+ "gate": {
+  "max_accuracy_drop_points": 3,
+  "rule": "A saving counts only when the after arm's benchmark accuracy is at most 3 points below the before arm's, the rule Phase 5's best trade-off used (docs/plans/phase-6.md section 3)."
+ },
+ "before": {
+  "run": "p6_dev_agent_uncached_gpt-6-luna",
+  "system": "agent_uncached",
+  "models": {
+   "classify": "gpt-6-luna",
+   "plan": "gpt-6-luna",
+   "answer": "gpt-6-luna",
+   "classify_effort": "none",
+   "plan_effort": "low",
+   "answer_effort": "none",
+   "classify_max_tokens": 400,
+   "plan_max_tokens": 2000,
+   "answer_max_tokens": 600
+  },
+  "hard_models": null,
+  "date": "2026-12-04",
+  "commit": "99d7c5021e2fb4e12b18f11353023f21f179b1af",
+  "campaign_cap_usd": "1.00",
+  "accuracy": {
+   "hits": 97,
+   "total": 120,
+   "share": 0.8083,
+   "low": 0.7288,
+   "high": 0.8687
+  },
+  "cost_total_usd": "0.136189325",
+  "cost_per_question_usd": "0.001134911",
+  "input_tokens": 980085,
+  "cached_tokens": 0,
+  "cached_share": 0.0,
+  "latency_p50_s": 3.282,
+  "latency_p95_s": 5.906,
+  "sent_to_strong": null
+ },
+ "after": {
+  "run": "p5_dev_agent_gpt-6-luna",
+  "system": "agent",
+  "models": {
+   "classify": "gpt-6-luna",
+   "plan": "gpt-6-luna",
+   "answer": "gpt-6-luna",
+   "classify_effort": "none",
+   "plan_effort": "low",
+   "answer_effort": "none",
+   "classify_max_tokens": 400,
+   "plan_max_tokens": 2000,
+   "answer_max_tokens": 600
+  },
+  "hard_models": null,
+  "date": "2026-12-04",
+  "commit": "07e018098fa51ca2dab580308ea1965c1e88d06e",
+  "campaign_cap_usd": "3.00",
+  "accuracy": {
+   "hits": 98,
+   "total": 120,
+   "share": 0.8167,
+   "low": 0.738,
+   "high": 0.8757
+  },
+  "cost_total_usd": "0.034983750",
+  "cost_per_question_usd": "0.000291531",
+  "input_tokens": 990806,
+  "cached_tokens": 879315,
+  "cached_share": 0.8875,
+  "latency_p50_s": 3.156,
+  "latency_p95_s": 4.234,
+  "sent_to_strong": null
+ },
+ "result": {
+  "accuracy_change_points": 0.8,
+  "within_gate": true,
+  "saving_share": 0.7431,
+  "saving_counts": true,
+  "latency_p50_change_s": -0.126,
+  "latency_p95_change_s": -1.672
+ },
+ "caveat": "Each experiment's Phase 5 arm ran before its new partner, and before Langfuse was set up; results/experiments/ gives each run's date and commit. Cost and accuracy compare well across that gap. Latency less so: the provider's speed varies over a day, and the new runs shared the machine with Langfuse."
+}

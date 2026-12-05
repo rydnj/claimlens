@@ -1,0 +1,8 @@
+Each arm names its campaign's cap and its spend, and the README states what the new runs spent (red)
+
+$ pytest tests/unit/test_evals_experiments.py tests/unit/test_render_readme.py -q
+
+FAILED tests/unit/test_evals_experiments.py::test_an_arm_reports_accuracy_cost_cache_and_latency_from_its_records
+FAILED tests/unit/test_render_readme.py::test_the_experiments_section_states_what_the_new_runs_spent
+
+2 failed, 60 passed, 1 skipped in 1.78s

@@ -1,0 +1,7 @@
+The Langfuse read-back: the two new runs, no input, output or metadata asked for, counts beside the run files, paging with the project keys (red)
+
+$ pytest tests/unit/test_langfuse_check.py -q
+
+ERROR tests/unit/test_langfuse_check.py
+
+1 error in 0.87s
