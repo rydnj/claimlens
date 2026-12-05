@@ -2426,3 +2426,20 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
 - **Choice:** no repository, image, task or setting in the stack names the dev issuer (`scripts/dev_issuer.py`, the image target `dev-issuer`). `local.services` and `scripts/aws/push_images.py` list the four services only, and each task runs its own service's image. A test checks all of it.
 - **Alternatives:** relying on review alone.
 - **Why:** the dev issuer signs a token for any role, so in AWS it would let anyone in as anyone. Nothing deployed it when the test was written, so the test's red run is against a deliberate mutation, a dev-issuer image added to `push_images.py` and then removed (`results/tdd/infra-dev-issuer-red.txt`).
+
+## Phase 7: integration (2026-12-05)
+
+### D304. The hosted role comes from Cognito's groups alone, and any other role claim stops the service
+- **Choice:** in the Cognito mode, a `CL_ROLE_CLAIM` other than `cognito:groups` is refused at startup, and `JwtVerifier.for_cognito` takes no role claim at all. A token whose role sits in an attribute, such as `custom:role`, gets no role from it. A test also checks that the user pool declares no custom attribute.
+- **Alternatives:** refusing only the local claim's name, as before; trusting the deploy's settings.
+- **Why:** POLICY.md section 10 promised a test that a self-service profile edit cannot change the role, and none existed. A Cognito user can edit their own attributes but not their groups, so the role must come from the groups, whatever the settings say. The red run shows the old check accepting `custom:role` (`results/tdd/cognito-role-groups-red.txt`).
+
+### D305. CI names its failed tests where anyone can read them, and a script records each run
+- **Choice:** on GitHub Actions, pytest names its failed tests in one error annotation (`tests/conftest.py`). `scripts/ci_record.py` reads a finished run's jobs, failed steps and annotations from GitHub's public API, with no token, and writes `results/ci/NAME.json`, naming no account.
+- **Alternatives:** the job logs, through `gh`; a test-report action with its own token; pasting the result by hand.
+- **Why:** GitHub shows a public repository's job logs to signed-in users only, but its annotations to anyone. A record a script makes from the API can be checked by anyone, which a hand-copied result cannot.
+
+### D306. The live check asks the site as a visitor with no login, and calls nothing in AWS
+- **Choice:** `scripts/live_check.py`, which the runbook's step 7 names, sends plain requests to the deployed site and checks: HTTP is redirected to HTTPS; pages carry the content security policy with a fresh nonce, HSTS of a year or more, nosniff and no referrer; the health check answers; a question or a trace without a login gets 401 and no answer; the agent's and the MCP server's own paths get 404. It writes `results/deploy/live_check.json`.
+- **Alternatives:** checking through the AWS API; a browser-driven check.
+- **Why:** what a visitor can reach is what the deploy must prove. No credentials are needed or sent, so the check proves nothing about the owner's access, only the site's.
