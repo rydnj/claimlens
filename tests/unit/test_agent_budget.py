@@ -356,6 +356,42 @@ def test_an_opening_balance_must_be_a_real_amount(tmp_path: Path, amount: str) -
         ledger(tmp_path / "spend.jsonl", started=False).start(spent_before=Decimal(amount))
 
 
+# A new deployment's ledger (Phase 7): the deployed agent's ledger is new on its own
+# file system, so it begins from what the wallet spent elsewhere (CL_LLM_SPENT_BEFORE),
+# and the total cap still holds across both.
+
+
+async def test_a_missing_ledger_is_begun_from_what_was_spent_before(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    book = ledger(path, total="9.00", started=False)
+    assert book.start_if_missing(spent_before=Decimal("8.10")) is True
+    assert book.totals().total == Decimal("8.10")
+    with pytest.raises(BudgetExceededError) as refused:
+        await book.reserve(worst_case=Decimal("0.91"), model="m", purpose="plan")
+    assert refused.value.cap == "total"
+
+
+async def test_an_existing_ledger_is_never_begun_again(tmp_path: Path) -> None:
+    # A restarted agent finds its ledger and keeps counting from it: what was spent
+    # since it began is never lost to a second opening line.
+    path = tmp_path / "spend.jsonl"
+    book = ledger(path, total="9.00", started=False)
+    book.start_if_missing(spent_before=Decimal("8.10"))
+    await spend(book, "0.30")
+    before = path.read_bytes()
+    assert book.start_if_missing(spent_before=Decimal(0)) is False
+    assert path.read_bytes() == before
+    assert book.totals().total == Decimal("8.40")
+
+
+@pytest.mark.parametrize("amount", ["-0.01", "NaN"])
+def test_what_was_spent_before_must_be_a_real_amount(tmp_path: Path, amount: str) -> None:
+    path = tmp_path / "spend.jsonl"
+    with pytest.raises(ValueError, match="amount"):
+        ledger(path, started=False).start_if_missing(spent_before=Decimal(amount))
+    assert not path.exists()
+
+
 # One user's share of the day (review 3): without it, one user could spend the whole
 # daily cap and stop the service for everyone until midnight.
 

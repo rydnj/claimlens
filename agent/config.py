@@ -42,6 +42,10 @@ class AgentSettings(BaseSettings):
     # everyone (review 3). It must stay above the API's $0.02 headroom.
     cl_llm_subject_daily_budget_usd: Decimal = Decimal("0.05")
     cl_llm_ledger_path: Path = DEV_DIR / "llm_spend.jsonl"
+    # What the wallet spent before this ledger, in US dollars: a ledger that does not
+    # exist yet begins from it, once (the deployed agent's, Phase 7). Unset, a missing
+    # ledger refuses to spend.
+    cl_llm_spent_before: Decimal | None = None
     # readwrite: replay a stored response, else call and store; replay: never call;
     # off: always call.
     cl_llm_cache: Literal["readwrite", "replay", "off"] = "readwrite"
@@ -57,7 +61,7 @@ class AgentSettings(BaseSettings):
     cl_quota_per_minute: int = 6
     cl_quota_per_day: int = 200
 
-    @field_validator("cl_trace_path", mode="before")
+    @field_validator("cl_trace_path", "cl_llm_spent_before", mode="before")
     @classmethod
-    def _empty_means_no_file(cls, value: object) -> object:
+    def _empty_means_unset(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value

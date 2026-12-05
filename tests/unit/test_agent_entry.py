@@ -12,6 +12,7 @@ import logging
 import socket
 import threading
 import time
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ import uvicorn
 
 import agent.__main__ as entry
 from agent.config import AgentSettings
+from agent.llm.ledger import LedgerMissingError
 from agent.tracing import tracer_provider
 from mcp_server.config import DatabaseSettings, QuestionLogSettings, ServerSettings
 from mcp_server.policy.forwarded import ForwardedClient
@@ -151,11 +153,10 @@ def test_the_api_opens_its_question_log_with_those_settings(
     assert type(settings) is QuestionLogSettings
 
 
-def test_python_m_agent_always_builds_the_full_agent(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    # The agent without metrics is an evaluation baseline (docs/plans/phase-5.md section
-    # 2): no setting or request turns the metrics layer off in the served API.
+@pytest.fixture
+def offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """build_services with no database, no model client, no token settings and no
+    trace file."""
     monkeypatch.setattr(entry, "open_question_log", lambda settings=None: object())
     monkeypatch.setattr(entry, "auth_problem", lambda server: None)
     monkeypatch.setattr(entry, "verifier_from", lambda server: object())
@@ -163,10 +164,51 @@ def test_python_m_agent_always_builds_the_full_agent(
     monkeypatch.setattr(
         entry, "tracer_provider", lambda path, langfuse, recent: tracer_provider(None, None, recent)
     )
+
+
+@pytest.mark.usefixtures("offline")
+def test_python_m_agent_always_builds_the_full_agent(tmp_path: Path) -> None:
+    # The agent without metrics is an evaluation baseline (docs/plans/phase-5.md section
+    # 2): no setting or request turns the metrics layer off in the served API.
     settings = AgentSettings(cl_llm_ledger_path=tmp_path / "spend.jsonl")
     built = entry.build_services(settings, ServerSettings())
     assert built.metrics is True
     assert built.traces is not None  # the served agent keeps its traces for the trace view
+
+
+@pytest.mark.usefixtures("offline")
+def test_a_new_ledger_begins_from_what_was_spent_before_once(tmp_path: Path) -> None:
+    # Deployed, the ledger is new on the agent's own file system (Phase 7): it begins
+    # from what the wallet spent elsewhere, so the total cap holds across both. A
+    # restart with the same setting keeps counting from the ledger it finds.
+    path = tmp_path / "spend.jsonl"
+    settings = AgentSettings(cl_llm_ledger_path=path, cl_llm_spent_before=Decimal("8.10"))
+    built = entry.build_services(settings, ServerSettings())
+    assert built.ledger.totals().total == Decimal("8.10")
+    entry.build_services(settings, ServerSettings())
+    assert path.read_text(encoding="utf-8").count('"event":"open"') == 1
+
+
+@pytest.mark.usefixtures("offline")
+def test_without_what_was_spent_before_a_missing_ledger_still_refuses(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    built = entry.build_services(AgentSettings(cl_llm_ledger_path=path), ServerSettings())
+    assert not path.exists()
+    with pytest.raises(LedgerMissingError):
+        built.ledger.remaining()
+
+
+@pytest.mark.usefixtures("offline")
+def test_a_negative_amount_spent_before_stops_the_agent(tmp_path: Path) -> None:
+    path = tmp_path / "spend.jsonl"
+    settings = AgentSettings(cl_llm_ledger_path=path, cl_llm_spent_before=Decimal("-0.01"))
+    with pytest.raises(entry.StartupError, match="CL_LLM_SPENT_BEFORE"):
+        entry.build_services(settings, ServerSettings())
+    assert not path.exists()
+
+
+def test_an_empty_amount_spent_before_means_none() -> None:
+    assert AgentSettings(cl_llm_spent_before="").cl_llm_spent_before is None
 
 
 def test_the_agent_refuses_to_start_without_its_token_settings(tmp_path: Path) -> None:

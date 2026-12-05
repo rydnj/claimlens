@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import sys
 import uuid
+from decimal import Decimal
 from urllib.parse import urlsplit
 
 import httpx2
@@ -32,6 +33,7 @@ from mcp_server.db import LoginFailedError, MissingCredentialError, QuestionLog
 from mcp_server.policy.auth import auth_problem, verifier_from
 from mcp_server.policy.forwarded import ForwardedClient, trusted_proxies
 
+LOG = logging.getLogger("claimlens.agent")
 PROBE_TIMEOUT_S = 3.0
 LOGIN_TIMEOUT_S = 10.0  # for the question log's first connection, at startup
 
@@ -112,6 +114,23 @@ def open_question_log(settings: QuestionLogSettings | None = None) -> QuestionLo
     return log
 
 
+def begin_ledger(ledger: SpendLedger, spent_before: Decimal | None) -> None:
+    """Begin a ledger that does not exist yet from what the wallet spent before it
+    (CL_LLM_SPENT_BEFORE): the deployed agent's ledger is new on its own file system,
+    and the total cap holds across both. Unset, a missing ledger stays missing and
+    refuses to spend, as before."""
+    if spent_before is None:
+        return
+    try:
+        begun = ledger.start_if_missing(spent_before=spent_before)
+    except ValueError:
+        raise StartupError(
+            "CL_LLM_SPENT_BEFORE must be a non-negative amount in US dollars"
+        ) from None
+    if begun:
+        LOG.info("began the spend ledger from CL_LLM_SPENT_BEFORE")
+
+
 def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServices:
     problem = auth_problem(server)
     if problem is not None:
@@ -126,6 +145,7 @@ def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServ
         ),
         run_id=f"api-{uuid.uuid4().hex[:12]}",
     )
+    begin_ledger(ledger, settings.cl_llm_spent_before)
     probe_url = mcp_probe(settings.cl_agent_mcp_url)
 
     async def probe() -> bool:

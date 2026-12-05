@@ -1,0 +1,6 @@
+A new deployment's ledger begins from what was spent before, once (Phase 7)
+
+$ pytest tests/unit/test_agent_budget.py tests/unit/test_agent_entry.py -q -rfE -p no:cacheprovider -k spent_before or begun or empty_amount
+
+
+9 passed, 47 deselected in 2.53s

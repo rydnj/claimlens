@@ -204,6 +204,17 @@ class SpendLedger:
             handle.flush()
             os.fsync(handle.fileno())
 
+    def start_if_missing(self, *, spent_before: Decimal) -> bool:
+        """Begin the ledger (`start`) unless it exists; True when this call began it.
+        A new deployment's ledger begins from what the wallet spent elsewhere
+        (CL_LLM_SPENT_BEFORE; Phase 7), and a restart keeps counting from the ledger
+        it finds, never from a second opening line."""
+        try:
+            self.start(spent_before=spent_before)
+        except FileExistsError:
+            return False
+        return True
+
     async def reserve(
         self, *, worst_case: Decimal, model: str, purpose: str, subject: str | None = None
     ) -> Reservation:
