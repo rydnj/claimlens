@@ -191,7 +191,8 @@ def rehearse() -> dict[str, Any]:
         done = _docker(docker, *_loader_args(network), env=env, timeout=LOAD_TIMEOUT_S, check=False)
         load_seconds = round(time.monotonic() - loading, 1)
     finally:
-        _docker(docker, "rm", "-f", server, check=False)
+        # -v: the server's data folder is an anonymous volume, about 2.7 GB once restored.
+        _docker(docker, "rm", "-f", "-v", server, check=False)
         _docker(docker, "network", "rm", network, check=False)
     sys.stderr.write(done.stderr)
     lines = done.stdout.strip().splitlines()

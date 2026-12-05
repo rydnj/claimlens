@@ -1,0 +1,7 @@
+The rehearsal's throwaway server goes with its data volume
+
+$ pytest tests/unit/test_rds_rehearsal.py -q -rfE -p no:cacheprovider
+
+FAILED tests/unit/test_rds_rehearsal.py::test_the_throwaway_server_goes_with_its_data_volume
+
+1 failed in 0.15s
