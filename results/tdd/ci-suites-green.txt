@@ -1,0 +1,6 @@
+Every suite runs once the data loaded; the smoke only if all passed
+
+$ pytest tests/unit/test_ci_workflow.py -k every_suite -q -rfE -p no:cacheprovider
+
+
+1 passed, 14 deselected in 0.08s

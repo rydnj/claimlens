@@ -148,6 +148,24 @@ def test_the_gate_builds_checks_and_tests_the_data_before_it_spends(
         assert flag in smoke
 
 
+def test_every_suite_runs_once_the_data_loaded_and_the_smoke_only_if_all_passed(
+    workflow: dict[str, Any],
+) -> None:
+    # By default a failed step skips the rest, so a leak the database suite catches would
+    # hide what the red team finds. Each suite runs once the database has loaded, whatever
+    # an earlier suite did. The smoke spends, so it still waits for every step before it.
+    job = jobs(workflow)["evaluation"]
+    assert step_with(job, "datagen load --run full").get("id") == "load"
+    for suite in ("pytest -m db", 'pytest -m "integration and not redteam"', "pytest -m redteam"):
+        condition = str(step_with(job, suite).get("if", ""))
+        assert "!cancelled()" in condition, suite
+        assert "steps.load.outcome == 'success'" in condition, suite
+    for spends in ("llm_spend --init", "--part smoke"):
+        condition = str(step_with(job, spends).get("if", ""))
+        # With no status function in its `if`, GitHub adds success(): any failure skips it.
+        assert not re.search(r"\b(?:always|cancelled|failure|success)\(\)", condition), spends
+
+
 def test_the_generated_data_is_cached_by_the_generators_inputs(workflow: dict[str, Any]) -> None:
     job = jobs(workflow)["evaluation"]
     restore = step_with(job, "actions/cache/restore@")
