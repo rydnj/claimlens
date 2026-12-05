@@ -223,7 +223,15 @@ def export(host: str = LOCAL) -> LangfuseExport:
 
 @pytest.mark.parametrize(
     "host",
-    ["http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000", "https://localhost"],
+    [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://[::1]:3000",
+        "https://localhost",
+        # Compose's own name for the Langfuse on this machine (Phase 7): the agent's
+        # container reaches it over Compose's network, not over loopback.
+        "http://langfuse-web:3000",
+    ],
 )
 def test_traces_may_go_to_a_langfuse_on_this_machine(host: str) -> None:
     assert export(host).endpoint == host + "/api/public/otel/v1/traces"
@@ -238,6 +246,9 @@ def test_traces_may_go_to_a_langfuse_on_this_machine(host: str) -> None:
         "http://localhost.example.com:3000",
         "ftp://localhost:3000",
         "localhost:3000",
+        "http://langfuse-web.example.com:3000",
+        "http://langfuse:3000",
+        "http://evil-langfuse-web:3000",
     ],
 )
 def test_traces_never_go_to_a_langfuse_anywhere_else(host: str) -> None:

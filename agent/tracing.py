@@ -55,7 +55,9 @@ from agent.tools import CompiledMetric, QueryResult, ToolRefusal, Tools
 from scripts.private_files import OWNER_DIR_MODE, restrict_to_owner
 
 SERVICE_NAME = "claimlens-agent"
-LANGFUSE_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})  # this machine only
+# This machine only: by loopback, or by Compose's name for its own Langfuse service,
+# which resolves on Compose's network alone (docker-compose.yml; Phase 7).
+LANGFUSE_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "langfuse-web"})
 LANGFUSE_OTLP_PATH = "/api/public/otel/v1/traces"
 # Langfuse v4 makes ingested spans queryable at once only when asked for version 4.
 LANGFUSE_INGESTION_VERSION = "4"
@@ -107,8 +109,9 @@ class LangfuseExport:
         url = urlsplit(self.host)
         if url.scheme not in ("http", "https") or url.hostname not in LANGFUSE_HOSTS:
             raise ValueError(
-                "traces go only to a Langfuse on this machine (localhost, 127.0.0.1 or ::1), "
-                f"not to {self.host!r}: a trace is a copy of the data (POLICY.md)"
+                "traces go only to a Langfuse on this machine (localhost, 127.0.0.1, ::1 "
+                f"or Compose's langfuse-web), not to {self.host!r}: a trace is a copy of "
+                "the data (POLICY.md)"
             )
 
     @property
