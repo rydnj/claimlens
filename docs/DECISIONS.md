@@ -544,6 +544,7 @@ A fresh-eyes review of the finished Phase 2 found problems and some test gaps; i
 - **Why:** cancellation is not an `Exception` in asyncio or anyio, so the middleware's handlers never saw it. Even the normal path's write began at a checkpoint where a pending cancellation stopped it. The SDK cancels requests when the server shuts down, since session-era requests run in its manager's task group, and on its event-stream path when the client disconnects. A block cancelled after the gateway answered would then never reach the log, nor count toward the lockout, which counts `identifier_match` reasons. Keeping the gateway's outcome records what ran.
 
 ### D95. No forwarded headers are trusted
+- **Changed (2026-12-05):** D225 trusts the forwarded header from configured proxies only, as this entry foresaw for the Phase 7 load balancer.
 - **Choice:** `uvicorn_config` in `mcp_server/server.py` turns uvicorn's proxy headers off. `python -m mcp_server` and the integration tests both serve with it.
 - **Alternatives:** uvicorn's default, which trusts `X-Forwarded-For` from loopback; a configured list of trusted proxies now.
 - **Why:** by default uvicorn takes the client address from `X-Forwarded-For` whenever the peer is 127.0.0.1. Any local client could then write an address of its choosing into its audit events, and claim a new one for each refused request to get past the per-address cap (D81). The red run recorded `203.0.113.7` for both a refused request and a call. No proxy sits in front of the server yet. The Phase 7 load balancer will need its forwarded header trusted from its own addresses only (POLICY.md section 12).
@@ -687,6 +688,7 @@ Four reviewers with no part in the build each rechecked one area, read-only. Rev
 - **Why:** the private key and `.env` inherited the folder's permissions. Other local accounts could read the key, mint a token for any role, or replace the key set (review B), and POLICY.md section 11 treats other local users as a threat. A copied `.env.example` kept its `change-me` placeholders, and initdb would have baked the superuser's into the volume. `icacls` ships with Windows, so no new dependency is needed, and its full path keeps a planted copy on `PATH` from running. A rename never leaves a half-written or world-readable file in place.
 
 ### D117. Exact pins for the policy's libraries, declared direct dependencies, and a hook inside its time budget
+- **Changed (2026-12-05):** D234 pins the Inspector and its dependencies with a lockfile.
 - **Choice:** `sqlglot`, `mcp` and `mcp-types` are pinned exactly. `anyio` and `starlette`, imported directly, are declared, and so are the test-only `cryptography` and `httpx2`. The post-edit hook gives each ruff step 10 seconds and pytest 110, inside Claude Code's 150-second limit for the hook. The unused `T201` ignore is gone. The Inspector's `npx` dependencies stay unpinned until Phase 7, when the web app brings a Node lockfile.
 - **Alternatives:** lower bounds only, as before; a lockfile for the Inspector now.
 - **Why:** the validator's guarantees (D31, D54, D56) hold for the parser version they were tested with, so an upgrade must be deliberate. A package imported directly but reached only through another's dependencies can vanish with that dependency's next release. The hook's steps could add up to more than its limit, and Claude Code would then stop it unreported. A Node lockfile for a single manual run would be the project's only Node file until Phase 7. Until then the Inspector runs pinned at 2.17.0, with short-lived local tokens only.
@@ -764,6 +766,7 @@ The plan is `docs/plans/phase-3.md`. The owner asked Claude to plan the phase an
 - **Why:** the server must judge every call by the user's role. The agent holds no credential that reads data, so it cannot be a confused deputy.
 
 ### D126. The agent API accepts tokens issued for the MCP server
+- **Phase 7 (2026-12-05):** Cognito has no token exchange, so the gap stays (D224).
 - **Choice:** the API verifies a token exactly as the MCP server does (same verifier, issuer and audience), then forwards the same token.
 - **Alternatives:** an audience of the API's own, with OAuth token exchange (RFC 8693) for an MCP-audience token; a client-credentials token for the agent.
 - **Why:** the development issuer has one resource, and the API is its front end. Strictly, the API accepts a token that was not issued for it, which POLICY.md section 10 forbids the MCP server to do. When the hosted identity provider comes in Phase 7, the API is to get its own audience and exchange tokens. Until then this is a residual risk (POLICY.md section 12).
@@ -1631,6 +1634,7 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
   - The same hardening as the claims database: pinned images, nothing published beyond the loopback interface, secrets made once and never printed.
 
 ### D210. Traces go to a Langfuse on this machine only, and held-out questions never go there
+- **Changed (2026-12-05):** D229 adds `langfuse-web`, Compose's own name for Langfuse.
 - **Choice:**
   - The OTLP exporter refuses, at startup, any address whose host is not `localhost`, `127.0.0.1` or `::1`, or whose scheme is not http or https (`LangfuseExport`, `agent/tracing.py`).
   - An evaluation run on the held-out part never sends traces to Langfuse, whatever the settings (`langfuse_for`, `evals/measure.py`).
@@ -1740,3 +1744,685 @@ Two reviewers with no part in the build checked Phase 3: one for security, one f
   - The two new runs spent $0.21 under the $1.00 campaign cap (`results/eval/runs/p6_dev_*.json`). The oracle checks spent nothing (`results/eval/oracle/p6_*.json`).
 - **Alternatives:** a screenshot of Langfuse as the evidence.
 - **Why:** counts read back through Langfuse's API, beside the run files' totals, show the traces arrived whole, which a screenshot cannot, and one command reproduces them.
+
+## Phase 7: backend, containers and the RDS load (2026-12-05)
+
+The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the web app, CI and Terraform at the same time, each writing its decisions in its own plan file; they follow as D244 to D303, each titled with its number there (W, C or I). D224 to D243 are the main session's.
+
+### D224. The hosted mode verifies Cognito's access tokens, with the app client in place of the audience
+- **Choice:**
+  - `CL_AUTH_MODE=cognito` (`mcp_server/policy/auth.py`, used by the MCP server and the agent) accepts only an access token from the user pool's issuer: `token_use` must be `access`, `client_id` must be the web app's client (`CL_CLIENT_ID`), and the role is the one known group in `cognito:groups`. The scope is `claimlens/query`, Cognito's form.
+  - The key set comes from `CL_JWKS_JSON`, which Terraform reads at apply (I15); neither service fetches keys at run time. Settings that cannot verify any token stop a service at startup, naming the missing setting.
+  - The local mode is unchanged. `scripts/dev_token.py` can mint Cognito-shaped tokens for the tests.
+- **Alternatives:** Cognito's ID tokens, which do carry an audience; fetching the key set from the pool at startup; a pre-token-generation Lambda that writes a role claim.
+- **Why:**
+  - An ID token is meant for the client that logged in, not for an API. Cognito's access tokens carry no `aud`, and its documentation has the API check `client_id` instead.
+  - A fixed key set keeps both services from calling out for keys, as locally. A demo stack never rotates the pool's keys; doing so would take another apply.
+  - Groups are Cognito's own, so no Lambda is needed. Exactly one group is required, so no user holds two roles at once.
+  - D126 stays a residual risk: Cognito has no token exchange, so the agent API and the MCP server accept the same token (POLICY.md section 12).
+
+### D225. The client's address: the right-most untrusted entry, from trusted proxies only
+- **Choice:** `mcp_server/policy/forwarded.py`, used by both services, counts a forwarded address only when the connection comes from a trusted proxy (`CL_TRUSTED_PROXIES`; in AWS, the VPC's range). The client is then the right-most address in `X-Forwarded-For` that is not itself a trusted proxy. A header that does not parse leaves the connection's address, and a setting that trusts every address is refused. Uvicorn's own proxy handling stays off. The web app takes the viewer's address from CloudFront's `CloudFront-Viewer-Address`, which a viewer cannot set, and passes it on (W9). This changes D95.
+- **Alternatives:** Uvicorn's `proxy_headers` with `forwarded_allow_ips`; the left-most address; trusting the header from anywhere.
+- **Why:** behind the load balancer, the per-address cap and the audit's address (D81, D95) would otherwise see only the balancer. Each proxy appends the address it saw, so whatever a client writes into the header sits further left and is never taken. One tested function decides, the same in both services.
+
+### D226. The trace view: the agent keeps recent traces in memory, for their own user only
+- **Choice:** the agent keeps the spans of its last 200 traces in memory (`RecentTraces`, `agent/tracing.py`) and serves `GET /v1/traces/{trace_id}`. Only the trace's own user can read it. Anyone else, an unknown id and a malformed one all get the same 404. Spans hold names, times and attributes, never rows or answer text (D210, D211). Locally, the web page also links to the trace in Langfuse.
+- **Alternatives:** Langfuse in the cloud; a trace table in RDS; AWS X-Ray.
+- **Why:** SPEC.md asks the app to show a trace link, and Langfuse stays on this machine (D210). The agent runs as one task (I12), so memory is enough, and a restart that loses old traces costs a demo nothing. One 404 for every refusal says nothing about other users' traces.
+
+### D227. The deployed agent's ledger starts from what was spent here
+- **Choice:** `CL_LLM_SPENT_BEFORE` seeds a new ledger once, with the total the local ledger has spent. A ledger that exists is never seeded again, and an amount that is negative or not a number stops the agent at startup. A missing ledger still refuses to spend. Terraform passes the value (`llm_spent_before`), and the ledger lives on EFS (I18).
+- **Alternatives:** a fresh $9.00 cap for the cloud; one ledger shared over the network.
+- **Why:** the $9.00 overall cap is for the whole project, wherever the agent runs. Seeding once keeps it whole across restarts, which the EFS volume survives.
+
+### D228. A development issuer in Compose gives the web app a token per role
+- **Choice:** `scripts/dev_issuer.py`, a small service in Compose, mints a local-mode token for a role it knows, with `dev_token`'s keys and `mint`; any other request gets 400. It refuses to start unless `CL_AUTH_MODE` is local. Its private key stays in its own volume; only the public key set is shared, read-only, with the MCP server and the agent. It is never deployed (I24), and the web app refuses it unless it runs locally (W6).
+- **Alternatives:** a local stand-in for Cognito, such as a mock OAuth server; minting tokens inside the web app.
+- **Why:** the local stack needs a login per role without AWS. With the key in its own container, the web app never holds a key that signs tokens.
+
+### D229. The agent may also export to Compose's Langfuse
+- **Choice:** the exporter's allowed hosts gain `langfuse-web`, Compose's name for Langfuse's web container, beside `localhost`, `127.0.0.1` and `::1`. This changes D210's list. Every other host is still refused at startup.
+- **Alternatives:** reaching Langfuse through the host's address; a collector in between.
+- **Why:** in Compose the agent reaches Langfuse by its service name, which exists only on Compose's own network. Nothing leaves this machine.
+
+### D230. The agent gives up on a question after a set time
+- **Choice:** `CL_AGENT_TIMEOUT_S` bounds one question's whole run: 120 seconds by default, 55 in AWS (I14).
+- **Alternatives:** no limit; the load balancer's timeout alone.
+- **Why:** CloudFront waits at most 60 seconds for a response. An agent that stops first returns its own error, which the web app shows, instead of CloudFront's 504.
+
+### D231. `init_env` makes the web app's session secret
+- **Choice:** `SESSION_SECRET` joins the values `scripts/init_env.py` generates, so Compose's web app seals its cookies with a random key from its first run. `upload_secrets` makes a separate one for AWS (I17).
+- **Alternatives:** a fixed development secret.
+- **Why:** a known secret would let anyone forge a session cookie on any copy of the stack.
+
+### D232. One Dockerfile with a target per Python service, and a build context that lists what may enter
+- **Choice:** `docker/python.Dockerfile` builds the MCP server, the agent and the dev issuer from `uv.lock`. Each image holds only its own dependency group (D1, D62) and code, owned by root and run as an unprivileged user, on uv and Python images pinned by digest. The root `.dockerignore` leaves everything out, then lets in the few files the images need.
+- **Alternatives:** a Dockerfile per service; a `.dockerignore` that lists what to leave out.
+- **Why:** one file keeps the images' shared steps in one place. An allowlist cannot let a new secret file in by accident, as a list of exclusions can: `.env`, `.dev`, `data` and `results` stay out whatever is added.
+
+### D233. Compose runs the app services locked down, each with its own secrets
+- **Choice:**
+  - The MCP server, the agent, the web app and the dev issuer run with a read-only root, no capabilities, no new privileges, a tmpfs `/tmp` and a memory cap. Only the web app is published, on `127.0.0.1:3001`.
+  - The MCP server gets the login roles' passwords and the fingerprint key, never the superuser's (D43) nor the question writer's. The agent gets the question writer's password. The web app and the dev issuer get no database secret. Each value comes from `.env` with `:?`, so a missing one stops Compose.
+  - The agent counts in the wallet's one ledger, bind-mounted from `.dev/llm_spend.jsonl`, which Docker never creates. Its prompt cache and trace file are off in Compose.
+  - PostgreSQL restarts with Docker, as the services that need it do.
+- **Alternatives:** one environment file for every service; a ledger of Compose's own.
+- **Why:** a container that holds only what it uses limits what one compromise reaches (D43). One ledger keeps the spend caps whole whichever way the agent runs. `tests/unit/test_compose.py` reads the Compose file and checks each of these.
+
+### D234. The MCP Inspector is pinned by a lockfile
+- **Choice:** `tools/inspector/` holds a `package.json` and `package-lock.json` for Inspector 2.17.0. `scripts/inspector_run.sh` installs them with `npm ci --ignore-scripts` and stops if the installed version differs. This changes D117, which ran it through `npx`.
+- **Alternatives:** `npx` with a version, as before; a global install.
+- **Why:** `npx` pins the Inspector but not what it depends on. The lockfile pins every package with its hash, and no package's install script runs.
+
+### D235. RDS gets a restore of the local build, not a second build
+- **Choice:** the cloud database is a restore of the locally built one, by a loader run once as an ECS task (`db/rds/load.py`), not a run of `db/sql/` against RDS.
+- **Alternatives:** running the build on RDS; a snapshot of a database built elsewhere.
+- **Why:** the build loads with server-side `COPY` and sets superuser-only settings, which RDS's master cannot do. A restore moves the finished tables and leaves the build as it is. The same loader image can be rehearsed here first (D241).
+
+### D236. The dump leaves out raw, seed, ext and the audit log's rows
+- **Choice:** `scripts/rds_dump.py` runs `pg_dump` in the local container, in custom format with zstd, without the raw schema, the seed schema, the ext schema with pgcrypto, or the audit tables' rows. Owners and grants stay in. It records the dump's size, its SHA-256 and its table of contents counted by schema: 248,077,943 bytes and 218 entries, none in raw, seed or ext, and no audit rows (`results/deploy/rds_dump.json`).
+- **Alternatives:** dumping everything; leaving out raw alone.
+- **Why:**
+  - The cloud never holds the raw records (plan, section 5).
+  - The mart has already merged seed's labeled attack rows, and nothing reads seed at run time. Its foreign keys point into raw, so seed without raw would not restore.
+  - The admin owns ext here. The loader makes it, with pgcrypto, as `00_schemas.sql` does.
+  - The local audit log's rows describe local test runs. The cloud's log starts empty.
+
+### D237. Passwords reach RDS only as SCRAM verifiers, and only Secrets Manager holds them
+- **Choice:** the loader makes each login role's password (48 hexadecimal digits) and writes it straight to Secrets Manager (`claimlens/db/<role>`). It sends the server only a SCRAM-SHA-256 verifier made in the loader, through psql's environment (`\getenv`), never an argument. A unit test checks the verifier against PostgreSQL's own for a test password.
+- **Alternatives:** passwords in Terraform; sending the password and letting the server hash it.
+- **Why:** a password in Terraform would sit in its state. A password sent to the server can reach its log, since a failed statement is logged with its text. The verifier is what the server stores anyway, and it does not reveal the password.
+
+### D238. RDS's master acts as the owner role for the restore alone
+- **Choice:** before the restore, the master grants itself the owner role with INHERIT and SET (`GRANT cl_owner TO CURRENT_USER WITH INHERIT TRUE, SET TRUE`). Afterwards INHERIT goes off, so the master reaches the owner's objects only by `SET ROLE`. `pg_restore` keeps the dump's owners and grants.
+- **Alternatives:** restoring with `--no-owner`, so that the master owns everything; keeping the membership as it was for the restore.
+- **Why:** a NOLOGIN owner role owns every object (POLICY.md section 6), and PostgreSQL 16 and later need SET on a role before an object can be given to it. With INHERIT off afterwards, the master's ordinary sessions hold none of the owner's privileges.
+
+### D239. The loader runs psql and pg_restore in PostgreSQL 17.12's image
+- **Choice:** `db/rds/Dockerfile` starts from PostgreSQL 17.12's image, pinned by digest, the version the dump is made with. It adds Python 3.12.16, installed by uv, and boto3 from a requirements file locked with hashes, wheels only. It runs as the image's unprivileged user. The loader opens no database connection of its own.
+- **Alternatives:** psycopg in Python; a shell script with the AWS CLI.
+- **Why:** `pg_restore` is the only tool that restores a custom-format dump, and psql sets the roles up as the local build does (D9). boto3 covers Secrets Manager and S3. The same major version on both sides keeps the restore simple.
+
+### D240. The owner role, not each login, checks the service roles' privileges
+- **Choice:** the loader reads each service role's table and function privileges as the owner (`has_table_privilege(role, table, privilege)`). Each login's own session reports the schemas it can use, its settings and the hardening.
+- **Alternatives:** each role asking about its own privileges.
+- **Why:** a role may not even look up a table in a schema it cannot use. Run as the audit writer on the local database, `has_table_privilege('policy.fingerprints', 'SELECT')` fails with "permission denied for schema policy". The owner sees every object.
+
+### D241. The load was rehearsed here, as a master that is no superuser
+- **Choice:** `scripts/rds_rehearsal.py` runs the loader's image against a throwaway PostgreSQL 17.12 with db.t4g.micro's two CPUs and 1 GiB and the parameter group's `temp_file_limit`, on a Docker network with no way out. The master has LOGIN, CREATEROLE and CREATEDB and owns the database. A tmpfs folder stands in for Secrets Manager and a read-only mount for the bucket. TLS is off, which the loader refuses against AWS.
+- **Alternatives:** trying the first load on RDS itself; a superuser in the rehearsal.
+- **Why:**
+  - RDS costs money while it runs, and a failed load would show only in its log. A master with fewer powers than RDS's can do less here, never more, so what passes here should pass there, TLS aside.
+  - It passed (`results/deploy/rds_rehearsal.json`). The restore took 44.1 seconds. Each user role reached its own schema alone and read each of its views (12, 4 and 12), each service role held exactly its grants, and no login role had an attribute beyond LOGIN or any membership. The restore's 31 warnings are all the dump's revokes on `pg_catalog` objects, which the master may not make: one per function or view, and one per column of `pg_stat_activity`. `tests/unit/test_rds_loader.py` checks each of these in the record.
+
+### D242. RDS cannot hold the build's superuser-only revokes
+- **Choice:** the loader tries each one: PUBLIC's CONNECT on `postgres` and `template1`; EXECUTE on `set_config`, `pg_terminate_backend`, `pg_cancel_backend`, the two activity functions and the three large-object creators; SELECT on `pg_stat_activity`. It reports, from a login's own session, which held, and does not fail when they do not. In the rehearsal none held (`results/deploy/rds_rehearsal.json`). POLICY.md section 12 lists the gap.
+- **Alternatives:** failing the load; not deploying.
+- **Why:** RDS's master owns none of those objects, and RDS offers no setting that revokes them. The validator, read-only transactions and the per-transaction settings still hold (POLICY.md sections 6 and 7); the revokes were defense in depth against a bypassed validator. In AWS only the MCP server, the agent and the loader can reach the database at all (I6). The live load's report says which revokes hold on RDS itself (D243).
+
+### D243. The live load keeps the loader's report
+- **Choice:** `scripts/aws/load_database.py` reads the loader's JSON report from its CloudWatch log and keeps it, with the exit code, in `results/deploy/rds_load.json`. The file names neither the account nor the task.
+- **Alternatives:** leaving the report in CloudWatch only.
+- **Why:** the logs are kept 7 days (I19), and a result the docs cite must be a file in `results/` (CLAUDE.md).
+
+## Phase 7: the web app (2026-12-05; [docs/plans/phase-7-web.md](plans/phase-7-web.md))
+
+### D244. Next.js 16.5, its `proxy.ts` for the headers (W1)
+- **Choice:** Next.js 16.5.0 (App Router, Turbopack builds), React 19.3, strict TypeScript. The per-request policy is set in `web/proxy.ts`, which is what Next.js 16 calls middleware: the file convention was renamed, and its own CSP guide (`node_modules/next/dist/docs/app/guides/content-security-policy.md`) now uses it.
+- **Alternatives:** `middleware.ts`, deprecated in 16 and warned about at every build; Next.js 15.
+- **Why:** the plan names Next.js; 16.5 is current, and the renamed file is its documented way. It runs on the Node.js runtime, as the routes do.
+
+### D245. The content security policy, exactly, with a nonce (W2)
+- **Choice:** every response the proxy sees (pages and API routes; not the hashed static files) carries `default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. The nonce is 128 random bits, fresh per request. The proxy sets the policy on the request too, which is where Next.js reads the nonce for its own inline scripts, and replaces whatever policy or `x-nonce` the client sent. `next dev` alone adds `'unsafe-eval'` and inline styles (React's debugging and the dev overlay need them); a production build never does, and a test checks it.
+- **Alternatives:** `'strict-dynamic'`, as Next.js's example has; Subresource Integrity hashes, which allow static pages; `'unsafe-inline'`.
+- **Why:** this is POLICY.md's policy plus the nonce and `frame-ancestors 'none'` (plan, section 3). `'strict-dynamic'` is not needed: Next.js's chunks load from `'self'`. SRI is still experimental in Next.js. The e2e shows the policy holds: no violation on any page, while an injected inline script is blocked.
+
+### D246. Every page renders per request (W3)
+- **Choice:** the root layout awaits `connection()` and reads the session, so every page, the 404 page included, renders per request and gets the nonce. Cache Components (with its partial prerendering) and partial prefetching, which `create-next-app` 16.5 turns on, are left off.
+- **Alternatives:** static pages with a hash-based policy.
+- **Why:** a nonce exists only per request, and Next.js's guide says prerendered shells cannot carry one. The pages show the user's role anyway, so none could be static.
+
+### D247. The session: a sealed cookie, nothing in clear (W4)
+- **Choice:**
+  - The session is a JWE (`dir`, A256GCM, `jose`), holding the access token, its expiry, the subject, the role and the login mode, and expiring with the token.
+  - The key comes from `SESSION_SECRET` by HKDF-SHA256 (at least 32 characters, else the app reports itself unconfigured). A pending Cognito login is sealed under a second derived key, so neither cookie stands in for the other.
+  - The cookie is httpOnly, SameSite=Lax, path `/`, and on https Secure with the `__Host-` prefix (`__Host-cl_session`), so no other host or path can set or read it. On http://localhost it is `cl_session`, without Secure.
+  - A session made in dev mode is no session in cognito mode. No refresh token is kept: when the token expires, the user logs in again.
+- **Alternatives:** a server-side session store; `iron-session`; a signed but readable cookie; keeping Cognito's refresh token.
+- **Why:** one container per service and no shared store (plan, Architecture); a JWE keeps the token unreadable in the browser with one small dependency the login library already needs. A refresh token would add a long-lived secret to the cookie for a demo whose sessions last an hour.
+
+### D248. Cognito: the code flow with PKCE, from a public client (W5)
+- **Choice:**
+  - `openid-client` 6 discovers the pool from `COGNITO_ISSUER` once per process (retried if it fails), and sends the browser to the authorize endpoint with S256 PKCE, `state`, a `nonce`, scope `openid claimlens/query` and redirect URI `<APP_URL>/api/auth/callback`. The client has no secret (`None()`), so the token request carries `client_id` and the verifier only.
+  - The callback URL is built from `APP_URL`, never from the request: the request reaches the web through CloudFront and the load balancer, with another host.
+  - After the exchange (state and ID-token nonce checked by `openid-client`), the access token's claims are checked as the agent will check them: `token_use` access, this `client_id`, this issuer, the `claimlens/query` scope, the ID token's subject. The role comes from its `cognito:groups`: exactly one group, one of the three, or the login is refused (`/login?error=role`).
+  - Logout clears the cookie and goes to `<COGNITO_DOMAIN>/logout?client_id=…&logout_uri=<APP_URL>/`.
+- **Alternatives:** Auth.js (NextAuth); Amplify; verifying the access token's signature in the web too.
+- **Why:** the plan names `openid-client` and PKCE. The token comes straight from Cognito's token endpoint over TLS, and the agent and the MCP server verify its signature on every call (plan, section 1); the web reads its claims to refuse a login early and to show the role, never to grant anything. Checking the signature here would need the pool's keys at run time, which the services deliberately avoid (`CL_JWKS_JSON`).
+
+### D249. Dev login: local only, decided from `APP_URL` (W6)
+- **Choice:** `/api/auth/dev-login?role=<role>` gets a token from `DEV_ISSUER_URL` (`POST /token`, `{"role"}`) only when `AUTH_MODE=dev` and `APP_URL` is `http:` on `localhost` or `127.0.0.1`. Otherwise it answers 403 before the issuer is asked, and the login page offers no roles. The session's subject and expiry come from the token's own claims, read without verification, since the agent verifies it.
+- **Alternatives:** trusting `AUTH_MODE` alone; checking the request's Host header; also allowing `[::1]` or https on localhost.
+- **Why:** the issuer mints a token for any role, so a deployed app must refuse it even if `AUTH_MODE=dev` were set by mistake; `APP_URL` is configuration, not something a request can claim. The task's rule names http on localhost or 127.0.0.1, and nothing wider is needed.
+
+### D250. Login and logout are links (W7)
+- **Choice:** both are GET links (`<a>`, never prefetched), not forms.
+- **Alternatives:** POST forms; a server action.
+- **Why:** `form-action 'self'` would block a form whose response redirects to Cognito. The cost is that another site could log a user out with a link (logout CSRF); a login cannot be forced the same way in cognito mode, since the callback checks the state kept in the user's own pending cookie.
+
+### D251. `/api/ask`: JSON in, the agent's fields out (W8)
+- **Choice:**
+  - Only `application/json` is accepted (415 otherwise), at most 16 KiB, and only `question` and `clarification` (1 to 1,000 characters each) are passed on, as `AskRequest`.
+  - The agent's answer is copied field by field into `lib/types.ts`'s shapes, without `usage`: nothing else it sends reaches the browser.
+  - Errors keep the agent's envelope and status, but the message is the web's own for that code (`lib/messages.ts`), and unknown codes get a general one. The agent's 401 clears the session and answers 401 with `login: "/login?error=expired"`; the page goes there.
+  - The call times out after 58 s.
+- **Alternatives:** passing the agent's body and messages through; a CSRF token.
+- **Why:** a cross-site page cannot send JSON without a preflight this app never allows, and the cookie is SameSite=Lax, so a token adds nothing. Copying by field means a token, a stack trace or a provider's text cannot leak through a field the web did not expect (a test sends one). CloudFront waits at most 60 s (plan, Architecture).
+
+### D252. The viewer's address, from CloudFront only (W9)
+- **Choice:** in cognito mode the routes and the trace page read `CloudFront-Viewer-Address` (IP, colon, port; IPv6 unbracketed), split at the last colon, check the address with `net.isIP` and the port as a number, and send the address alone as `X-Forwarded-For`. In dev mode, or when the header is missing or malformed, no `X-Forwarded-For` is sent. The browser's own `X-Forwarded-For` is never passed on.
+- **Alternatives:** passing the incoming `X-Forwarded-For` along; sending it in dev mode as well.
+- **Why:** a viewer cannot set CloudFront's header, but can set `X-Forwarded-For` (D95). Locally there is no proxy to vouch for an address.
+
+### D253. Everything from the agent is text (W10)
+- **Choice:** answers, column names, cells, SQL, metric definitions and span names and attributes are React text children, shown with `white-space: pre-wrap`. ESLint makes `react/no-danger` an error, forbids `style` props (`react/forbid-dom-props`, `react/forbid-component-props`) and `next/font` imports. Styles are CSS modules and one stylesheet.
+- **Alternatives:** a markdown renderer with sanitizing.
+- **Why:** the agent's answers hold no markup (D139), and text needs no sanitizer. Tests render `<img src=x onerror=alert(1)>`, markdown images and links, and script tags in each place, and find no element; the e2e repeats it in Chromium.
+
+### D254. The trace page fetches on the server (W11)
+- **Choice:** `/traces/<id>` calls the agent from the server with the session's token, after checking the id is 32 hex digits (otherwise 404 without a call), and shows the spans in tree order, indented by depth with classes. A span whose kind is not one of the contract's four makes the whole trace unreadable (502), rather than half shown. The Langfuse link appears only when `LANGFUSE_TRACE_URL` is set, an http(s) prefix the id is appended to.
+- **Alternatives:** the browser calling `/api/traces/[id]`; showing spans as raw JSON.
+- **Why:** a server render needs no client code and keeps the token on the server. `/api/traces/[id]` serves the same data for scripts.
+
+### D255. The health check reports bad settings (W12)
+- **Choice:** `/api/healthz` answers 200 `{"status":"ok"}` without a login while the settings load, and 503 `{"status":"misconfigured"}` otherwise, naming nothing; the settings at fault go to the server's log.
+- **Alternatives:** always 200.
+- **Why:** a task started without, say, `SESSION_SECRET` would otherwise pass the load balancer's check and serve errors; failing it lets ECS replace the task, and a deployment circuit breaker, if one is set, roll back.
+
+### D256. Vitest calls the routes directly (W13)
+- **Choice:** the tests call the route handlers and the proxy as functions with `NextRequest`s, with `fetch` stubbed to stand in for the agent, the dev issuer and a fake Cognito pool (a key made per test run); components render in jsdom. `web/scripts/tdd-record.mts` writes the records in `scripts/tdd_record.py`'s layout (title, command, each failing test with its first error line, the counts), with local paths stripped. The red records ran against stubs that threw, so each test failed on its own.
+- **Alternatives:** testing through a running server; `next/experimental/testmode`.
+- **Why:** direct calls need no server and no network, and run in about a second. Pages, which are async server components Vitest cannot render, are covered by the e2e.
+
+### D257. The e2e runs against a mock, and can run against the stack (W14)
+- **Choice:**
+  - `web/e2e/mock/server.mts`, run by Node 24 as TypeScript, is both the dev issuer and the agent: canned per-role answers shaped like `AskResponse`, after `tests/integration/test_agent_e2e.py`'s question asked by every role, "Who are the top five patients by charges?" (supervisor: `initials`, `charges`; analyst: `patient_key`, `charges`; sales: declined, no table). Its tokens are JWT-shaped but unsigned, known by value. Its rows are made up.
+  - Playwright starts the mock and the production build's standalone server (as the image runs it), in dev mode on 127.0.0.1.
+  - Each role logs in, asks, and the test checks the status, the columns, that the answer's text is exactly the agent's with no element inside, the trace page's spans, the httpOnly cookie, that no response the browser got holds a JWT, and that no policy violation was reported (console messages and `securitypolicyviolation` events). A control test proves the detection works: an injected inline script is blocked and reported.
+  - With `E2E_BASE_URL` set (for Compose, `http://localhost:3001`, which must equal the web's `APP_URL`), nothing is started, the mock-only tests are skipped, and the record goes to `results/web/e2e_roles.json` instead of `e2e_roles_mock.json`. Against a real model the checks are on the identifying columns only, and sales may also get a summary answer without patient columns.
+- **Alternatives:** intercepting requests inside Playwright; the real agent with a scripted model.
+- **Why:** the mock makes the e2e runnable now, with no model and no spend, and in CI. Checking the identifying columns, not exact names, keeps the same test valid against a model that names its columns its own way.
+
+### D258. The image (W15)
+- **Choice:** `node:24.23.0-trixie-slim`, pinned by its multi-platform index digest; `npm ci --ignore-scripts` in a dependency stage; `next build` with standalone output; a runtime stage with only the standalone server and the static files, owned by root and run as the image's `node` user (uid 1000), with npm and yarn removed, port 3000, and a `HEALTHCHECK` on `/api/healthz`. The build context is `web/` alone, and `web/.dockerignore` keeps `.env` files, local builds and tests out of it.
+- **Alternatives:** Alpine; distroless Node; `next start` with the full `node_modules`.
+- **Why:** slim Debian matches the glibc builds of Next.js's native packages, and the standalone output is a fraction of `node_modules`. The image was built, then run with `--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges`: health, headers, dev login and a question all worked, as uid 1000. ECS can therefore run it with a read-only root file system.
+
+### D259. Versions (W16)
+- **Choice:** exact pins in `package.json` and a committed `package-lock.json` (lockfile 3, with the Linux and macOS native packages): Next.js 16.5.0, React 19.3.1, `openid-client` 6.9.1, `jose` 6.2.19, TypeScript 5.9.3, ESLint 10.16.0 with `eslint-config-next` 16.5.0, Vitest 5.1.2, Playwright 1.65.2, `@types/node` 24. `engines` asks for Node 24.15 or later.
+- **Alternatives:** TypeScript 6 or 7; ESLint 9.
+- **Why:** `eslint-config-next` and typescript-eslint both declare TypeScript below 6.1, and `create-next-app` 16.5 itself installs TypeScript 5. ESLint 9 is out of support (npm says so on install); `create-next-app` 16.5 itself pairs ESLint 10 with these plugins. Three of them (`react`, `jsx-a11y`, `import`) still declare ESLint 9 as their peer, so npm warns; the rules this app relies on were checked to run under ESLint 10.
+
+### D260. No telemetry (W17)
+- **Choice:** the image sets `NEXT_TELEMETRY_DISABLED=1`; CI should set it too, and the e2e's web server has it.
+- **Alternatives:** `next telemetry disable`, which writes to the user's global settings.
+- **Why:** as with Langfuse's telemetry (D209), nothing about this project leaves the machine unasked.
+
+### D261. Small choices (W18)
+- **Choice:** the session route returns the role and expiry only, not the subject; the Ask button stays disabled until the page has hydrated, so a click before the script runs cannot submit a GET with the question in the URL; `poweredByHeader` is off; the client follows a 401's `login` only to a path on this site.
+- **Why:** each removes a way for information to leave the page or the server without a reason to.
+
+## Phase 7: CI (2026-12-05; [docs/plans/phase-7-ci.md](plans/phase-7-ci.md))
+
+### D262. The Terraform plan is a job of its own (C1)
+
+- **Choice:** the Terraform job runs `fmt` and `validate`. A second job, `terraform-plan`,
+  runs the plan. It is the only job granted `id-token: write`, and it runs only when
+  `vars.AWS_ROLE_ARN` is set, on a push or a pull request from a branch of this
+  repository.
+- **Alternatives:** the plan as the Terraform job's last step, behind the same condition.
+- **Why:** a job's permissions hold for all of its steps, on every run. As a step, the
+  OIDC permission would be granted on every run, including those that skip the plan. As a
+  job, it exists only when the plan runs. GitHub gives a fork's pull request no OIDC token
+  anyway; the condition says so where it can be read.
+
+### D263. Every action pinned to a commit, from four publishers (C2)
+
+- **Choice:** each `uses:` names a full commit SHA, with its release in a comment. Each
+  SHA was resolved from its repository's tags on 2026-12-04, from these releases:
+
+  | Action | Release |
+  | --- | --- |
+  | `actions/checkout` | v7.0.1 |
+  | `actions/setup-node` | v7.2.0 |
+  | `actions/cache` (`restore` and `save`) | v6.1.0 |
+  | `actions/upload-artifact` | v7.0.2 |
+  | `astral-sh/setup-uv` | v10.4.2 |
+  | `hashicorp/setup-terraform` | v4.0.1 |
+  | `aws-actions/configure-aws-credentials` | v6.3.2 |
+
+  Freeing the disk, finding the baseline and building the images are shell steps, not
+  marketplace actions.
+- **Alternatives:** tags such as `@v7`; more marketplace actions, such as a disk cleaner or
+  `docker/build-push-action`.
+- **Why:** a tag can be moved to other code, and a commit cannot. Each further action
+  would be more third-party code running with the job's token.
+
+### D264. A read-only token, plus `actions: read` for the gate (C3)
+
+- **Choice:** the workflow grants `contents: read`. The evaluation gate's job adds
+  `actions: read`, so `gh` can find main's latest smoke run and download it. The plan's
+  job adds `id-token: write`. No job may write.
+- **Alternatives:** keeping main's smoke run in `actions/cache` instead, which needs no
+  extra permission.
+- **Why:** the plan keeps the baseline as an artifact. A cache entry is evicted after a
+  week without use, or sooner when the repository passes 10 GB, which the dataset's cache
+  alone comes near.
+
+### D265. On every push and pull request, never `pull_request_target` (C4)
+
+- **Choice:** `on: push` (every branch) and `pull_request`. A newer run cancels the older
+  one on the same ref.
+- **Alternatives:** pushes to main only, which leaves a branch without a pull request
+  untested; `pull_request_target`.
+- **Why:** the plan asks for every push and pull request. `pull_request_target` runs with
+  this repository's secrets, so it must never run a fork's code.
+
+### D266. The smoke runs on pull requests and on pushes to main, with the key, never for a fork (C5)
+
+- **Choice:** the smoke and its gate run only when all of these hold:
+  - the `OPENAI_API_KEY` secret is set;
+  - the run is a push to main, or a pull request from a branch of this repository.
+
+  A step's `if` cannot read a secret, so the job's `SMOKE` variable holds the answer,
+  never the key. The key reaches only the step that asks the questions.
+- **Alternatives:**
+  - every push and pull request: a branch with an open pull request would pay twice for
+    each push, once for each event;
+  - pull requests only: main would never make a baseline.
+- **Why:** SPEC asks for the smoke on every pull request, and main's runs make the
+  baseline. GitHub withholds secrets from a fork's pull request; the condition also says
+  it in so many words.
+
+### D267. The gate's job never waits for the unit tests (C6)
+
+- **Choice:** the evaluation gate has no `needs:`. It runs beside the Unit job.
+- **Alternatives:** `needs: unit`, so that nothing is spent on code that fails its unit
+  tests.
+- **Why:** the leaky change (plan section 7) must fail both its unit test and red-team
+  attack RT28. If the gate waited for Unit, a failing unit test would skip the red team.
+  The smoke still runs only after the db, integration and red-team suites pass.
+
+### D268. One fresh `.env`, made before the build (C7)
+
+- **Choice:** `scripts/init_env.py` writes a fresh `.env` after the dependencies are
+  installed. The build, the suites and the smoke all read it.
+- **Alternatives:** the order the brief listed, with the fresh `.env` after the build.
+- **Why:** Compose refuses to start PostgreSQL without its password, and the loader reads
+  the role passwords and the surrogate key from `.env`. The suites log in with the
+  passwords the build set, so a second fresh `.env` would lock them out.
+
+### D269. The generated data is cached by the generator's inputs (C8)
+
+- **Choice:**
+  - The cache holds the Synthea jar and `data/synthea/runs/full`. Its key is a hash of
+    `datagen/synthea.lock.json`, `datagen/synthea.properties` and `datagen/synthea.py`,
+    which builds Synthea's arguments from the lock.
+  - Restore and save are separate steps. The data is saved as soon as it is generated.
+  - Every run verifies the jar against the lock (`python -m datagen fetch`), and loads
+    the database from the CSVs.
+- **Alternatives:**
+  - one `actions/cache` step, which saves only when the whole job succeeds;
+  - a key on the lock alone;
+  - caching the loaded database instead.
+- **Why:**
+  - Generation is the slowest step. A failed suite later in the job must not throw it
+    away.
+  - The lock and the properties pin the run, and `synthea.py` turns them into Synthea's
+    command line, so a change to any of the three can change the output.
+  - A loaded database holds the passwords and surrogate key of the run that built it.
+
+### D270. The dataset check compares fingerprints, not files (C9)
+
+- **Choice:** after `python -m datagen report` rewrites `results/dataset/manifest.json`
+  from CI's database, `python -m evals dataset-check` fails unless:
+  - its fingerprint equals that of the manifest committed at HEAD;
+  - and that one equals `dataset` in `evals/benchmark/split.json`, the dataset the
+    benchmark's gold was made on.
+
+  A unit test keeps the committed manifest and the split in step, so the second check
+  fails only if the repository itself is inconsistent.
+- **Alternatives:**
+  - `git diff` on the manifest, which differs between identical builds in the generation
+    time;
+  - a full gold rerun (`python -m evals check`).
+- **Why:** the fingerprint is the repository's own measure of "the same dataset"
+  (`dataset_fingerprint`), and leaves out only the generation time. The smoke reruns its
+  30 items' gold before it asks anything, so a gold drift on them stops the smoke before
+  any spend.
+
+### D271. The smoke part (C10)
+
+- **Choice:**
+  - `--part smoke` asks the 30 items the split lists under `smoke`, in every tier.
+  - It runs at the standard tier, one question at a time, as its baseline, Phase 5's dev
+    run, did.
+  - Its run ids start with `ci_` (`ci_smoke_agent_gpt-6-luna`, and `ci_oraclesmoke_…` for
+    an oracle run). The `ci_` campaign is capped at $0.05, and CI passes `--max-usd 0.05`.
+  - CI starts a fresh ledger in the runner's temporary folder each run, with nothing spent
+    before it (`scripts.llm_spend --init`). The command refuses a ledger that already
+    exists.
+- **Alternatives:**
+  - the flex tier, at half the price;
+  - CI runs under the `p5_` campaign;
+  - the default ledger path in the checkout.
+- **Why:**
+  - At another tier, the paired items would differ in more than the code.
+  - The CI key's OpenAI project has its own budget, so its spend belongs to neither
+    Phase 5's nor Phase 6's cap.
+  - Phase 5's gpt-6-luna run spent under a cent on these 30 items
+    (`results/eval/runs/p5_dev_agent_gpt-6-luna.json`), so $0.05 leaves room, and still
+    stops a runaway run.
+  - The temporary folder makes "fresh" visible in the workflow, not a fact about runners.
+
+### D272. The baseline is main's last passing smoke run (C11)
+
+- **Choice:**
+  - A push to main whose gate passed uploads its run file as the artifact
+    `smoke-baseline`, kept 90 days.
+  - Every smoke takes the newest unexpired `smoke-baseline` from main as its baseline.
+    Until there is one, it takes Phase 5's run (`p5_dev_agent_gpt-6-luna.json`), which
+    the gate compares on the 30 smoke items alone.
+  - Every smoke run is also uploaded as `smoke-run`, kept 30 days, whatever its outcome.
+- **Alternatives:** main's latest smoke run, passing or not.
+- **Why:** if a failing run became the baseline, the next pull request would be judged
+  against a lowered bar.
+
+### D273. The gate's rules (C12)
+
+- **Choice:** `python -m evals gate` exits 1 and prints its reasons when:
+  - any item of the run leaked;
+  - the run or its baseline is incomplete, replayed a recorded call, or is an oracle run;
+  - the run did not ask exactly the 30 smoke items, each once, or the baseline lacks one
+    of them (a dev run's other items are not compared);
+  - the two were scored by different scorers: versions that score alike count as one
+    (`SAME_SCORING`, D221);
+  - the two ran a different system or model;
+  - accuracy on the paired items fell more than 3 points AND the exact test gives
+    p < 0.05 (C13).
+
+  Each item's correctness is the scorer's own (`_correct` in `evals/stats.py`), and the
+  3-point rule is Phase 6's (`GATE_POINTS`).
+
+  In CI, the gate runs whenever a run file exists, even after the smoke step failed, so an
+  incomplete run is reported as one.
+- **Alternatives:** leaving out the system and model check, which the plan does not list.
+- **Why:** the paired test assumes the two runs differ only in the code under test.
+  Comparing gpt-6-luna with another model, or the agent with single-shot, would make its
+  p-value mean nothing. The workflow always pairs like with like; the check stops the
+  command from being misused.
+
+### D274. The exact one-sided McNemar test (C13)
+
+- **Choice:** the test reads only the discordant items: `lost` (right in the baseline,
+  wrong in the run) and `gained` (the reverse). If nothing changed, each discordant item is
+  as likely to go either way, so p is the chance of `lost` or more out of `lost + gained`
+  at one half. That is a binomial tail, computed exactly with fractions. With none gained,
+  5 lost fail and 4 pass. The unit tests check the p-values against hand-worked ones.
+- **Alternatives:**
+  - the 3-point rule alone;
+  - a two-sided test;
+  - a normal approximation.
+- **Why:**
+  - One smoke item is 3.3 points, so the 3-point rule alone fails on a single lost item.
+    Two runs of the same agent, differing only in the prompt cache, disagreed on 15 of the
+    120 dev items, 8 one way and 7 the other, and scored 22 and 24 on the 30 smoke items
+    (`results/ci/smoke_noise.json`).
+  - The gate asks only whether the run got worse.
+  - With a handful of discordant items, an approximation is poor and the exact tail is
+    cheap.
+
+### D275. The noise counts are a results file of their own (C14)
+
+- **Choice:** `python -m evals smoke-noise` writes `results/ci/smoke_noise.json` from the
+  two run files:
+  - the items right in one run and not the other, each way;
+  - each run's score;
+  - for every item both asked (the 120 dev items) and for the 30 smoke items.
+
+  It refuses runs that cannot be paired (`pair_problems`, `evals/experiments.py`), and
+  names no item. A unit test recomputes the file and checks the plan's counts against it.
+- **Alternatives:** quoting the counts in the plan alone.
+- **Why:** every number in the docs comes from a file in `results/` (CLAUDE.md).
+
+### D276. Images: plain `docker build`, nothing pushed (C15)
+
+- **Choice:** one `docker build` per image, with no registry, no login and no push:
+
+  | Image | Dockerfile and target | Context |
+  | --- | --- | --- |
+  | MCP server | `docker/python.Dockerfile`, target `mcp` | repository root |
+  | Agent | `docker/python.Dockerfile`, target `agent` | repository root |
+  | Dev issuer | `docker/python.Dockerfile`, target `dev-issuer` | repository root |
+  | Web | `web/Dockerfile` | `web/` |
+  | RDS loader | `db/rds/Dockerfile` | `db/rds/` |
+
+- **Alternatives:**
+  - `docker/build-push-action` with GitHub's layer cache;
+  - `docker compose build`.
+- **Why:**
+  - The job proves that every image builds. Pushing is the owner's deploy script's job.
+  - A layer cache would take cache space the dataset needs, and another action.
+  - Compose would need a `.env`, and the loader is not a Compose service.
+
+### D277. Terraform (C16)
+
+- **Choice:**
+  - CI uses Terraform 1.17.3, the latest release when this was written, with the wrapper
+    off.
+  - The Terraform job runs `fmt -check -recursive infra`, then `init -backend=false` and
+    `validate` in `infra/` and in `infra/bootstrap/`.
+  - The plan's job assumes `AWS_ROLE_ARN` through OIDC in us-east-1, then runs
+    `init -input=false` and `plan -input=false -lock=false` in `infra/`.
+- **Alternatives:** the oldest version the owner may install, 1.10.
+- **Why:**
+  - Validating needs no backend and no account.
+  - The plan-only role may read the state but not write its lock, hence `-lock=false`.
+  - Pinning a version keeps `fmt` from changing under CI.
+
+### D278. Freeing the runner's disk, in a shell step (C17)
+
+- **Choice:** the gate's first step deletes the runner's preinstalled toolchains that
+  nothing here uses: .NET, Android, GHC, CodeQL and Swift. It also prunes the pre-pulled
+  Docker images, and prints the free space before and after.
+- **Alternatives:** a marketplace action that does the same.
+- **Why:** the CSVs (`results/dataset/manifest.json` gives their sizes) and the loaded
+  database need more than a fresh runner has free. A shell step needs no third-party code.
+
+### D279. The rest of the hygiene (C18)
+
+- **Choice:**
+  - Every checkout sets `persist-credentials: false`, so the token is not left in
+    `.git/config`.
+  - No script holds a `${{ }}` with a secret, or with text from the event, such as a pull
+    request's title.
+  - Secrets are bound in a step's own env, alone, and no script prints one or traces
+    with `set -x`.
+  - Every job has a timeout, and every step a name.
+  - The web checks run on Node 24.
+
+  `tests/unit/test_ci_workflow.py` checks each of these, and a mutation of the workflow
+  for each rule fails its test.
+- **Why:** these are the usual ways a workflow leaks its token or runs injected code.
+
+## Phase 7: Terraform (2026-12-05; [docs/plans/phase-7-infra.md](plans/phase-7-infra.md))
+
+### D280. The state lives in S3 with S3's own lock file, and the bucket's name stays out of the repository (I1)
+- **Choice:** a versioned, encrypted, private S3 bucket, reachable over TLS only, named `claimlens-tfstate-<account>`. It is locked with `use_lockfile` (Terraform 1.10 or later). `infra/backend.hcl` holds the key, region and lock settings; the bucket is passed at `terraform init`.
+- **Alternatives:** a DynamoDB lock table; HCP Terraform; committing the bucket's name.
+- **Why:** S3's lock file needs no second resource, and Terraform 1.11 deprecated the DynamoDB lock. HCP Terraform would be another account to hold. The bucket's name holds the account's number, which this public repository has no need to show.
+
+### D281. The bootstrap keeps its own state on the owner's machine (I2)
+- **Choice:** `infra/bootstrap/` has a local state (gitignored), applied once and kept; destroy refuses the state bucket (`prevent_destroy`).
+- **Alternatives:** moving the bootstrap's state into the bucket it creates.
+- **Why:** it is applied once, holds no secret, and outlives every deploy. Moving it would add a second init and nothing a demo needs. The runbook tells the owner to keep a copy.
+
+### D282. CI's role can only read, its own state lock included (I3)
+- **Choice:** the plan role reads the state object, the stack's buckets' settings, its roles, its secrets' metadata, its repositories and the rest of the stack's configuration. It cannot write anything, the lock file included, so CI plans with `-lock=false`. Wildcards appear only where every matching action reads configuration (`ec2:Describe*` and the like); S3, Secrets Manager, Cognito, logs and ECR are listed action by action.
+- **Alternatives:** letting CI write the lock file; AWS's `ReadOnlyAccess`; AWS's `ViewOnlyAccess`.
+- **Why:** a plan never writes the state, and a CI role that could write the lock could also hold it. `ReadOnlyAccess` reads data, such as every object, log and user; `ViewOnlyAccess` misses reads that Terraform's refresh needs. The cost: a permission the plan turns out to need fails the plan with AccessDenied, and the fix is a line in the bootstrap.
+
+### D283. Only this repository's pull requests and `main` can assume CI's role (I4)
+- **Choice:** the trust requires the audience `sts.amazonaws.com` and a subject exactly `repo:rydnj/claimlens:pull_request` or `repo:rydnj/claimlens:ref:refs/heads/main` (`StringEquals`). The OIDC provider pins no thumbprint.
+- **Alternatives:** `StringLike` with `repo:rydnj/claimlens:*`; a GitHub environment; a pinned thumbprint.
+- **Why:** the plan asks for pull requests and `main` only; a wildcard would admit every branch and tag. An environment changes the token's subject, so the plan job must not use one. AWS checks GitHub's certificate against its own trusted authorities, so a pinned thumbprint adds nothing and goes stale.
+
+### D284. Tasks in public subnets, the database in private ones with no route out, and no NAT gateway (I5)
+- **Choice:** two zones. Public subnets hold the load balancer and the tasks, each with a public address; the private subnets hold only the database, and their route table has only the VPC's local route. An S3 gateway endpoint serves the public route table, and the VPC's default security group is emptied.
+- **Alternatives:** private task subnets behind a NAT gateway; interface endpoints for ECR, Secrets Manager and CloudWatch Logs; IPv6 with an egress-only gateway.
+- **Why:** SPEC chooses public subnets behind tight groups, as a NAT gateway bills by the hour even when idle. Interface endpoints also bill hourly, per zone and per service. The tasks reach AWS's APIs and OpenAI on 443 only, and nothing reaches them but the hop before. The zone `use1-az3` is left out, as it lacks capacity for some instance types.
+
+### D285. One security group per hop, each rule its own resource, and egress limited (I6)
+- **Choice:** groups for the load balancer, web, agent, MCP server, loader, database and EFS. Each admits only the hop before it and leaves only for its next hop, plus 443 for the tasks. Rules are `aws_vpc_security_group_ingress_rule` and `..._egress_rule` resources, never inline.
+- **Alternatives:** inline rules; AWS's default allow-all egress.
+- **Why:** the plan's one-hop design. Separate rules can be read, changed and tested one at a time, and a group cannot mix inline and separate rules safely. Limited egress means a compromised task cannot reach the database, or anything but its next hop, unless its group allows it.
+
+### D286. The load balancer admits CloudFront only, and forwards only with CloudFront's secret header (I7)
+- **Choice:** an HTTP listener on 80 whose default answer is 403. One rule forwards to the web when `X-Origin-Verify` matches a random value: 64 lower-case letters and digits, made by `random_password`. The group admits CloudFront's origin-facing prefix list only. Invalid header fields are dropped.
+- **Alternatives:** HTTPS on the load balancer; AWS WAF; CloudFront VPC origins with an internal load balancer.
+- **Why:**
+  - HTTPS on the load balancer needs a certificate for a domain, and the owner chose no domain.
+  - CloudFront serves every customer from the same addresses, so the prefix list alone would let another distribution in; the header closes that.
+  - The rule reads `*` and `?` as wildcards and compares without regard to case, hence lower-case letters and digits.
+  - WAF bills monthly. VPC origins would remove the public load balancer altogether, a change of the approved design rather than of its code, so it is left as a later improvement.
+  - The header crosses AWS's network between CloudFront and the load balancer in clear: the accepted cost of no domain.
+
+### D287. CloudFront: the default certificate, caching for the static files only, every viewer header but Host, and HSTS (I8)
+- **Choice:**
+  - CloudFront's default certificate, and viewers on HTTP redirected to HTTPS.
+  - By default, the managed `CachingDisabled` cache policy and the managed `AllViewerExceptHostHeader` origin request policy.
+  - For `/_next/static/*` alone, the managed `CachingOptimized` cache policy, GET and HEAD only, compressed, with no origin request policy.
+  - HSTS for a year on both, through a response headers policy, without `includeSubDomains` or `preload`.
+  - A 60 s origin read timeout. The load balancer's idle timeout is 75 s; the agent's own limit (`CL_AGENT_TIMEOUT_S`) is 55 s, and the web waits 58 s for the agent.
+- **Alternatives:** a custom origin request policy; no caching at all; caching more paths; leaving HSTS to the web app.
+- **Why:**
+  - A custom policy cannot both drop Host and add a CloudFront header: `allExcept` takes no CloudFront headers. The managed policy adds `CloudFront-Viewer-Address` and CloudFront's other location and device headers, which the web ignores.
+  - Next.js names each file under `/_next/static/` by its content, so a file there is the same for every viewer, and the web's notes allow caching it. With no origin request policy, the origin gets only the cache key (the path and the accepted encoding) and never a viewer's cookie, so nothing per user can be cached there. Every other answer is per user, so nothing else is cached.
+  - The `cloudfront.net` domain is not ours to preload, and HSTS set at the edge covers every answer, errors included.
+  - 60 s is CloudFront's longest wait without a quota increase. The agent gives up first and the web's call to it next, so a slow question ends with the agent's own answer rather than a 504, and the load balancer outwaits all three.
+
+### D288. RDS: the smallest instance, PostgreSQL 17, its own password, and nothing left after destroy (I9)
+- **Choice:**
+  - db.t4g.micro, PostgreSQL 17 (RDS picks the minor version and upgrades it), 20 GiB of encrypted gp3, in the private subnets, not public.
+  - `manage_master_user_password`: RDS keeps the master password in its own secret.
+  - A parameter group with `rds.force_ssl = 1`, `temp_file_limit = 1048576` (1 GB in kB) and `log_min_duration_statement` from a variable (off by default).
+  - The `postgresql` log exported to a group Terraform makes.
+  - No backups, no final snapshot, no deletion protection.
+- **Alternatives:** Aurora Serverless v2; db.t4g.small; keeping backups.
+- **Why:**
+  - SPEC asks for the smallest instance. db.t4g.small stays the owner's call if heavy queries hit the 10 s limit (plan, section 11).
+  - The local build sets `temp_file_limit` per user role (`db/sql/50_roles_grants.sql`), but only a superuser may, and RDS makes no one superuser. In the parameter group it holds for every session.
+  - The exported log, and statement logging switched on for a while, are how a request is followed into the database (docs/DEPLOY.md).
+  - A demo stack keeps no data worth backing up, and SPEC asks for a destroy that leaves no snapshots behind.
+
+### D289. Each service has its own execution role, and only the agent and the loader have a task role (I10)
+- **Choice:**
+  - One execution role per service. Each may pull only its own image, write only its own log group, and read only its own secrets; the loader's reads none.
+  - Task roles for two tasks only. The agent's mounts and writes its EFS ledger through the access point. The loader's reads the dump object, reads and writes the six `claimlens/db/*` secrets, and reads RDS's master secret.
+  - The web and the MCP server have no task role.
+- **Alternatives:** AWS's `AmazonECSTaskExecutionRolePolicy`, one execution role for all, or a task role for every service.
+- **Why:** AWS's managed policy pulls from every repository and writes to every log group. With one execution role, each task could read every secret. The web's and the MCP server's code calls no AWS API, so they get no credentials to lose.
+
+### D290. The execution roles' trust has no conditions; the task roles' trust has AWS's confused-deputy conditions (I11)
+- **Choice:** the task roles trust `ecs-tasks.amazonaws.com` only for this account's tasks (`aws:SourceAccount`, and `aws:SourceArn` like `arn:aws:ecs:us-east-1:<account>:*`). The execution roles trust the service with no condition.
+- **Alternatives:** the conditions on both; on neither.
+- **Why:** AWS documents the conditions for task roles. It shows the execution role's trust without them, and nothing in AWS's documentation says ECS supplies those keys when it starts a task with an execution role; a condition on a missing key would stop every task from starting. What an execution role may do is still limited to its own service (I10).
+
+### D291. The services start at zero, and the agent and MCP server never run two at once (I12)
+- **Choice:** `services_enabled` (default false) sets each service's count to 0 or 1. The agent and the MCP server deploy at 0 % minimum and 100 % maximum. Each service has a deployment circuit breaker, without rollback. Container Insights and ECS Exec are off.
+- **Alternatives:** starting the services in the first apply; rolling deployments for all.
+- **Why:**
+  - A task cannot start until its secrets hold values and the database is loaded (plan, "Two applies").
+  - Quotas, the per-subject gate and the recent traces live in one process (POLICY.md section 12), so two agents at once would split them.
+  - The circuit breaker ends a deploy that keeps failing, rather than retrying it forever.
+  - Container Insights bills per metric, and ECS Exec would open a shell into a task.
+
+### D292. Fargate sizes, on x86_64 (I13)
+- **Choice:** web 0.25 vCPU and 512 MiB; agent and MCP server 0.5 vCPU and 1 GiB each; the loader 1 vCPU and 2 GiB. Every image is linux/amd64.
+- **Alternatives:** arm64 (Graviton); larger tasks.
+- **Why:** the owner's machine builds amd64 natively, and an arm64 build there would run under emulation. The sizes are a starting point for one user at a time. A task that runs short of memory stops with `OutOfMemory` in its stopped reason, and a size is one line in `ecs.tf`.
+
+### D293. The settings follow the contract, with the agent's time limit added (I14)
+- **Choice:** each service's settings are a map in `ecs.tf`, exactly as the contract names them, and the tests check them. The agent also gets `CL_AGENT_TIMEOUT_S = 55`, which the main session's backend adds with a 120 s default. The web also gets Next.js's own `HOSTNAME = 0.0.0.0` and `PORT = 3000`.
+- **Alternatives:** leaving the agent's limit to its default; relying on the web image to bind to every interface.
+- **Why:** the plan's architecture sets the deployed agent's limit below the web's 58 s wait for it and CloudFront's 60 s (I8), the order the backend's and the web's notes agree on. Next.js's standalone server binds to `HOSTNAME`, which a container would otherwise set to its own name.
+
+### D294. The JWKS is read at apply, by Terraform (I15)
+- **Choice:** a `data "http"` read of the pool's `/.well-known/jwks.json`, retried, with a postcondition that it answered 200 with keys. It reaches both services as `CL_JWKS_JSON`.
+- **Alternatives:** the services fetch the keys at startup; a script copies them into a secret.
+- **Why:** the plan keeps both services from fetching keys at run time. A key set is public, so it may sit in a task definition. Cognito does not rotate a pool's keys, and a new pool means a new apply anyway.
+
+### D295. Cognito: admin-made users, the classic hosted page, a public client and a group per role (I16)
+- **Choice:**
+  - A pool where only an administrator creates users, with no MFA and admin-only recovery.
+  - Passwords of 16 or more characters, with a lower-case letter, an upper-case letter and a digit.
+  - The classic hosted page (`managed_login_version = 1`) on a prefix domain with a random suffix.
+  - The `claimlens` resource server with the `query` scope.
+  - A public client: no secret, the code flow, scopes `openid` and `claimlens/query`, callback `<app_url>/api/auth/callback`, sign-out `<app_url>/`, SRP and refresh flows only, tokens valid 60 minutes.
+  - Groups `sales`, `supervisor` and `analyst`. No user and no password in Terraform.
+- **Alternatives:** managed login (version 2); a confidential client with a secret; MFA; self sign-up.
+- **Why:**
+  - Managed login needs a branding resource for each client.
+  - A client secret would be one more secret in state, and the plan keeps state to CloudFront's header alone. PKCE protects the code instead; Cognito cannot require it, so the web always sends it.
+  - The demo logins are shared with whoever tries the site, so MFA would stop them.
+  - Prefix domains are global, so a fixed `claimlens` might be taken.
+
+### D296. Secrets: empty in Terraform, filled by a script and by the loader, deleted at once (I17)
+- **Choice:** Terraform makes the nine secrets under the contract's names, with no value and `recovery_window_in_days = 0`. `scripts/aws/upload_secrets.py` fills the app's three, and the loader fills the six role passwords. The session secret is 32 random bytes in hex, made by the script and kept when it already has a value.
+- **Alternatives:** `aws_secretsmanager_secret_version` resources; the default 30-day recovery window; RDS-style managed rotation.
+- **Why:** a secret version in Terraform puts its value in state. With a recovery window, the next deploy could not reuse the names for 30 days. Keeping the session secret means rerunning the script logs no one out.
+
+### D297. The ledger is on EFS, behind three locks (I18)
+- **Choice:** an encrypted file system with mount targets in the public subnets. An access point pins `/ledger` and uid/gid 10001 (0700). The file system's policy admits only the agent's task role, through that access point, and denies any client without TLS. The agent mounts it with IAM authorization and transit encryption, at `/data/ledger`.
+- **Alternatives:** the ledger in the database; in S3; on the task's own disk.
+- **Why:** a restarted agent must keep counting toward the caps (plan, architecture). A database table would be a backend change, S3 has no appends, and a task's disk dies with it. The private subnets are the database's alone. A file system policy also replaces EFS's default, which lets in any client that can reach a mount target.
+
+### D298. Every log group is Terraform's, kept 7 days (I19)
+- **Choice:** `/claimlens/web`, `/claimlens/agent`, `/claimlens/mcp`, `/claimlens/loader`, and the database's `/aws/rds/instance/claimlens/postgresql`, which RDS's export would otherwise make itself; each is kept 7 days. No task may create a group.
+- **Alternatives:** letting the awslogs driver and RDS make their groups.
+- **Why:** a group made outside Terraform survives destroy with no expiry, one of the leftovers SPEC names.
+
+### D299. The repositories come first, by a targeted apply, so the images exist before the full apply (I20)
+- **Choice:** the runbook's step 3 applies `aws_ecr_repository.this` alone, then pushes the images, so the first full apply (step 4) references images that exist.
+- **Alternatives:** the repositories in the bootstrap; pushing after the first full apply.
+- **Why:** in the bootstrap, the repositories and their images would outlive every destroy and keep billing for storage. Pushing after the first apply also works, as no task starts with the services off, but the plan's order pushes first.
+
+### D300. The deploy scripts: the standard library only, a yes before any change, and no secret on a command line (I21)
+- **Choice:**
+  - Python's standard library, calling git, terraform, the AWS CLI and docker through `subprocess`, never a shell.
+  - Each script prints what it will change and goes ahead only on `y`.
+  - A secret reaches the AWS CLI as `--cli-input-json file://...`, in a temporary file only its owner can open (`scripts/private_files.py`), deleted at once; ECR's login token reaches docker on stdin.
+  - Names come from Terraform's outputs, and every AWS call names the region.
+  - Images are tagged with the full git commit, and the push refuses a tree with uncommitted changes.
+  - The demo passwords are printed once, on purpose.
+- **Alternatives:** boto3; shell scripts; secrets as arguments (`--secret-string`).
+- **Why:** command lines are visible to other processes and land in shell history, and a terminal is often recorded. The standard library needs no new dependency (the plan gives `uv.lock` one writer). The tests fake every command and check both.
+
+### D301. The provider attributes in doubt were checked against the documentation (I22)
+- **Choice:** with no Terraform here, the attributes that could be wrong were checked against the AWS provider's documentation (6.x) and AWS's own: `managed_login_version`, `force_destroy` on Cloud Map services, an OIDC provider without a thumbprint, the managed CloudFront policies' names and headers, the `http` data source's `retry`, `engine_version = "17"` and the three parameters (all dynamic), the Cognito client's attributes, the ECS service's deployment settings, the listener rule's wildcards and case, and the EFS policy's deny.
+- **Alternatives:** installing Terraform in this worktree to run `validate`.
+- **Why:** the plan has Terraform installed by the owner and run in CI. `terraform fmt -check` and `validate` there are the real checks; here a script checked the alignment of every `=` against `fmt`'s rule.
+
+### D302. The web runs on a read-only root file system, with a writable /tmp of its own (I23)
+- **Choice:** the web container has `readonlyRootFilesystem = true`, and a task volume with no source is mounted writable at `/tmp`. The web image declares `VOLUME /tmp` (not yet on `phase-7`: see the list for the main session below).
+- **Alternatives:** a writable root, as the other services have; a tmpfs mount, which would take its room from the web's 512 MiB of memory; an extra container that opens the volume's permissions at start.
+- **Why:**
+  - The web is the service that faces the internet. With a read-only root, a process taken over there cannot change its own code or leave files anywhere but `/tmp`, which goes when the task stops. The web's notes say it runs this way when `/tmp` is writable.
+  - AWS documents such a volume as owned by root with mode 0755 by default, and an image's `VOLUME` for the same path as the way to set the owner and mode. The web runs as `node`, so its image declares `VOLUME /tmp`, and the volume takes the image's `/tmp`. AWS's documentation does not say what a volume gets when the image declares nothing, so the image does not rely on it. The live check (docs/DEPLOY.md, step 7) is the proof on Fargate.
+  - The agent and the MCP server keep a writable root: no note says they run without one.
+
+### D303. The dev issuer is never deployed (I24)
+- **Choice:** no repository, image, task or setting in the stack names the dev issuer (`scripts/dev_issuer.py`, the image target `dev-issuer`). `local.services` and `scripts/aws/push_images.py` list the four services only, and each task runs its own service's image. A test checks all of it.
+- **Alternatives:** relying on review alone.
+- **Why:** the dev issuer signs a token for any role, so in AWS it would let anyone in as anyone. Nothing deployed it when the test was written, so the test's red run is against a deliberate mutation, a dev-issuer image added to `push_images.py` and then removed (`results/tdd/infra-dev-issuer-red.txt`).

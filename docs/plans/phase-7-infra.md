@@ -14,6 +14,8 @@ The Terraform part of docs/plans/phase-7.md (section 4 and "The contract"), buil
 
 ## Decisions
 
+Each decision below is also in [docs/DECISIONS.md](../DECISIONS.md), numbered D280 to D303 (I1 to I24).
+
 ### I1. The state lives in S3 with S3's own lock file, and the bucket's name stays out of the repository
 - **Choice:** a versioned, encrypted, private S3 bucket, reachable over TLS only, named `claimlens-tfstate-<account>`. It is locked with `use_lockfile` (Terraform 1.10 or later). `infra/backend.hcl` holds the key, region and lock settings; the bucket is passed at `terraform init`.
 - **Alternatives:** a DynamoDB lock table; HCP Terraform; committing the bucket's name.

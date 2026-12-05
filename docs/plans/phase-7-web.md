@@ -11,6 +11,8 @@ The web app in `web/`, built in its own session against `docs/plans/phase-7.md` 
 
 ## Decisions
 
+Each decision below is also in [docs/DECISIONS.md](../DECISIONS.md), numbered D244 to D261 (W1 to W18).
+
 ### W1. Next.js 16.5, its `proxy.ts` for the headers
 - **Choice:** Next.js 16.5.0 (App Router, Turbopack builds), React 19.3, strict TypeScript. The per-request policy is set in `web/proxy.ts`, which is what Next.js 16 calls middleware: the file convention was renamed, and its own CSP guide (`node_modules/next/dist/docs/app/guides/content-security-policy.md`) now uses it.
 - **Alternatives:** `middleware.ts`, deprecated in 16 and warned about at every build; Next.js 15.

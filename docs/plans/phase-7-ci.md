@@ -29,6 +29,8 @@ own session and branch. The main session folds these decisions into docs/DECISIO
 
 ## Decisions
 
+Each decision below is also in [docs/DECISIONS.md](../DECISIONS.md), numbered D262 to D279 (C1 to C18).
+
 ### C1. The Terraform plan is a job of its own
 
 - **Choice:** the Terraform job runs `fmt` and `validate`. A second job, `terraform-plan`,
