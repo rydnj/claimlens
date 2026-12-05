@@ -1,0 +1,6 @@
+The app's containers: own secrets only, locked down, only the web published (Phase 7)
+
+$ pytest tests/unit/test_compose.py -q -rfE -p no:cacheprovider
+
+
+17 passed in 0.58s

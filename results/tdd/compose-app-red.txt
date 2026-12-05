@@ -1,0 +1,13 @@
+The app's containers: own secrets only, locked down, only the web published (Phase 7)
+
+$ pytest tests/unit/test_compose.py -q -rfE -p no:cacheprovider
+
+FAILED tests/unit/test_compose.py::test_the_app_runs_beside_the_database_and_only_the_web_app_is_published
+FAILED tests/unit/test_compose.py::test_the_mcp_server_holds_the_login_roles_passwords_and_never_the_superusers
+FAILED tests/unit/test_compose.py::test_the_agent_holds_the_question_writers_password_and_no_other
+FAILED tests/unit/test_compose.py::test_the_web_app_and_the_dev_issuer_hold_no_database_secret
+FAILED tests/unit/test_compose.py::test_the_apps_secrets_come_from_env_and_never_a_weak_default
+FAILED tests/unit/test_compose.py::test_the_apps_containers_are_locked_down
+FAILED tests/unit/test_compose.py::test_the_agent_counts_in_the_wallets_one_ledger
+
+7 failed, 10 passed in 0.41s

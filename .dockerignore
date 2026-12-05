@@ -1,24 +1,16 @@
-# Keep secrets, generated data and local tooling out of every image build context.
-.git
-.env
-.env.*
-!.env.example
-.dev
-.claude
-.venv
-data
-results
-docs
-tests
-node_modules
-web/node_modules
-web/.next
-infra/.terraform
-*.tfstate*
+# The root build context is the Python images' (docker/python.Dockerfile), and holds
+# only what they copy: an allowlist, so .env, .dev, data, results, the benchmark's
+# held-out items and anything added later stay out unless named here. The web app and
+# the RDS loader build from their own folders, each with its own .dockerignore.
+*
+!pyproject.toml
+!uv.lock
+!mcp_server/
+!semantic/
+!agent/
+!scripts/__init__.py
+!scripts/private_files.py
+!scripts/dev_token.py
+!scripts/dev_issuer.py
 **/__pycache__
 **/*.py[cod]
-.mypy_cache
-.pytest_cache
-.ruff_cache
-.coverage
-htmlcov

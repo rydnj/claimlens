@@ -39,12 +39,14 @@ ROLES = ", ".join(role.value for role in Role)
 
 def prepare(directory: Path, jwks_out: Path | None) -> None:
     """The issuer's key, made if there is none, and its public key set copied to
-    `jwks_out` for the services. The copy holds public keys only: anyone may read it."""
+    `jwks_out` for the services. The copy holds public keys only, so anyone may read
+    it; only its owner may write it, whatever the umask, as the services require."""
     if not (directory / KEY_FILE).exists():
         init_issuer(directory)
     if jwks_out is not None:
         jwks_out.parent.mkdir(parents=True, exist_ok=True)
         jwks_out.write_bytes((directory / JWKS_FILE).read_bytes())
+        jwks_out.chmod(0o644)
 
 
 def _refused(description: str) -> JSONResponse:

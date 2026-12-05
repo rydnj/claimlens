@@ -1,12 +1,15 @@
-# ClaimLens local stack: Postgres, the one-off Synthea generator, and Langfuse, which
-# holds the agent's traces (Phase 6). The MCP server and the agent API run on the host
-# for now (python -m mcp_server, python -m agent); their containers and the web app come
-# with Phase 7.
+# ClaimLens local stack: Postgres, the one-off Synthea generator, the app (the MCP
+# server, the agent API, the web app and the development issuer it logs in through;
+# Phase 7), and Langfuse, which holds the agent's traces (Phase 6).
 #
 #   uv run python -m scripts.init_env      # creates .env (gitignored), Langfuse's secrets too
 #   docker compose up -d postgres
-#   uv run python -m datagen generate ...  # runs the synthea service below
-#   docker compose up -d langfuse-web langfuse-worker   # Langfuse, at http://localhost:3000
+#   uv run python -m datagen generate ...  # runs the synthea service below, then build
+#   docker compose up -d                   # the app at http://localhost:3001, Langfuse at :3000
+#
+# Only the web app and Langfuse are published, and only to this machine. The agent
+# spends from the wallet's one ledger (.dev/llm_spend.jsonl), the same file the host's
+# processes count in; it needs OPENAI_API_KEY in .env to answer.
 name: claimlens
 
 # Langfuse 4.94.0, laid out as Langfuse's own docker-compose.yml lays it out, with these
@@ -43,6 +46,25 @@ x-langfuse-env: &langfuse-env
   LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
   LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
   LANGFUSE_S3_BATCH_EXPORT_ENABLED: "false"
+
+# The app's containers (Phase 7): read-only root file systems with a scratch /tmp,
+# every capability dropped and no privilege escalation.
+x-app-hardening: &app-hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+# Local tokens (POLICY.md section 10): minted by the dev issuer for the MCP server's
+# address, checked by the MCP server and the agent against the key set it shares.
+x-app-tokens: &app-tokens
+  CL_AUTH_MODE: local
+  CL_MCP_RESOURCE_URL: http://mcp:8000/mcp
+  CL_JWKS_PATH: /jwks/jwks.json
 
 x-langfuse-depends-on: &langfuse-depends-on
   langfuse-db:
@@ -107,6 +129,130 @@ services:
       - /work/synthea-with-dependencies.jar
       - -c
       - /config/synthea.properties
+
+  dev-issuer:
+    # Mints a token for any role, so it is never published and never deployed: only the
+    # web app reaches it, over Compose's network. Its key stays in its own volume.
+    <<: *app-hardening
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      target: dev-issuer
+    image: claimlens-dev-issuer:dev
+    mem_limit: 256m
+    environment:
+      <<: *app-tokens
+    volumes:
+      - dev_issuer_key:/keys
+      - dev_jwks:/jwks
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8200/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mcp:
+    # The MCP server, with the login roles' passwords and the fingerprint key only:
+    # never the superuser's (D43), nor the question writer's.
+    <<: *app-hardening
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      target: mcp
+    image: claimlens-mcp:dev
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      dev-issuer:
+        condition: service_healthy
+    environment:
+      <<: *app-tokens
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-claimlens}
+      CL_SALES_PASSWORD: ${CL_SALES_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      CL_SUPERVISOR_PASSWORD: ${CL_SUPERVISOR_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      CL_ANALYST_PASSWORD: ${CL_ANALYST_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      CL_AUDIT_WRITER_PASSWORD: ${CL_AUDIT_WRITER_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      CL_POLICY_READER_PASSWORD: ${CL_POLICY_READER_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      CL_FINGERPRINT_KEY: ${CL_FINGERPRINT_KEY:?create .env with uv run python -m scripts.init_env}
+    volumes:
+      - dev_jwks:/jwks:ro
+    healthcheck:
+      # Its protected-resource metadata answers without a token, as the agent's probe asks.
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/.well-known/oauth-protected-resource/mcp', headers={'Host': 'mcp:8000'}), timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  agent:
+    # The agent API, with the question writer's password only. Its traces go to the
+    # Langfuse below, by Compose's own name for it, and stay in memory for the trace view.
+    <<: *app-hardening
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      target: agent
+    image: claimlens-agent:dev
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mcp:
+        condition: service_healthy
+    environment:
+      <<: *app-tokens
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-claimlens}
+      CL_QUESTION_WRITER_PASSWORD: ${CL_QUESTION_WRITER_PASSWORD:?create .env with uv run python -m scripts.init_env}
+      # Optional here, so Compose starts without it; without it the agent will not start.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CL_AGENT_MCP_URL: http://mcp:8000/mcp
+      CL_LLM_LEDGER_PATH: /ledger/llm_spend.jsonl
+      CL_LLM_CACHE: "off"
+      CL_TRACE_PATH: ""
+      CL_LANGFUSE_HOST: http://langfuse-web:3000
+      CL_LANGFUSE_PUBLIC_KEY: ${CL_LANGFUSE_PUBLIC_KEY:?create .env with uv run python -m scripts.init_env}
+      CL_LANGFUSE_SECRET_KEY: ${CL_LANGFUSE_SECRET_KEY:?create .env with uv run python -m scripts.init_env}
+    volumes:
+      - dev_jwks:/jwks:ro
+      # The wallet's one ledger: the agent counts in the same file as the host's
+      # processes. A missing file is an error, never an empty folder in its place.
+      - type: bind
+        source: ./.dev/llm_spend.jsonl
+        target: /ledger/llm_spend.jsonl
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    # The web app (web/), logging in through the dev issuer: AUTH_MODE=dev holds only on
+    # http://localhost (docs/plans/phase-7-web.md, W6). Its image checks its own health.
+    <<: *app-hardening
+    build:
+      context: ./web
+    image: claimlens-web:dev
+    mem_limit: 512m
+    depends_on:
+      agent:
+        condition: service_healthy
+      dev-issuer:
+        condition: service_healthy
+    environment:
+      AUTH_MODE: dev
+      APP_URL: http://localhost:3001
+      SESSION_SECRET: ${SESSION_SECRET:?create .env with uv run python -m scripts.init_env}
+      AGENT_URL: http://agent:8100
+      DEV_ISSUER_URL: http://dev-issuer:8200
+      LANGFUSE_TRACE_URL: http://localhost:3000/project/claimlens-agent/traces/
+    ports:
+      - "127.0.0.1:3001:3000"
 
   langfuse-web:
     # Langfuse 4.94.0, pinned by digest (pulled 2026-12-04).
@@ -222,6 +368,8 @@ services:
 
 volumes:
   pgdata:
+  dev_issuer_key:
+  dev_jwks:
   langfuse_postgres_data:
   langfuse_clickhouse_data:
   langfuse_clickhouse_logs:
