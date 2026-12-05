@@ -162,7 +162,19 @@ CloudFront and RDS take the longest. Then delete `stack.tfplan`: a plan file hol
    uv run python -m scripts.aws.upload_secrets
    ```
 
-2. The database: make the dump with `db/rds/` (docs/plans/phase-7.md, section 5), which writes `data/rds/claimlens.dump`. Then upload it and run the loader once. The loader generates each login role's password straight into Secrets Manager, restores the dump and sets the roles up; the script waits for it and says where its log is:
+2. The database. Make the dump from the local database (docs/plans/phase-7.md, section 5). It writes `data/rds/claimlens.dump`, without the raw and seed schemas or the local audit log's rows, and records what it holds in `results/deploy/rds_dump.json`:
+
+   ```powershell
+   uv run python -m scripts.rds_dump
+   ```
+
+   Optionally, rehearse the load first. This restores the dump into a throwaway PostgreSQL 17 on this machine, as a master that is no superuser, and writes `results/deploy/rds_rehearsal.json`:
+
+   ```powershell
+   uv run python -m scripts.rds_rehearsal
+   ```
+
+   Then upload the dump and run the loader once. The loader generates each login role's password straight into Secrets Manager, restores the dump and sets the roles up. The script waits for it, says where its log is, and keeps the loader's report in `results/deploy/rds_load.json`:
 
    ```powershell
    uv run python -m scripts.aws.load_database

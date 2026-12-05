@@ -1,0 +1,6 @@
+The live load keeps the loader's report, without the account or the task (Phase 7)
+
+$ pytest tests/unit/test_aws_scripts.py -q -rfE -p no:cacheprovider -k load_database
+
+
+6 passed, 13 deselected in 0.19s

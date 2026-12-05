@@ -2,11 +2,13 @@
 
     uv run python -m scripts.aws.load_database [--dump PATH]
 
-The dump is the locally built database without its raw schema, made by db/rds/
-(docs/plans/phase-7.md, section 5) at data/rds/claimlens.dump. It goes to the stack's
-private bucket, and the loader task then creates the login roles, with passwords it
-generates straight into Secrets Manager, restores the dump and sets the roles up. This
-script waits until the task stops, then reports its exit code and where its log is.
+The dump is the locally built database without its raw and seed schemas or the local
+audit log's rows, made by `uv run python -m scripts.rds_dump` at
+data/rds/claimlens.dump (docs/plans/phase-7.md, section 5). It goes to the stack's
+private bucket, and the loader task (db/rds/) then creates the login roles, with
+passwords it generates straight into Secrets Manager, restores the dump and sets the
+roles up. This script waits until the task stops, then reports its exit code and where
+its log is, and keeps the loader's report in results/deploy/rds_load.json.
 Run it with the services off (step 4): the loader resets the roles they log in as.
 """
 
@@ -16,12 +18,14 @@ import argparse
 import hashlib
 import json
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from scripts.aws import common
 
 DEFAULT_DUMP = common.ROOT / "data" / "rds" / "claimlens.dump"
+REPORT = common.ROOT / "results" / "deploy" / "rds_load.json"
 STARTED_BY = "claimlens-loader"
 CONTAINER = "loader"
 POLL_S = 10
@@ -80,6 +84,50 @@ def wait_until_stopped(cluster: str, task_arn: str) -> dict[str, Any]:
         time.sleep(POLL_S)
 
 
+def loader_report(log_group: str, stream: str) -> dict[str, Any] | None:
+    """The loader's report: the last line of its log that is one JSON object with its
+    problems, or None."""
+    answer = common.aws_json(
+        "logs",
+        "get-log-events",
+        "--log-group-name",
+        log_group,
+        "--log-stream-name",
+        stream,
+        "--start-from-head",
+    )
+    for event in reversed((answer or {}).get("events") or []):
+        message = str(event.get("message", "")).strip()
+        if not message.startswith("{"):
+            continue
+        try:
+            found = json.loads(message)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(found, dict) and "problems" in found:
+            return found
+    return None
+
+
+def keep_report(exit_code: int | None, report: dict[str, Any]) -> None:
+    """The report and the exit code, for the repository: neither the account nor the task
+    is named in it."""
+    record = {
+        "made_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "loader_exit_code": exit_code,
+        "report": report,
+    }
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def _shown(path: Path) -> str:
+    try:
+        return path.relative_to(common.ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m scripts.aws.load_database",
@@ -90,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     dump: Path = args.dump
     if not dump.is_file():
-        return common.fail(f"no dump at {dump}: make it with db/rds first")
+        return common.fail(f"no dump at {dump}: uv run python -m scripts.rds_dump makes it")
     try:
         outputs = common.terraform_outputs()
     except common.CommandError as error:
@@ -119,9 +167,20 @@ def main(argv: list[str] | None = None) -> int:
     except common.CommandError as error:
         return common.fail(str(error))
     task_id = task_arn.rsplit("/", 1)[-1]
-    where = f"log group {log_group}, stream {CONTAINER}/{CONTAINER}/{task_id}"
+    stream = f"{CONTAINER}/{CONTAINER}/{task_id}"
+    where = f"log group {log_group}, stream {stream}"
     containers = stopped.get("containers") or []
     code = next((c.get("exitCode") for c in containers if c.get("name") == CONTAINER), None)
+    try:
+        report = loader_report(log_group, stream)
+    except common.CommandError as error:
+        print(f"Could not read the loader's log: {error}")
+        report = None
+    if report is None:
+        print("The loader's log holds no report.")
+    else:
+        keep_report(code, report)
+        print(f"Its report ({len(report['problems'])} problems): {_shown(REPORT)}")
     if code != 0:
         reason = stopped.get("stoppedReason", "no reason given")
         return common.fail(f"The loader failed (exit code {code}: {reason}). Its log: {where}")

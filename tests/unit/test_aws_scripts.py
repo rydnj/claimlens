@@ -436,6 +436,46 @@ def test_load_database_reports_a_loader_that_failed_and_where_its_log_is(
     assert "loader/loader/0f1e2d3c4b5a" in printed.out + printed.err
 
 
+LOADER_REPORT = {"ok": True, "problems": [], "hardening_held": {"set_config": False}}
+
+
+def loader_log(report: dict[str, Any]) -> Reply:
+    lines = ["loader: 6/7 the superuser-only revokes were tried", json.dumps(report), "done"]
+    return Reply(out=json.dumps({"events": [{"message": line} for line in lines]}))
+
+
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_load_database_keeps_the_loaders_report_whatever_it_found(
+    loader: FakeShell, dump: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exit_code: int
+) -> None:
+    report = {**LOADER_REPORT, "ok": exit_code == 0}
+    loader.replies_in_turn("aws", "ecs", "describe-tasks", replies=[stopped(exit_code)])
+    loader.replies["aws", "logs", "get-log-events"] = loader_log(report)
+    kept_at = tmp_path / "rds_load.json"
+    monkeypatch.setattr(load_database, "REPORT", kept_at)
+    answer(monkeypatch, "y")
+    assert (load_database.main(["--dump", str(dump)]) == 0) is (exit_code == 0)
+    (fetch,) = loader.commands("aws", "logs", "get-log-events")
+    assert fetch[fetch.index("--log-group-name") + 1] == "/claimlens/loader"
+    assert fetch[fetch.index("--log-stream-name") + 1] == "loader/loader/0f1e2d3c4b5a"
+    kept = json.loads(kept_at.read_text(encoding="utf-8"))
+    assert kept["report"] == report
+    assert kept["loader_exit_code"] == exit_code
+    # Neither the account nor the task is named in a file meant for the repository.
+    assert "123456789012" not in kept_at.read_text(encoding="utf-8")
+    assert "0f1e2d3c4b5a" not in kept_at.read_text(encoding="utf-8")
+
+
+def test_load_database_without_a_report_in_the_log_writes_none(
+    loader: FakeShell, dump: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loader.replies_in_turn("aws", "ecs", "describe-tasks", replies=[stopped(0)])
+    monkeypatch.setattr(load_database, "REPORT", tmp_path / "rds_load.json")
+    answer(monkeypatch, "y")
+    assert load_database.main(["--dump", str(dump)]) == 0
+    assert not (tmp_path / "rds_load.json").exists()
+
+
 def test_load_database_needs_the_dump_and_a_yes(
     loader: FakeShell, dump: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
