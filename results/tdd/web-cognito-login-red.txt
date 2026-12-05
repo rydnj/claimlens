@@ -1,0 +1,21 @@
+Cognito's hosted login: code flow with PKCE from a public client, scope openid claimlens/query, callback <APP_URL>/api/auth/callback, a refused login without exactly one role, logout through Cognito (red: the routes are stubs)
+
+$ cd web && npx vitest run tests/cognito-login.test.ts
+
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/login (cognito mode) > redirects to Cognito's authorize endpoint with PKCE, the scope and the callback - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/login (cognito mode) > is not offered in dev mode - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > exchanges the code with the verifier, as a public client, and keeps the session - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses a user with no group - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses a user with two groups - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses a user with an unknown group - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses a user with no groups claim at all - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses an ID token in place of the access token - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses another app client's token - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses a token without the claimlens/query scope - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses a callback whose state is not the one sent, before any exchange - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > refuses a callback without the pending login cookie - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/callback (cognito mode) > passes on Cognito's own refusal as a plain error - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/logout > in cognito mode clears the session and logs out of Cognito, back to <APP_URL>/ - Error: not implemented
+FAILED web/tests/cognito-login.test.ts > GET /api/auth/logout > in dev mode clears the session and goes to the login page - Error: not implemented
+
+15 failed in 0.84s

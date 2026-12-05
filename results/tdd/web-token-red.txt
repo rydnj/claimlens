@@ -1,0 +1,13 @@
+The access token stays on the server: the agent gets it, and no route returns it in a body or a header, the session route included (red: the routes are stubs)
+
+$ cd web && npx vitest run tests/token-server-side.test.ts
+
+FAILED web/tests/token-server-side.test.ts > the token never leaves the server > POST /api/ask sends the token to the agent and returns the answer without it - Error: not implemented
+FAILED web/tests/token-server-side.test.ts > the token never leaves the server > POST /api/ask shows the web's own message, not the agent's text, for an error - Error: not implemented
+FAILED web/tests/token-server-side.test.ts > the token never leaves the server > GET /api/traces/[id] sends the token to the agent and returns the spans without it - Error: not implemented
+FAILED web/tests/token-server-side.test.ts > the token never leaves the server > GET /api/session tells the role and expiry, never the token or the subject - Error: not implemented
+FAILED web/tests/token-server-side.test.ts > the token never leaves the server > GET /api/auth/dev-login keeps the issuer's token in the sealed cookie only - Error: not implemented
+FAILED web/tests/token-server-side.test.ts > the token never leaves the server > GET /api/auth/callback keeps Cognito's tokens in the sealed cookie only - Error: not implemented
+FAILED web/tests/token-server-side.test.ts > the token never leaves the server > GET /api/auth/logout and GET /api/healthz show no token - Error: not implemented
+
+7 failed in 0.31s

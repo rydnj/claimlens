@@ -1,0 +1,25 @@
+Dev login only with AUTH_MODE=dev and an http APP_URL on localhost or 127.0.0.1; the token from the dev issuer's POST /token, kept in the session (red: the route and lib/dev-login.ts are stubs)
+
+$ cd web && npx vitest run tests/dev-login.test.ts
+
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > allows dev login at http://localhost:3001 - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > allows dev login at http://127.0.0.1:3000 - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > allows dev login at http://localhost - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login on https on localhost - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login on a public host - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login on a host that starts with localhost - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login on CloudFront - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login on IPv6 loopback - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login on every interface - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login on another loopback address - Error: not implemented
+FAILED web/tests/dev-login.test.ts > devLoginAllowed > refuses dev login in cognito mode, even on localhost - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > gets a token for the role from the dev issuer and keeps it in the session cookie - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > is refused when APP_URL is not local, without asking the issuer - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > is refused when APP_URL is https on localhost, without asking the issuer - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > is refused in cognito mode, without asking the issuer - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > refuses the role "admin" without asking the issuer - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > refuses the role "" without asking the issuer - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > refuses the role "Analyst" without asking the issuer - Error: not implemented
+FAILED web/tests/dev-login.test.ts > GET /api/auth/dev-login > sends the user back to the login page when the issuer refuses - Error: not implemented
+
+19 failed in 0.26s

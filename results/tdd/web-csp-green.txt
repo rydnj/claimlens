@@ -1,0 +1,5 @@
+The content security policy with a fresh nonce on every request, handed to the render, and nosniff, no-referrer and HSTS on https: with proxy.ts and lib/csp.ts, every test passes
+
+$ cd web && npx vitest run tests/csp.test.ts
+
+7 passed in 0.28s

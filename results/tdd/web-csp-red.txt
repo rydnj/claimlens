@@ -1,0 +1,13 @@
+The content security policy with a fresh nonce on every request, handed to the render, and nosniff, no-referrer and HSTS on https (red: proxy.ts sets no header)
+
+$ cd web && npx vitest run tests/csp.test.ts
+
+FAILED web/tests/csp.test.ts > the proxy's content security policy > is exactly the policy, with a nonce, on a page - AssertionError: expected undefined to be defined
+FAILED web/tests/csp.test.ts > the proxy's content security policy > carries a fresh, unguessable nonce on every request - AssertionError: expected undefined to be defined
+FAILED web/tests/csp.test.ts > the proxy's content security policy > hands the same nonce and policy to the render, replacing any the client sent - AssertionError: expected undefined to be defined
+FAILED web/tests/csp.test.ts > the proxy's content security policy > is also set on API routes - AssertionError: expected undefined to be defined
+FAILED web/tests/csp.test.ts > the proxy's content security policy > allows eval and inline styles only under next dev, never in production - AssertionError: expected '' to contain '\'unsafe-eval\''
+FAILED web/tests/csp.test.ts > the proxy's other security headers > sets nosniff and no referrer, and HSTS on https - AssertionError: expected null to be 'nosniff' // Object.is equality
+FAILED web/tests/csp.test.ts > the proxy's other security headers > sets no HSTS on http://localhost - AssertionError: expected null to be 'nosniff' // Object.is equality
+
+7 failed in 0.28s

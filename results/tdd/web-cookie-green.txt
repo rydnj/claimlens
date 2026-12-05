@@ -1,0 +1,5 @@
+The session cookie: a JWE under a key from SESSION_SECRET, holding nothing in clear, httpOnly, Secure and __Host- on https, SameSite=Lax, gone when the token expires: with lib/session.ts, every test passes
+
+$ cd web && npx vitest run tests/session-cookie.test.ts
+
+15 passed in 0.29s

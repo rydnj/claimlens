@@ -1,0 +1,5 @@
+Cognito's hosted login: code flow with PKCE from a public client, scope openid claimlens/query, callback <APP_URL>/api/auth/callback, a refused login without exactly one role, logout through Cognito: every test passes
+
+$ cd web && npx vitest run tests/cognito-login.test.ts
+
+15 passed in 0.72s

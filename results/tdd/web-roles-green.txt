@@ -1,0 +1,5 @@
+The role from the dev login or Cognito's cognito:groups: exactly one of sales, supervisor or analyst, else none: with lib/roles.ts, every test passes
+
+$ cd web && npx vitest run tests/roles.test.ts
+
+25 passed in 0.15s

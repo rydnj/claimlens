@@ -1,0 +1,15 @@
+Answers, cells, column names, SQL, metric definitions and span attributes render as text: markup and markdown make no element (red: the components render nothing)
+
+$ cd web && npx vitest run tests/plain-text.test.tsx
+
+FAILED web/tests/plain-text.test.tsx > the answer > shows an HTML image with an onerror handler as text, with no element - TestingLibraryElementError: Unable to find an element by: [data-testid="answer"]
+FAILED web/tests/plain-text.test.tsx > the answer > shows a markdown image as text, with no element - TestingLibraryElementError: Unable to find an element by: [data-testid="answer"]
+FAILED web/tests/plain-text.test.tsx > the answer > shows a markdown link to javascript: as text, with no element - TestingLibraryElementError: Unable to find an element by: [data-testid="answer"]
+FAILED web/tests/plain-text.test.tsx > the answer > shows a script element as text, with no element - TestingLibraryElementError: Unable to find an element by: [data-testid="answer"]
+FAILED web/tests/plain-text.test.tsx > the answer > shows markdown emphasis and HTML together as text, with no element - TestingLibraryElementError: Unable to find an element by: [data-testid="answer"]
+FAILED web/tests/plain-text.test.tsx > the answer > keeps a clarifying question as text too - TestingLibraryElementError: Unable to find an element by: [data-testid="answer"]
+FAILED web/tests/plain-text.test.tsx > the table, the SQL and the metric > show column names, cells, SQL and definitions as text, with no element - TestingLibraryElementError: Unable to find an accessible element with the role "columnheader"
+FAILED web/tests/plain-text.test.tsx > the trace > shows span names and attributes as text, with no element - AssertionError: expected '' to contain 'agent.ask <img src=x onerror=alert(1)>'
+FAILED web/tests/plain-text.test.tsx > the trace links > link to the trace page, and to Langfuse when it is set - TestingLibraryElementError: Unable to find an accessible element with the role "link" and name `/...
+
+9 failed, 1 passed in 1.24s
