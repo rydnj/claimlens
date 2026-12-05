@@ -55,6 +55,8 @@ SECRETS: tuple[str, ...] = (
     "LANGFUSE_INIT_USER_PASSWORD",
     "CL_LANGFUSE_PUBLIC_KEY",
     "CL_LANGFUSE_SECRET_KEY",
+    # The web app's session cookie is sealed under a key derived from it (web/; Phase 7).
+    "SESSION_SECRET",
 )
 
 # Settings earlier versions wrote that nothing reads now. The dataset's reference date

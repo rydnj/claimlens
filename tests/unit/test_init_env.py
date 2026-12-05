@@ -142,6 +142,14 @@ def test_settings_nothing_reads_any_more_are_dropped() -> None:
     assert not OBSOLETE & set(env)
 
 
+def test_the_web_app_gets_a_session_secret_long_enough_for_its_cookie() -> None:
+    # The web app seals its session cookie under a key derived from SESSION_SECRET, which
+    # must hold 32 characters or more (web/; Phase 7). Compose passes it to the web.
+    env = build_env({}, force=False)
+    assert "SESSION_SECRET" in SECRETS
+    assert len(env["SESSION_SECRET"]) >= 32
+
+
 def test_the_example_file_documents_exactly_the_keys_the_script_writes() -> None:
     assert set(read_env(EXAMPLE)) == set(STATIC) | set(SECRETS)
 
