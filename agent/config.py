@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mcp_server.config import ENV_FILE, ROOT
@@ -33,6 +33,9 @@ class AgentSettings(BaseSettings):
     cl_agent_mcp_url: str = "http://127.0.0.1:8000/mcp"
     cl_agent_host: str = "127.0.0.1"
     cl_agent_port: int = 8100
+    # How long one question may take, in seconds. Deployed, it stays below the web's and
+    # CloudFront's waits (58 s and 60 s; Phase 7), so the agent's own answer arrives.
+    cl_agent_timeout_s: float = Field(default=120.0, gt=0)
     # The OpenAI service tier to ask for: standard, or flex at half price where offered.
     cl_llm_tier: Literal["standard", "flex"] = "standard"
     # Spend caps in US dollars, held by the ledger that every spending process shares.

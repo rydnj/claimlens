@@ -19,8 +19,10 @@ from typing import Any
 import httpx2
 import pytest
 import uvicorn
+from pydantic import ValidationError
 
 import agent.__main__ as entry
+from agent.api import ApiLimits
 from agent.config import AgentSettings
 from agent.llm.ledger import LedgerMissingError
 from agent.tracing import tracer_provider
@@ -209,6 +211,23 @@ def test_a_negative_amount_spent_before_stops_the_agent(tmp_path: Path) -> None:
 
 def test_an_empty_amount_spent_before_means_none() -> None:
     assert AgentSettings(cl_llm_spent_before="").cl_llm_spent_before is None
+
+
+@pytest.mark.usefixtures("offline")
+def test_the_agents_time_limit_is_a_setting(tmp_path: Path) -> None:
+    # Deployed behind CloudFront, which waits at most 60 s, and the web, which waits
+    # 58 s, the agent gives up first (Phase 7). Locally the limit stays as it was.
+    path = tmp_path / "spend.jsonl"
+    hosted = AgentSettings(cl_llm_ledger_path=path, cl_agent_timeout_s=55)
+    assert entry.build_services(hosted, ServerSettings()).limits.timeout_s == 55
+    local = AgentSettings(cl_llm_ledger_path=path)
+    assert entry.build_services(local, ServerSettings()).limits.timeout_s == ApiLimits().timeout_s
+
+
+@pytest.mark.parametrize("seconds", [0, -1])
+def test_the_agents_time_limit_must_be_positive(seconds: float) -> None:
+    with pytest.raises(ValidationError):
+        AgentSettings(cl_agent_timeout_s=seconds)
 
 
 def test_the_agent_refuses_to_start_without_its_token_settings(tmp_path: Path) -> None:

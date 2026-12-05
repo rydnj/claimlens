@@ -1,0 +1,6 @@
+The agent's time limit is a setting, below CloudFront's (Phase 7)
+
+$ pytest tests/unit/test_agent_entry.py -q -rfE -p no:cacheprovider -k time_limit
+
+
+3 passed, 13 deselected in 2.30s

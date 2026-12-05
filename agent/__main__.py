@@ -17,7 +17,7 @@ import httpx2
 import uvicorn
 from starlette.types import ASGIApp
 
-from agent.api import AgentServices, create_app
+from agent.api import AgentServices, ApiLimits, create_app
 from agent.config import AgentSettings
 from agent.graph import ModelChoice
 from agent.llm.cache import ReplayCache
@@ -170,6 +170,7 @@ def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServ
         ).get_tracer("claimlens.agent"),
         questions=open_question_log(),
         models=ModelChoice(classify=model, plan=model, answer=model),
+        limits=ApiLimits(timeout_s=settings.cl_agent_timeout_s),
         probe=probe,
         traces=recent,
     )
