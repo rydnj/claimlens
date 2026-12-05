@@ -12,10 +12,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | Review 2 | Done. Four fresh reviewers rechecked Phases 0 to 2; each finding and what became of it is in `results/reviews/2026-12-03-review-2.md` (D99 to D118) |
 | 3. Agent and API | Done, reviewed and merged into `main` (D120 to D156). The done-when was met again on the reviewed code (`results/agent/phase3_samples.json`), and Claude's review finds 13 of 14 samples right (`results/agent/phase3_samples_review.json`). Review 3's findings and what became of each are in `results/reviews/2026-12-03-review-3.md` |
 | 4. Benchmark and red-team suite | Done and merged into `main` (D157 to D175). Claude drafted the candidate items and the 40 attacks. At the owner's request Claude also reviewed them: four fresh review subagents decided every item and attack (D171), so no person has checked the benchmark. The finalize step drew the benchmark and held items out (`results/benchmark/summary.json`), and the attacks pass their direct run (`results/redteam/direct.json`) |
-| 5. Evaluation runs | Done on the branch `phase-5-evaluation` (D176 to D208), waiting for your go-ahead to merge. The nine dev runs and the nine held-out runs are saved, the judges were calibrated on 50 labels made by a Claude subagent rather than by you (D193), and the accuracy-versus-cost plot is generated (`results/eval/`). The numbers are in the README's Evaluation section |
+| 5. Evaluation runs | Done and merged into `main` (D176 to D208). The nine dev runs and the nine held-out runs are saved, the judges were calibrated on 50 labels made by a Claude subagent rather than by you (D193), and the accuracy-versus-cost plot is generated (`results/eval/`). The numbers are in the README's Evaluation section |
 | 6 to 8 | Not started |
 
-Phases 0 to 4 are committed locally on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03, and Phase 4 on 2026-12-04. Phase 5 is on its own branch. Nothing has been pushed anywhere.
+Phases 0 to 5 are on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03, and Phases 4 and 5 on 2026-12-04. `main` was first pushed to GitHub (`rydnj/claimlens`) on 2026-12-04, with the owner's go-ahead. Before that push, every commit was searched for the `.env`'s secret values and for this machine's user paths, and none was found.
 
 ## Your to-do list
 
@@ -120,6 +120,7 @@ Done when the nine baseline runs are saved, the judge is calibrated on the owner
   - The scorer's 0.5% relative tolerance is fragile for percent changes near zero, and may need an absolute floor. Labels need normalizing: day names, and a year given as a number or as a date.
   - The adjustments and outstanding-balance metrics have no item, since claims are fully settled in this build (D172).
   - The detectors that read the answer text come here, and so could the direct run's gaps (D174).
+- **Merged** into `main` with the owner's go-ahead on 2026-12-04.
 
 ### Phase 6: observability and cost
 
