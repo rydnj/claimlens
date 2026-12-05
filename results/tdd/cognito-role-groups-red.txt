@@ -1,0 +1,10 @@
+The hosted role comes from Cognito's groups alone, never an attribute a user can edit (POLICY section 10)
+
+$ pytest tests/unit/test_auth.py tests/unit/test_infra.py -q -rfE -p no:cacheprovider -k attribute_the_user_can_edit or groups_alone or no_attribute_a_user
+
+FAILED tests/unit/test_auth.py::test_the_cognito_mode_reads_the_role_from_the_groups_alone[custom:role]
+FAILED tests/unit/test_auth.py::test_the_cognito_mode_reads_the_role_from_the_groups_alone[claimlens_role]
+FAILED tests/unit/test_auth.py::test_the_cognito_mode_reads_the_role_from_the_groups_alone[email]
+FAILED tests/unit/test_auth.py::test_the_cognito_mode_reads_the_role_from_the_groups_alone[cognito:roles]
+
+4 failed, 2 passed, 96 deselected in 1.13s

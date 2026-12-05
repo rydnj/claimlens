@@ -148,20 +148,21 @@ class JwtVerifier:
         client_id: str,
         resource: str,
         jwks: Jwks,
-        role_claim: str = COGNITO_ROLE_CLAIM,
         required_scope: str = COGNITO_SCOPE,
         leeway_s: int = CLOCK_SKEW_S,
     ) -> JwtVerifier:
         """A verifier of Amazon Cognito's access tokens for the app client `client_id`.
         `resource` is this server's URL, which the SDK checks a verified token against;
-        Cognito's tokens do not name it, so the client's id is what binds them here."""
+        Cognito's tokens do not name it, so the client's id is what binds them here. The
+        role comes from the user's groups alone, which only an administrator can change:
+        never from an attribute, which a user can edit (POLICY.md section 10)."""
         if not client_id:
             raise ValueError("the Cognito mode needs the web app client's id")
         return cls(
             issuer=issuer,
             audience=resource,
             jwks=jwks,
-            role_claim=role_claim,
+            role_claim=COGNITO_ROLE_CLAIM,
             leeway_s=leeway_s,
             required_scope=required_scope,
             client_id=client_id,
@@ -265,10 +266,10 @@ def auth_problem(settings: ServerSettings, *, keys_given: bool = False) -> str |
 def _cognito_problem(settings: ServerSettings, *, keys_given: bool) -> str | None:
     if not settings.cl_client_id:
         return "the Cognito mode needs CL_CLIENT_ID, the web app client's id"
-    if settings.cl_role_claim == DEFAULT_ROLE_CLAIM:
+    if settings.cl_role_claim != COGNITO_ROLE_CLAIM:
         return (
-            "the Cognito mode reads roles from the user's groups: "
-            f"set CL_ROLE_CLAIM={COGNITO_ROLE_CLAIM}"
+            "the Cognito mode reads roles from the user's groups alone, which only an "
+            f"administrator can change: set CL_ROLE_CLAIM={COGNITO_ROLE_CLAIM}"
         )
     if not keys_given and not settings.cl_jwks_json:
         return "the Cognito mode needs CL_JWKS_JSON, the user pool's public key set"
@@ -308,7 +309,6 @@ def verifier_from(settings: ServerSettings, *, jwks: Jwks | None = None) -> JwtV
             client_id=settings.cl_client_id or "",
             resource=settings.cl_mcp_resource_url,
             jwks=jwks,
-            role_claim=settings.cl_role_claim,
             required_scope=settings.cl_required_scope or COGNITO_SCOPE,
         )
     return JwtVerifier(

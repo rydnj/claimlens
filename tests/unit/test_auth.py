@@ -27,6 +27,7 @@ from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 from mcp_server.config import ServerSettings
 from mcp_server.policy.auth import (
     COGNITO_SCOPE,
+    DEFAULT_ROLE_CLAIM,
     SCOPE,
     Jwks,
     JwtVerifier,
@@ -352,6 +353,32 @@ def test_a_cognito_access_token_resolves_its_role(cognito: JwtVerifier, role: Ro
 )
 def test_cognito_tokens_that_must_be_refused(cognito: JwtVerifier, changes: dict[str, Any]) -> None:
     assert cognito.verify(cognito_token(cognito_claims(**changes))) is None
+
+
+def test_an_attribute_the_user_can_edit_never_gives_a_role(cognito: JwtVerifier) -> None:
+    # POLICY.md section 10: the role comes only from a source administrators change. A
+    # Cognito user can edit their own attributes, such as a custom one, but not their groups.
+    claimed = {"custom:role": "supervisor", "custom:claimlens_role": "supervisor"}
+    assert (
+        cognito.verify(cognito_token(cognito_claims(**{"cognito:groups": None}, **claimed))) is None
+    )
+    access = cognito.verify(
+        cognito_token(cognito_claims(**{"cognito:groups": ["sales"]}, **claimed))
+    )
+    principal = principal_from(access)
+    assert principal is not None
+    assert principal.role is Role.SALES
+    assert cognito.role_claim == "cognito:groups"  # for_cognito takes no other claim
+
+
+@pytest.mark.parametrize("claim", ["custom:role", DEFAULT_ROLE_CLAIM, "email", "cognito:roles"])
+def test_the_cognito_mode_reads_the_role_from_the_groups_alone(claim: str) -> None:
+    settings = hosted_settings(cl_role_claim=claim)
+    found = auth_problem(settings)
+    assert found is not None
+    assert "cognito:groups" in found
+    with pytest.raises(ValueError, match="cognito:groups"):
+        verifier_from(settings)
 
 
 def test_a_cognito_token_signed_by_another_key_is_refused(cognito: JwtVerifier) -> None:

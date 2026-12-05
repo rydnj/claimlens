@@ -474,6 +474,18 @@ def test_no_cognito_user_and_no_secret_value_in_any_file() -> None:
         assert "default" not in variable or not SECRET_KEYS.search(name), name
 
 
+def test_no_attribute_a_user_can_edit_could_carry_a_role() -> None:
+    # POLICY.md section 10: the role is the user's one group, which only an administrator
+    # sets, and the services read it from cognito:groups alone (below; test_auth.py). The
+    # pool declares no custom attribute, and only an administrator makes users.
+    pool = the_one("aws_cognito_user_pool")
+    assert "schema" not in pool
+    assert pool["admin_create_user_config"][0]["allow_admin_create_user_only"] is True
+    groups = resources("aws_cognito_user_group")
+    assert set(groups) == {"role"}
+    assert "sales" in groups["role"]["for_each"]
+
+
 # The services
 
 
