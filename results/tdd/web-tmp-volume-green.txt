@@ -1,0 +1,6 @@
+The web image declares the /tmp its read-only task writes
+
+$ pytest tests/unit/test_infra.py -k tmp -q -rfE -p no:cacheprovider
+
+
+2 passed, 26 deselected in 0.30s

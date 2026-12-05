@@ -38,6 +38,11 @@ ENV NODE_ENV=production \
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+# In AWS the task's root file system is read-only, so the server writes only to /tmp
+# (infra/ecs.tf, I23). Declaring /tmp a volume makes Fargate give the task's /tmp this
+# image's owner and mode (root, 1777), not root and 0755, which `node` could not write to.
+# It follows the stage's last RUN, since a later step's changes to a volume are dropped.
+VOLUME /tmp
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

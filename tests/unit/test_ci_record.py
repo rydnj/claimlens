@@ -72,10 +72,18 @@ RUN: dict[str, Any] = {
 }
 
 
-def job(job_id: int, name: str, conclusion: str, failed_step: str | None = None) -> dict[str, Any]:
+def job(
+    job_id: int,
+    name: str,
+    conclusion: str,
+    failed_step: str | None = None,
+    skipped_step: str | None = None,
+) -> dict[str, Any]:
     steps = [{"name": "Check out", "conclusion": "success"}]
     if failed_step is not None:
         steps.append({"name": failed_step, "conclusion": "failure"})
+    if skipped_step is not None:
+        steps.append({"name": skipped_step, "conclusion": "skipped"})
     return {"id": job_id, "name": name, "conclusion": conclusion, "steps": steps}
 
 
@@ -97,9 +105,19 @@ def test_the_record_holds_each_jobs_outcome_and_failed_tests() -> None:
         "name": "Unit",
         "conclusion": "failure",
         "failed_steps": ["Unit tests"],
+        "skipped_steps": [],
         "failed_tests": FAILED[:2],
     }
     assert "someone" not in str(record)  # no one's account name
+
+
+def test_a_green_run_still_shows_the_steps_it_skipped() -> None:
+    # Without the OpenAI secret the gate passes with its smoke skipped, and the record says so.
+    smoke = "Ask the agent the 30 smoke items on gpt-6-luna"
+    jobs = [job(4, "Evaluation gate", "success", skipped_step=smoke)]
+    record = ci_record.record_from({**RUN, "conclusion": "success"}, jobs, {})
+    assert record["jobs"][0]["failed_steps"] == []
+    assert record["jobs"][0]["skipped_steps"] == [smoke]
 
 
 def test_an_unfinished_run_is_not_recorded(monkeypatch: pytest.MonkeyPatch) -> None:

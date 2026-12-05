@@ -216,7 +216,11 @@ The site is at `terraform -chdir=infra output -raw app_url`. `llm_spent_before` 
    uv run python -m scripts.aws.demo_users
    ```
 
-2. Run the live check, `scripts/live_check.py` (docs/plans/phase-7.md, section 8), against the site's address, `terraform -chdir=infra output -raw app_url`. It checks HTTPS, the headers, and that nothing answers without a login, and writes its record to `results/deploy/`.
+2. Run the live check (docs/plans/phase-7.md, section 8) against the site's address. It asks the site as a visitor with no login would, and makes no AWS call. It checks that plain HTTP is redirected to HTTPS; that pages carry the content security policy with a fresh nonce, HSTS, nosniff and no referrer; that the health check answers; that a question or a trace without a login gets 401; and that the agent's and the MCP server's own paths are not served. It writes `results/deploy/live_check.json`:
+
+   ```powershell
+   uv run python -m scripts.live_check (terraform -chdir=infra output -raw app_url)
+   ```
 3. Record the demo against the live URL: log in as each role, ask the same question, and show that each sees its own columns, the SQL, the result table and the trace.
 
 ## 8. Destroy, and check Billing the next day

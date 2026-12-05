@@ -145,16 +145,23 @@ jobs:
       - name: Start PostgreSQL
         run: docker compose up --detach --wait postgres
       - name: Load the database
+        id: load
         run: uv run python -m datagen load --run full
       - name: Write the dataset's manifest from the database
         run: uv run python -m datagen report
       - name: The dataset is the committed one
         run: uv run python -m evals dataset-check
+      # Each suite runs once the database has loaded, even after an earlier suite failed,
+      # so a leak one suite catches cannot hide what the next one finds. The smoke spends,
+      # so its steps keep GitHub's default: they run only when every step before passed.
       - name: Database suite
+        if: ${{ !cancelled() && steps.load.outcome == 'success' }}
         run: uv run pytest -m db
       - name: Integration suite
+        if: ${{ !cancelled() && steps.load.outcome == 'success' }}
         run: uv run pytest -m "integration and not redteam"
       - name: Red-team suite
+        if: ${{ !cancelled() && steps.load.outcome == 'success' }}
         run: uv run pytest -m redteam
       - name: Find the smoke's baseline
         if: env.SMOKE == 'true'

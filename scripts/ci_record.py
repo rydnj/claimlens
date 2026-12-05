@@ -52,6 +52,11 @@ def failed_tests_in(annotations: list[dict[str, Any]]) -> list[str]:
     return found
 
 
+def steps_that(job: dict[str, Any], conclusion: str) -> list[str]:
+    """The names of the job's steps that ended with this conclusion, in order."""
+    return [step["name"] for step in job.get("steps", []) if step.get("conclusion") == conclusion]
+
+
 def record_from(
     run: dict[str, Any], jobs: list[dict[str, Any]], annotations: dict[int, list[dict[str, Any]]]
 ) -> dict[str, Any]:
@@ -68,11 +73,10 @@ def record_from(
             {
                 "name": job["name"],
                 "conclusion": job["conclusion"],
-                "failed_steps": [
-                    step["name"]
-                    for step in job.get("steps", [])
-                    if step.get("conclusion") == "failure"
-                ],
+                "failed_steps": steps_that(job, "failure"),
+                # A green run can still have skipped what matters, such as the smoke
+                # without its secret.
+                "skipped_steps": steps_that(job, "skipped"),
                 "failed_tests": failed_tests_in(annotations.get(job["id"], [])),
             }
             for job in sorted(jobs, key=lambda found: str(found["name"]))
