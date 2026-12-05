@@ -314,6 +314,22 @@ uv run python -m scripts.agent_samples
 uv run python -m scripts.llm_spend
 ```
 
+Or run the whole stack in Docker: PostgreSQL, the MCP server, the agent API, the web app with a development login per role, and Langfuse. Build the dataset and start the spend ledger first, as above; the agent in Docker counts in the same ledger. Then open `http://localhost:3001` and log in as any of the three roles:
+
+```powershell
+docker compose up -d --build
+```
+
+The web app's own checks run in `web/`:
+
+```powershell
+cd web
+npm ci
+npm run lint
+npm run typecheck
+npm test
+```
+
 Run the checks. `tests/db` and `tests/integration` need the loaded database.
 
 ```powershell
@@ -322,6 +338,8 @@ uv run mypy
 uv run pytest tests/unit tests/integration
 uv run pytest tests/db
 ```
+
+CI runs these on every push and pull request, with the evaluation gate and the image builds (`.github/workflows/ci.yml`, [docs/plans/phase-7-ci.md](docs/plans/phase-7-ci.md)). [docs/DEPLOY.md](docs/DEPLOY.md) is the runbook for the AWS deployment: the Terraform stack, the images, the secrets, the database load and the hosted login.
 
 [docs/INSPECTOR_RUN.md](docs/INSPECTOR_RUN.md) records a run of MCP Inspector against the server for every role.
 
