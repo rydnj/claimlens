@@ -32,8 +32,10 @@ How each call works:
 - **Inspector state.** Its catalog and client config go to a temporary folder, not
   `~/.mcp-inspector`.
 
-To repeat the run, with Node and `npx` installed (npx fetches Inspector 2.17.0 on first
-use):
+To repeat the run, with Node and npm installed. The recorded run fetched Inspector
+2.17.0 through `npx`; since Phase 7 the script installs it, and every package it depends
+on, at the versions `tools/inspector/package-lock.json` pins (D117), and stops if the
+installed Inspector is not 2.17.0:
 
 1. Load the database (README.md, "Running locally").
 2. Run `uv run python -m scripts.dev_token init` once.

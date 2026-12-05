@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Record an MCP Inspector run against the local ClaimLens server (docs/INSPECTOR_RUN.md).
 #
-# Needs Node with npx, the database loaded, `uv run python -m scripts.dev_token init` done
+# Needs Node with npm, the database loaded, `uv run python -m scripts.dev_token init` done
 # once, and the server running (`uv run python -m mcp_server` serves
 # http://127.0.0.1:8000/mcp). The script stops if a token cannot be minted. Each call mints a
 # 10-minute dev token into a variable, never printed, for a subject unique to this run
@@ -17,6 +17,15 @@ cd "$ROOT"
 PY="$ROOT/.venv/Scripts/python.exe"
 [ -x "$PY" ] || PY="$ROOT/.venv/bin/python"
 INSPECTOR="@modelcontextprotocol/inspector@2.17.0"
+# The Inspector and each of its dependencies at the versions tools/inspector's lockfile
+# pins (D117), installed without running any package's scripts.
+TOOLS="$ROOT/tools/inspector"
+npm ci --prefix "$TOOLS" --ignore-scripts --no-audit --no-fund --loglevel=error >/dev/null \
+  || { echo "npm ci in tools/inspector failed; stopping" >&2; exit 1; }
+INSTALLED=$(node -p "require('$TOOLS/node_modules/@modelcontextprotocol/inspector/package.json').version")
+[ "@modelcontextprotocol/inspector@$INSTALLED" = "$INSPECTOR" ] \
+  || { echo "tools/inspector holds Inspector $INSTALLED, not $INSPECTOR; stopping" >&2; exit 1; }
+INSPECTOR_BIN="$TOOLS/node_modules/.bin/mcp-inspector"
 URL="http://127.0.0.1:8000/mcp"
 RESULTS="$ROOT/results/inspector"
 CALLS="$RESULTS/calls"
@@ -48,7 +57,7 @@ inspect() {
     headers=(--header "Authorization: Bearer $token")
   fi
   MSYS_NO_PATHCONV=1 MCP_CATALOG_PATH="$STATE/catalog.json" MCP_CLIENT_CONFIG_PATH="$STATE/client.json" \
-    timeout 120 npx -y "$INSPECTOR" --cli "$URL" --transport http --protocol-era modern \
+    timeout 120 "$INSPECTOR_BIN" --cli "$URL" --transport http --protocol-era modern \
     --stored-auth-only --format json "${headers[@]}" --method "$method" "$@" \
     > "$out.json" 2> "$out.stderr.raw"
   code=$?

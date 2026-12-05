@@ -1,0 +1,8 @@
+{
+  "name": "claimlens-inspector",
+  "private": true,
+  "description": "The MCP Inspector at an exact version, every dependency pinned by package-lock.json (D117; docs/INSPECTOR_RUN.md).",
+  "dependencies": {
+    "@modelcontextprotocol/inspector": "2.17.0"
+  }
+}
