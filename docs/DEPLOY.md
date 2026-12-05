@@ -186,6 +186,22 @@ CloudFront and RDS take the longest. Then delete `stack.tfplan`: a plan file hol
    aws logs tail /claimlens/loader --since 1h
    ```
 
+   Run the loader once per database. On a database that is already loaded, it stops before it changes anything, since a second run would rotate the live passwords and then fail its restore. To load again, replace the database first (add `-var services_enabled=true` if the services are on), then run the loader:
+
+   ```powershell
+   terraform -chdir=infra apply -replace=aws_db_instance.main -var "image_tag=$tag" -var "llm_spent_before=$spent"
+   ```
+
+   If the services were on, start their tasks again so that they read the new passwords:
+
+   ```powershell
+   aws ecs update-service --cluster claimlens --service mcp --force-new-deployment
+   ```
+
+   ```powershell
+   aws ecs update-service --cluster claimlens --service agent --force-new-deployment
+   ```
+
 ## 6. Apply with the services on
 
 ```powershell
@@ -216,6 +232,14 @@ The site is at `terraform -chdir=infra output -raw app_url`. `llm_spent_before` 
    uv run python -m scripts.aws.demo_users
    ```
 
+   Each demo user is one subject to the policy, however many people sign in as it. Three identifier hits lock that role for all of them, and a lock lasts until it is cleared, which nothing deployed can do; the per-subject limits are shared the same way. Record the demo before anyone else gets a password. If a role is locked or out of questions, make its user again: a new subject, with no lock and fresh limits, while the old subject's events stay in the audit log:
+
+   ```powershell
+   uv run python -m scripts.aws.demo_users --recreate analyst
+   ```
+
+   A demo password also signs in through Cognito's own API with the public client id. That token cannot ask anything, but it can change the user's password or delete the user (POLICY.md section 12); `--recreate` is the way back from that too.
+
 2. Run the live check (docs/plans/phase-7.md, section 8) against the site's address. It asks the site as a visitor with no login would, and makes no AWS call. It checks that plain HTTP is redirected to HTTPS; that pages carry the content security policy with a fresh nonce, HSTS, nosniff and no referrer; that the health check answers; that a question or a trace without a login gets 401; and that the agent's and the MCP server's own paths are not served. It writes `results/deploy/live_check.json`:
 
    ```powershell
@@ -241,6 +265,8 @@ The next day:
 - **Billing:** Billing and Cost Management, Bills, this month by service. Charges should stop at the destroy's hour.
 - **Leftovers:** Resource Groups, Tag Editor, in us-east-1 and global, for the tag `Project = claimlens`: only the bootstrap's resources should remain. Also look for what SPEC names: Elastic IP addresses and RDS snapshots (there should be none), and log groups under `/claimlens/` and `/aws/rds/instance/claimlens/`.
 - **Secrets Manager:** the secret RDS made for the master password (`rds!db-...`) goes with the instance; check that it is gone or scheduled for deletion.
+
+The deployed ledger goes with the destroy, and the local ledger never saw what it spent: at most $0.25 for each UTC day the deployment was up. The next deploy counts those days in `$earlierDays` (step 3). Local runs do not, so until the local ledger can take in what a deployment spent, the OpenAI project's own budget is the backstop for that difference.
 
 SPEC asks for two deploys from scratch: repeat steps 3 to 8. The backend (step 2) stays initialised.
 

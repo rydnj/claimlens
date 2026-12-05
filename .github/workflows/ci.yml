@@ -267,8 +267,9 @@ jobs:
   terraform-plan:
     name: Terraform plan
     needs: terraform
-    # Only when the bootstrap's plan-only role is set, and never for a fork's pull request.
-    if: vars.AWS_ROLE_ARN != '' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    # Only when the bootstrap's plan-only role is set, and only where its trust admits the
+    # token (D283): pushes to main and this repository's pull requests, never a fork's.
+    if: vars.AWS_ROLE_ARN != '' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -291,8 +292,17 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: us-east-1
+          # The plan prints ARNs, which hold the account number, and this log is public.
+          mask-aws-account-id: true
       - name: Plan the stack, without taking the state lock
         working-directory: infra
         run: |
-          terraform init -input=false
-          terraform plan -input=false -lock=false
+          # As the runbook inits (docs/DEPLOY.md, step 4). The bucket's name holds the
+          # account number, so the repository never does (D280).
+          account=$(aws sts get-caller-identity --query Account --output text)
+          terraform init -input=false -backend-config=backend.hcl "-backend-config=bucket=claimlens-tfstate-${account}"
+          # This commit's images, with the last apply's other settings, so the plan shows what
+          # deploying this commit would change; before any apply, the defaults.
+          spent=$(terraform output -raw llm_spent_before 2>/dev/null || echo 0)
+          services=$(terraform output -raw services_enabled 2>/dev/null || echo false)
+          terraform plan -input=false -lock=false -var "image_tag=${GITHUB_SHA}" -var "llm_spent_before=${spent}" -var "services_enabled=${services}"

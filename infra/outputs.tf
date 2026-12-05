@@ -66,3 +66,15 @@ output "dump_key" {
   description = "The dump's key in that bucket."
   value       = local.dump_key
 }
+
+# The last apply's settings, which CI's plan reuses so that it shows what deploying a commit
+# would change rather than a redeploy (.github/workflows/ci.yml, the plan job).
+output "llm_spent_before" {
+  description = "The spend the deployed agent's ledger began from, in US dollars."
+  value       = var.llm_spent_before
+}
+
+output "services_enabled" {
+  description = "Whether the last apply ran the services."
+  value       = var.services_enabled
+}

@@ -320,6 +320,8 @@ Or run the whole stack in Docker: PostgreSQL, the MCP server, the agent API, the
 docker compose up -d --build
 ```
 
+On a Linux host, Docker keeps the ledger file's own owner and mode, and the agent's container runs as uid 10001, so give it write access first, for example with `setfacl -m u:10001:rw .dev/llm_spend.jsonl`. Docker Desktop on Windows and macOS needs nothing.
+
 The web app's own checks run in `web/`:
 
 ```powershell

@@ -1790,6 +1790,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
 - **Choice:** `CL_AGENT_TIMEOUT_S` bounds one question's whole run: 120 seconds by default, 55 in AWS (I14).
 - **Alternatives:** no limit; the load balancer's timeout alone.
 - **Why:** CloudFront waits at most 60 seconds for a response. An agent that stops first returns its own error, which the web app shows, instead of CloudFront's 504.
+- **Changed (2026-12-05):** the limit is one deadline from the request's start, so time spent recording the question or waiting for a slot comes off the answer's (D312).
 
 ### D231. `init_env` makes the web app's session secret
 - **Choice:** `SESSION_SECRET` joins the values `scripts/init_env.py` generates, so Compose's web app seals its cookies with a random key from its first run. `upload_secrets` makes a separate one for AWS (I17).
@@ -1986,6 +1987,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
   OIDC permission would be granted on every run, including those that skip the plan. As a
   job, it exists only when the plan runs. GitHub gives a fork's pull request no OIDC token
   anyway; the condition says so where it can be read.
+- **Changed (2026-12-05):** the job runs only on pushes to `main` and on this repository's pull requests, the subjects the bootstrap's role trusts (D283), and it can now plan (D309).
 
 ### D263. Every action pinned to a commit, from four publishers (C2)
 
@@ -2139,6 +2141,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
 - **Alternatives:** main's latest smoke run, passing or not.
 - **Why:** if a failing run became the baseline, the next pull request would be judged
   against a lowered bar.
+- **Changed (2026-12-05):** two limits found in the review are kept for now (D313): small drops can pass one at a time, each run becoming the next baseline, and a deliberate change that lowers the smoke fails on main until a baseline is replaced by hand.
 
 ### D273. The gate's rules (C12)
 
@@ -2298,6 +2301,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
   - The rule reads `*` and `?` as wildcards and compares without regard to case, hence lower-case letters and digits.
   - WAF bills monthly. VPC origins would remove the public load balancer altogether, a change of the approved design rather than of its code, so it is left as a later improvement.
   - The header crosses AWS's network between CloudFront and the load balancer in clear: the accepted cost of no domain.
+- **Changed (2026-12-05):** the review counted the full cost (docs/reviews/phase-7-review.md, M2): every request and answer on that hop crosses in clear, the session cookie, the login callback and each answer's rows included, not the header alone. POLICY.md section 12 lists it, and the owner is asked to confirm the choice again.
 
 ### D287. CloudFront: the default certificate, caching for the static files only, every viewer header but Host, and HSTS (I8)
 - **Choice:**
@@ -2312,6 +2316,7 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
   - Next.js names each file under `/_next/static/` by its content, so a file there is the same for every viewer, and the web's notes allow caching it. With no origin request policy, the origin gets only the cache key (the path and the accepted encoding) and never a viewer's cookie, so nothing per user can be cached there. Every other answer is per user, so nothing else is cached.
   - The `cloudfront.net` domain is not ours to preload, and HSTS set at the edge covers every answer, errors included.
   - 60 s is CloudFront's longest wait without a quota increase. The agent gives up first and the web's call to it next, so a slow question ends with the agent's own answer rather than a 504, and the load balancer outwaits all three.
+- **Changed (2026-12-05):** with the default certificate, CloudFront lets viewers connect with TLS 1.0 and ignores `minimum_protocol_version` (the review's L4). A minimum of TLS 1.2 needs a certificate for a domain; POLICY.md section 12 records it.
 
 ### D288. RDS: the smallest instance, PostgreSQL 17, its own password, and nothing left after destroy (I9)
 - **Choice:**
@@ -2461,3 +2466,48 @@ The plan is [docs/plans/phase-7.md](plans/phase-7.md). Three sessions built the 
   The same workflow on `phase-7` passed (`results/ci/phase7_green.json`). Both records list the steps their run skipped: the smoke, which runs only on pushes to `main` and on this repository's pull requests once the owner adds `OPENAI_API_KEY`, and the Terraform plan, which waits for `AWS_ROLE_ARN`.
 - **Alternatives:** deleting a whole control, such as the gateway; breaking a test instead of the code; a leak only one suite could see.
 - **Why:** SPEC.md's done-when asks for a deliberately leaky change that fails CI. One deleted check is the smallest real leak: an SSN-shaped value that is no known patient's comes back in a result. It failed the unit, database, integration and red-team suites alike, so no one suite is the only guard. The first run stopped at its database suite (`results/ci/leaky_change_first.json`), which D307 fixed.
+
+## Phase 7: review by a senior engineer at a health insurer (2026-12-05)
+
+A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, and wrote its findings to `docs/reviews/phase-7-review.md`: no critical finding, one high, three medium and nine low. Nothing in the change gave one role another role's data, or one user another user's. Each code fix below was made test-first, with its red and green runs in `results/tdd/`.
+
+### D309. The plan job runs only where its role is trusted, and can plan (review H1)
+- **Choice:**
+  - The job runs on pushes to `main` and on this repository's pull requests: the two subjects the bootstrap's role trusts (D283).
+  - It inits the backend as the runbook does, with `backend.hcl` and the bucket named from the account.
+  - It plans with this commit's images and the last apply's other settings, read from two new outputs (`llm_spent_before`, `services_enabled`), with the defaults before any apply.
+  - The sign-in step masks the account number, which the plan's ARNs would print to a public log.
+  - A test checks all four against the bootstrap's trust and `infra/variables.tf` (`results/tdd/ci-plan-job-red.txt`, `results/tdd/ci-plan-job-green.txt`).
+- **Alternatives:** trusting every branch's pushes; planning with the defaults; dropping the plan job.
+- **Why:** once the owner set `AWS_ROLE_ARN`, the job would have failed every run in three ways: a branch push got no credentials, init had no backend settings, and the plan lacked two variables. A check that is always red teaches everyone to ignore red. Branch pushes stay unplanned, since the role trusts `main` and pull requests only. With the last apply's settings, a plan shows what deploying the commit would change, not a redeploy.
+
+### D310. A demo user can be made again as a new subject (review M1 and L3)
+- **Choice:** `scripts/aws/demo_users.py --recreate ROLE` deletes that role's demo user and creates it again, with a new password, leaving the other users alone (`results/tdd/demo-recreate-red.txt`, `results/tdd/demo-recreate-green.txt`). DEPLOY.md's step 7 says the demo users are shared subjects, a lock lasts until cleared, and the demo is best recorded before anyone else gets a password. The app client keeps its SRP sign-in.
+- **Alternatives:** a one-off task that inserts a lock clear for a named subject; a user per person; dropping SRP sign-in.
+- **Why:**
+  - Everyone who signs in as one demo user is one subject, so one person's three identifier hits, or a burst of questions, stop that role for everyone. Nothing deployed can clear a lock: the database has no route in.
+  - A user made again has a new `sub`, so no lock and fresh limits, and the old subject's events stay in the audit log. A one-off clear task would keep POLICY's wording ("the clearing is on record too") more closely, and is left as an improvement.
+  - With a demo password and the public client id, SRP sign-in through Cognito's API gives a token that cannot query but can change the password or delete the user. AWS's documentation does not say whether the hosted page still offers a password sign-in without SRP, and no live pool was at hand to check it, so SRP stays on, POLICY.md section 12 records the risk, and `--recreate` is the way back.
+
+### D311. The loader refuses a loaded database before it changes anything (review L6)
+- **Choice:** before any password is made, the loader checks whether any schema the restore makes exists already, and stops if one does, with nothing changed (`results/tdd/loader-loaded-red.txt`, `results/tdd/loader-loaded-green.txt`). DEPLOY.md's step 5 says how to load again: replace the database, then run the loader.
+- **Alternatives:** a loader that drops and restores again; documenting the risk alone.
+- **Why:** a second run rotated the live passwords in Secrets Manager and in the database, then failed its restore on objects that exist. The running services could then open no new connection until redeployed. A loader that drops what exists could wipe a live database by mistake.
+
+### D312. One deadline covers the agent's whole request (review L1)
+- **Choice:** the agent sets its deadline when a request arrives, and the answer runs only until then, so time spent recording the question or waiting for a slot comes off the answer's (`results/tdd/agent-deadline-red.txt`, `results/tdd/agent-deadline-green.txt`).
+- **Alternatives:** a lower `CL_AGENT_TIMEOUT_S` (45 s) that leaves room for both waits.
+- **Why:** the web gives up at 58 s and CloudFront at 60 s, counted from the start. With up to 5 s for the audit write and 5 s for a slot before a full 55 s answer, a slow question could outlast both, and its spend would be lost with the answer. A lower limit would cut every question's time to cover a rare case.
+
+### D313. What the review found that stays open, and where it is recorded
+- **Choice:** these findings are recorded, not fixed, in this phase:
+  - **M2, CloudFront to the load balancer in clear:** D286 and POLICY.md section 12 now state the full cost, and the owner is asked to confirm the choice again or pick a domain with a certificate, or CloudFront VPC origins.
+  - **M3, the web against the real stack:** the end-to-end run against the Compose stack, recorded in `results/web/e2e_roles.json`.
+  - **L2, the smoke baseline:** small drops can pass one at a time, and a deliberate drop jams `main` until a baseline is replaced by hand (D272). A fixed floor and a recorded reset are improvements for when the smoke runs at all.
+  - **L4, TLS 1.0 at the edge:** D287 and POLICY.md section 12.
+  - **L5, the local ledger never sees a deployment's spend:** at most $0.25 a deployed day. The next deploy counts those days (DEPLOY.md, step 3); local runs rely on the OpenAI project's budget for that difference, as DEPLOY.md's step 8 says.
+  - **L7, the ledger file on a Linux host:** the README says how to let the agent's container write it.
+  - **L8, `sslmode=require`:** POLICY.md section 12.
+  - **L9, a successful question logs no request id:** DEPLOY.md already says so; logging every request's id in the web and the agent is an improvement.
+- **Alternatives:** fixing each now.
+- **Why:** none of them exposes data. M2 changes the design the owner approved, and the rest change little before the first deploy, which the owner is waiting to run.

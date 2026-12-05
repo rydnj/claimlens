@@ -585,6 +585,50 @@ def test_demo_users_changes_nothing_without_a_yes(
     assert printed_passwords(capsys.readouterr().out) == {}
 
 
+def test_demo_users_recreate_gives_one_role_a_new_subject(
+    shell: FakeShell, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Everyone who signs in as demo-analyst is one subject, and a lockout lasts until an
+    # administrator clears it, which nothing deployed can do (docs/reviews/phase-7-review.md,
+    # M1). A user made again has a new `sub`: no lock and fresh limits, with the old
+    # subject's events still in the audit log.
+    shell.reply("aws", "cognito-idp", "admin-get-user", out='{"Username": "demo"}')
+    answer(monkeypatch, "y")
+    assert demo_users.main(["--recreate", "analyst"]) == 0
+    out = capsys.readouterr().out
+    assert "delete demo-analyst" in out  # the yes is asked for the deletion by name
+    assert shell.commands("aws", "cognito-idp", "admin-delete-user") == [
+        [
+            "aws",
+            "cognito-idp",
+            "admin-delete-user",
+            "--user-pool-id",
+            POOL,
+            "--username",
+            "demo-analyst",
+            "--region",
+            "us-east-1",
+            "--output",
+            "json",
+        ]
+    ]
+    changed = [call.args[2] for call in shell.calls if call.args[:2] == ["aws", "cognito-idp"]]
+    assert changed.index("admin-delete-user") < changed.index("admin-create-user")
+    # Only that role changes: the other demo users keep their passwords.
+    assert [payload["Username"] for payload in shell.file_inputs()] == ["demo-analyst"]
+    assert set(printed_passwords(out)) == {"demo-analyst"}
+
+
+def test_demo_users_recreate_changes_nothing_without_a_yes(
+    shell: FakeShell, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shell.reply("aws", "cognito-idp", "admin-get-user", out='{"Username": "demo"}')
+    answer(monkeypatch, "n")
+    assert demo_users.main(["--recreate", "sales"]) != 0
+    for action in ("admin-delete-user", "admin-create-user", "admin-set-user-password"):
+        assert shell.commands("aws", "cognito-idp", action) == []
+
+
 def test_no_script_reads_the_real_env_file_in_these_tests() -> None:
     # The upload script's default is the repository's .env; every test above passes its own.
     assert upload_secrets.DEFAULT_ENV.name == ".env"

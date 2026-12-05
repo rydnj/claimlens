@@ -1,0 +1,6 @@
+One deadline covers the audit write and the answer
+
+$ pytest tests/unit/test_agent_api.py -k one_deadline -q -rfE -p no:cacheprovider
+
+
+1 passed, 42 deselected in 2.59s

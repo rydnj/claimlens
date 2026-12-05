@@ -16,6 +16,7 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -194,6 +195,41 @@ def test_the_rehearsal_keeps_each_password_in_a_file_of_its_own(tmp_path: Path) 
     assert path.read_text(encoding="utf-8") == "a" * 48
     if os.name != "nt":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_a_loaded_database_is_refused_before_any_password_changes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A second run would rotate the live passwords, then fail its restore on objects that
+    # exist, and the running services could open no new connection
+    # (docs/reviews/phase-7-review.md, L6). So the loader looks first, and changes nothing.
+    ran: list[str] = []
+    kept: list[str] = []
+
+    class LoadedServer:
+        def __init__(self, config: Any) -> None:
+            self.config = config
+
+        def psql(self, login: Any, sql: str, extra: Any = None) -> subprocess.CompletedProcess[str]:
+            ran.append(sql)
+            found = json.dumps({"loaded": ["audit", "mart"]})
+            return subprocess.CompletedProcess([], 0, found + "\n", "")
+
+        def restore(self, login: Any, dump: Any) -> subprocess.CompletedProcess[str]:
+            raise AssertionError("no restore on a loaded database")
+
+    class Store:
+        def put(self, role: str, password: str) -> None:
+            kept.append(role)
+
+    monkeypatch.setattr(loader, "Client", LoadedServer)
+    monkeypatch.setattr(loader, "master_login", lambda config, env: loader.Login("m", "m"))
+    with pytest.raises(loader.LoadError, match="already loaded"):
+        loader.load(loader.config_from(REHEARSAL_ENV), REHEARSAL_ENV, Store())
+    assert kept == []  # no password made or kept
+    assert len(ran) == 1  # the one look: no role, setting or restore after it
+    for schema in ("v_sales", "v_supervisor", "v_analyst", "mart", "audit", "policy"):
+        assert f"'{schema}'" in ran[0]
 
 
 def rehearsal() -> dict[str, Any]:

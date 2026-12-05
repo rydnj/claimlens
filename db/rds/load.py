@@ -124,6 +124,9 @@ SCHEMAS = (
     "ext",
     "public",
 )
+# The schemas only the restore makes: any of them there means a loaded database. The
+# loader makes ext itself, and public always exists.
+RESTORED = tuple(schema for schema in SCHEMAS if schema not in ("ext", "public"))
 
 # The local build's revokes on objects RDS's master does not own (50_roles_grants.sql).
 # Each is tried; the report says, from a login role's own session, which held.
@@ -699,6 +702,16 @@ def _role_problems(role: str, result: Mapping[str, Any]) -> list[str]:
     return found
 
 
+def loaded_check_sql() -> str:
+    """Which of the restore's schemas exist already, as one JSON line."""
+    names = ", ".join(f"'{schema}'" for schema in RESTORED)
+    # The names are this module's constants, never input.
+    return (
+        "SELECT json_build_object('loaded', COALESCE(json_agg(nspname ORDER BY nspname), "  # noqa: S608
+        f"'[]'::json)) FROM pg_namespace WHERE nspname IN ({names});"
+    )
+
+
 def load(config: Config, env: Mapping[str, str], store: SecretStore) -> dict[str, Any]:
     client = Client(config)
     master = master_login(config, env)
@@ -706,6 +719,17 @@ def load(config: Config, env: Mapping[str, str], store: SecretStore) -> dict[str
 
     def timed(step: str, started: float) -> None:
         timings[step] = round(time.monotonic() - started, 1)
+
+    # Before any password changes: a second run would rotate the live passwords, then
+    # fail its restore on objects that exist, and the running services could open no new
+    # connection. A database is loaded once; to load again, replace it (docs/DEPLOY.md).
+    loaded = _json_line(_run(client, master, "check", loaded_check_sql()))["loaded"]
+    if loaded:
+        raise LoadError(
+            f"check: the database is already loaded (its schemas {', '.join(loaded)} exist), "
+            "so nothing was changed: no password, role or object. To load it again, replace "
+            "the database first (docs/DEPLOY.md, step 5)"
+        )
 
     started = time.monotonic()
     passwords = {role: new_password() for role in LOGIN_ROLES}

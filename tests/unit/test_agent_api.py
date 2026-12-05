@@ -32,6 +32,7 @@ from agent.schemas import Answer, Plan, Route, SqlPlan
 from agent.tools import ToolRefusal, ToolUnavailable
 from mcp_server.config import ServerSettings
 from mcp_server.db import AuditUnavailableError
+from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.auth import COGNITO_SCOPE, SCOPE, verifier_from
 from mcp_server.policy.roles import Role
 from scripts.dev_token import mint
@@ -358,6 +359,41 @@ async def test_a_question_that_runs_out_of_time_gives_back_its_slot(
     assert first.json()["error"]["code"] == "timeout"
     assert second.status_code == 200
     assert second.json()["status"] == "declined"
+
+
+class SlowQuestionLog(FakeQuestionLog):
+    """A question log that takes `delay_s` to record each question, as a busy database's
+    would."""
+
+    def __init__(self, delay_s: float) -> None:
+        super().__init__()
+        self.delay_s = delay_s
+
+    def append(self, record: QuestionRecord) -> None:
+        time.sleep(self.delay_s)
+        super().append(record)
+
+
+async def test_one_deadline_covers_the_audit_write_and_the_answer(
+    issuer: DevIssuer, tmp_path: Path
+) -> None:
+    # The web gives up at 58 s and CloudFront at 60 s, so the agent's own limit must cover
+    # the whole request: a slow audit write leaves the answer less time, not more
+    # (docs/reviews/phase-7-review.md, L1).
+    agent = dataclasses.replace(
+        services(issuer, tmp_path, questions=SlowQuestionLog(0.5), audit_timeout_s=2.0),
+        llm=StallsOnce(decline_script()),
+        limits=ApiLimits(timeout_s=0.8, max_concurrent=1, queue_wait_s=0.2, audit_timeout_s=2.0),
+    )
+    headers = bearer_header(token(issuer))
+    async with client(agent) as api:
+        started = time.monotonic()
+        answered = await api.post("/v1/ask", json=QUESTION, headers=headers)
+        elapsed = time.monotonic() - started
+    assert answered.status_code == 504
+    assert answered.json()["error"]["code"] == "timeout"
+    # 0.5 s to record, then what is left of 0.8 s: not 0.5 s and a full 0.8 s more.
+    assert elapsed < 1.1, elapsed
 
 
 async def test_a_question_the_quota_refuses_is_still_logged(

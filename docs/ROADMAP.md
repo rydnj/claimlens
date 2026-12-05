@@ -170,8 +170,9 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - the RDS loader, rehearsed here against a PostgreSQL 17 whose master is no superuser (`results/deploy/rds_rehearsal.json`);
   - CI green on `phase-7` (`results/ci/phase7_green.json`), and the leaky change failed in its unit, database, integration and red-team suites (`results/ci/leaky_change.json`);
   - the live check the runbook names (`scripts/live_check.py`);
-  - the decisions, D224 to D308.
-- **Left:** the end-to-end test against the real stack (`results/web/e2e_roles.json`); the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; the pull requests; the review of the phase that SPEC.md's working pattern asks for; then the deploy, demo and destroy.
+  - a fresh senior-engineer review of the phase (`docs/reviews/phase-7-review.md`), its code findings fixed test-first and the rest recorded (D309 to D313);
+  - the decisions, D224 to D313.
+- **Left:** the end-to-end test against the real stack (`results/web/e2e_roles.json`); the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; the pull requests; the owner's answer on the hop from CloudFront to the load balancer, which is plain HTTP (POLICY.md section 12, D313); then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense
 

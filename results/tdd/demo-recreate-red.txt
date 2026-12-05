@@ -1,0 +1,8 @@
+A demo user made again is a new subject, with no lock
+
+$ pytest tests/unit/test_aws_scripts.py -k recreate -q -rfE -p no:cacheprovider
+
+FAILED tests/unit/test_aws_scripts.py::test_demo_users_recreate_gives_one_role_a_new_subject
+FAILED tests/unit/test_aws_scripts.py::test_demo_users_recreate_changes_nothing_without_a_yes
+
+2 failed, 19 deselected in 0.27s

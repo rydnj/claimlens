@@ -1,0 +1,6 @@
+The Terraform plan job can succeed wherever it runs
+
+$ pytest tests/unit/test_ci_workflow.py -k plan_job_can_succeed -q -rfE -p no:cacheprovider
+
+
+1 passed, 15 deselected in 0.22s

@@ -1,0 +1,6 @@
+A demo user made again is a new subject, with no lock
+
+$ pytest tests/unit/test_aws_scripts.py -k recreate -q -rfE -p no:cacheprovider
+
+
+2 passed, 19 deselected in 0.15s

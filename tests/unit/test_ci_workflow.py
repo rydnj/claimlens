@@ -13,12 +13,15 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+import hcl2
 import pytest
 import yaml
 
 from evals.items import ROOT
 
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+BOOTSTRAP = ROOT / "infra" / "bootstrap" / "main.tf"
+VARIABLES = ROOT / "infra" / "variables.tf"
 PINNED = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
 USES_LINE = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+)(.*)$")
 RELEASE_COMMENT = re.compile(r"^\s+#\s+v\d+(?:\.\d+){0,2}\s*$")
@@ -232,6 +235,35 @@ def test_the_plan_runs_only_with_the_role_and_never_for_a_fork(workflow: dict[st
     planned = step_with(plan, "terraform plan")
     assert planned["working-directory"] == "infra"
     assert "-lock=false" in planned["run"]
+
+
+def test_the_plan_job_can_succeed_wherever_it_runs(workflow: dict[str, Any]) -> None:
+    # A check that is red by design teaches everyone to ignore red. The job runs only where
+    # the bootstrap's role trusts the token, inits the backend as the runbook does, and
+    # gives every variable that has no default a value (docs/reviews/phase-7-review.md, H1).
+    plan = jobs(workflow)[PLAN_JOB]
+    trusted = re.findall(r'"repo:rydnj/claimlens:([^"]+)"', BOOTSTRAP.read_text(encoding="utf-8"))
+    assert sorted(trusted) == ["pull_request", "ref:refs/heads/main"]
+    condition = plan["if"]
+    assert "(github.event_name == 'push' && github.ref == 'refs/heads/main')" in condition
+    assert f"(github.event_name == 'pull_request' && {SAME_REPOSITORY})" in condition
+    assert condition.count("github.event_name") == 2  # no other event
+    login = step_with(plan, "aws-actions/configure-aws-credentials@")["with"]
+    assert login["mask-aws-account-id"] is True  # the plan prints ARNs, and the log is public
+    script = step_with(plan, "terraform plan")["run"]
+    assert "-backend-config=backend.hcl" in script
+    assert '"-backend-config=bucket=claimlens-tfstate-${account}"' in script
+    with VARIABLES.open(encoding="utf-8") as variables:
+        declared = hcl2.load(variables)["variable"]
+    required = [
+        name.strip('"')
+        for block in declared
+        for name, body in block.items()
+        if "default" not in body
+    ]
+    assert sorted(required) == ["image_tag", "llm_spent_before"]
+    for name in required:
+        assert f'-var "{name}=' in script, name
 
 
 def test_the_smoke_runs_only_with_the_key_and_never_for_a_fork(workflow: dict[str, Any]) -> None:

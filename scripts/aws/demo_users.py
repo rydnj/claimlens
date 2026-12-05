@@ -2,12 +2,18 @@
 (docs/DEPLOY.md, step 7).
 
     uv run python -m scripts.aws.demo_users
+    uv run python -m scripts.aws.demo_users --recreate analyst
 
 The users are demo-sales, demo-supervisor and demo-analyst, each in its role's group
 (infra/cognito.tf). Each gets a new random password, set as permanent, so the first
 login asks for no change. The passwords are printed once, at the end, to this terminal,
 and kept nowhere else: not in Terraform, not on disk. Running it again gives every demo
 user a new password. Cognito sends no invitation: the users have no email address.
+
+Everyone who signs in as one demo user is one subject to the policy, so a lockout or a
+used-up limit stops that role for all of them, and nothing deployed can clear a lock.
+`--recreate ROLE` deletes that role's user and makes it again: a new subject, with no
+lock and fresh limits, while the old subject's events stay in the audit log.
 """
 
 from __future__ import annotations
@@ -43,6 +49,23 @@ def exists(pool: str, username: str) -> bool:
     if MISSING_USER in done.stderr:
         return False
     raise common.CommandError(f"aws cognito-idp admin-get-user failed: {done.stderr.strip()}")
+
+
+def delete(pool: str, role: str) -> None:
+    common.aws(
+        "cognito-idp", "admin-delete-user", "--user-pool-id", pool, "--username", f"demo-{role}"
+    )
+
+
+def change_for(role: str, *, found: bool, recreate: bool) -> str:
+    if recreate and found:
+        return (
+            f"delete demo-{role} and create it again, with a new password: a new subject, "
+            "with no lock and fresh limits; the old subject's events stay in the audit log"
+        )
+    if found:
+        return f"give demo-{role} a new password; the old one stops working"
+    return f"create demo-{role} in the {role} group, with a new password"
 
 
 def set_up(pool: str, role: str, *, create: bool) -> str:
@@ -90,25 +113,32 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.parse_args(argv)
+    parser.add_argument(
+        "--recreate",
+        action="append",
+        choices=ROLES,
+        metavar="ROLE",
+        help="delete this role's demo user and make it again: a new subject, with no lock "
+        "and fresh limits (docs/DEPLOY.md, step 7); the other users are left alone",
+    )
+    args = parser.parse_args(argv)
+    recreate = bool(args.recreate)
+    roles = tuple(role for role in ROLES if role in args.recreate) if recreate else ROLES
     try:
         outputs = common.terraform_outputs()
         pool: str = outputs["cognito_user_pool_id"]
-        found = {role: exists(pool, f"demo-{role}") for role in ROLES}
+        found = {role: exists(pool, f"demo-{role}") for role in roles}
     except common.CommandError as error:
         return common.fail(str(error))
-    changes = [
-        f"give demo-{role} a new password; the old one stops working"
-        if found[role]
-        else f"create demo-{role} in the {role} group, with a new password"
-        for role in ROLES
-    ]
+    changes = [change_for(role, found=found[role], recreate=recreate) for role in roles]
     if not common.confirm(changes):
         return 1
     passwords: dict[str, str] = {}
     try:
-        for role in ROLES:
-            passwords[f"demo-{role}"] = set_up(pool, role, create=not found[role])
+        for role in roles:
+            if recreate and found[role]:
+                delete(pool, role)
+            passwords[f"demo-{role}"] = set_up(pool, role, create=recreate or not found[role])
     except common.CommandError as error:
         show(passwords)
         return common.fail(str(error))

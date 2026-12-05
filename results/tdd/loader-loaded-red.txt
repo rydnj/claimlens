@@ -1,0 +1,7 @@
+A loaded database is refused before any password changes
+
+$ pytest tests/unit/test_rds_loader.py -k loaded_database -q -rfE -p no:cacheprovider
+
+FAILED tests/unit/test_rds_loader.py::test_a_loaded_database_is_refused_before_any_password_changes
+
+1 failed, 24 deselected in 0.17s

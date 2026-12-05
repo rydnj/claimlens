@@ -102,6 +102,9 @@ class ApiLimits:
     """Bounds on one request's size, time and share of the server."""
 
     body_bytes: int = 16_384
+    # The whole request's deadline, from its start: time spent recording the question or
+    # waiting for a slot comes off the answer's, since the web and CloudFront give up at a
+    # fixed time from the start too.
     timeout_s: float = 120.0
     max_concurrent: int = 4
     queue_wait_s: float = 5.0
@@ -390,6 +393,7 @@ class _Answerer:
     async def ask(self, request: Request) -> JSONResponse:
         request_id: str = request.state.request_id
         started = time.monotonic()
+        deadline = asyncio.get_running_loop().time() + self.limits.timeout_s
         try:
             principal, token = self._authenticate(request)
             asked = _parse(await _read_body(request, self.limits.body_bytes))
@@ -423,7 +427,7 @@ class _Answerer:
             try:
                 address = None if request.client is None else request.client.host
                 body, state = await self._answer(
-                    request_id, principal, token, asked, client_address=address
+                    request_id, principal, token, asked, deadline, client_address=address
                 )
             finally:
                 self.slots.release()
@@ -550,6 +554,7 @@ class _Answerer:
         principal: Principal,
         token: str,
         asked: AskRequest,
+        deadline: float,
         *,
         client_address: str | None = None,
     ) -> tuple[AskResponse, AgentState]:
@@ -579,7 +584,7 @@ class _Answerer:
                 }
             )
             async with (
-                asyncio.timeout(self.limits.timeout_s),
+                asyncio.timeout_at(deadline),
                 services.tools(token, asked.question, request_id, client_address) as opened,
             ):
                 tools = TracedTools(opened, services.tracer)
