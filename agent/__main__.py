@@ -26,7 +26,7 @@ from agent.llm.openai_client import MAX_ATTEMPTS, OpenAiClient
 from agent.llm.pricing import UnknownModelError, load_prices
 from agent.quotas import SubjectQuotas
 from agent.tools import McpToolsFactory
-from agent.tracing import langfuse_export, tracer_provider
+from agent.tracing import RecentTraces, langfuse_export, tracer_provider
 from mcp_server.config import QuestionLogSettings, ServerSettings
 from mcp_server.db import LoginFailedError, MissingCredentialError, QuestionLog
 from mcp_server.policy.auth import auth_problem, verifier_from
@@ -136,6 +136,7 @@ def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServ
             return False
 
     model = settings.cl_agent_model
+    recent = RecentTraces()
     return AgentServices(
         verifier=verifier,
         llm=build_llm(settings, ledger),
@@ -144,12 +145,13 @@ def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServ
         quotas=SubjectQuotas(
             per_minute=settings.cl_quota_per_minute, per_day=settings.cl_quota_per_day
         ),
-        tracer=tracer_provider(settings.cl_trace_path, langfuse_export(settings)).get_tracer(
-            "claimlens.agent"
-        ),
+        tracer=tracer_provider(
+            settings.cl_trace_path, langfuse_export(settings), recent
+        ).get_tracer("claimlens.agent"),
         questions=open_question_log(),
         models=ModelChoice(classify=model, plan=model, answer=model),
         probe=probe,
+        traces=recent,
     )
 
 

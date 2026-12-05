@@ -1,0 +1,7 @@
+The trace view, shown to its own user only, before the code (POLICY.md section 11, Phase 7)
+
+$ pytest tests/unit/test_agent_traces.py -q -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_agent_traces.py
+
+1 error in 2.25s

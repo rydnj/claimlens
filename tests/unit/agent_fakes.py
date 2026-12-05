@@ -30,7 +30,7 @@ from agent.quotas import SubjectQuotas
 from agent.schemas import MetricCall, Route
 from agent.tools import Cell, CompiledMetric, QueryResult, ToolRefusal
 from agent.tools import ToolsFactory as OpenTools
-from agent.tracing import TraceAttributes
+from agent.tracing import RecentTraces, TraceAttributes
 from mcp_server.config import ServerSettings
 from mcp_server.policy.audit import QuestionRecord
 from mcp_server.policy.auth import SCOPE, Jwks, JwtVerifier
@@ -280,6 +280,7 @@ def agent_services(
     daily: str | None = None,
     subject_daily: str | None = None,
     flood_per_minute: int = 30,
+    traces: RecentTraces | None = None,
 ) -> AgentServices:
     """The API's services with a scripted model, scripted or given tools, a ledger at
     `ledger_path` capped at `total` dollars (and `daily` and `subject_daily` when
@@ -288,6 +289,8 @@ def agent_services(
     provider = TracerProvider()
     provider.add_span_processor(TraceAttributes())
     provider.add_span_processor(SimpleSpanProcessor(exporter or InMemorySpanExporter()))
+    if traces is not None:
+        provider.add_span_processor(SimpleSpanProcessor(traces))
     caps = Caps(
         total_usd=Decimal(total),
         daily_usd=None if daily is None else Decimal(daily),
@@ -306,6 +309,7 @@ def agent_services(
         models=ModelChoice(),
         limits=ApiLimits(audit_timeout_s=audit_timeout_s, flood_per_minute=flood_per_minute),
         questions=questions or FakeQuestionLog(),
+        traces=traces,
     )
 
 

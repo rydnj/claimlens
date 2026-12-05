@@ -160,10 +160,13 @@ def test_python_m_agent_always_builds_the_full_agent(
     monkeypatch.setattr(entry, "auth_problem", lambda server: None)
     monkeypatch.setattr(entry, "verifier_from", lambda server: object())
     monkeypatch.setattr(entry, "build_llm", lambda settings, ledger: object())
-    monkeypatch.setattr(entry, "tracer_provider", lambda path, langfuse: tracer_provider(None))
+    monkeypatch.setattr(
+        entry, "tracer_provider", lambda path, langfuse, recent: tracer_provider(None, None, recent)
+    )
     settings = AgentSettings(cl_llm_ledger_path=tmp_path / "spend.jsonl")
     built = entry.build_services(settings, ServerSettings())
     assert built.metrics is True
+    assert built.traces is not None  # the served agent keeps its traces for the trace view
 
 
 def test_the_agent_refuses_to_start_without_its_token_settings(tmp_path: Path) -> None:

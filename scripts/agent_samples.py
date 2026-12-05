@@ -117,8 +117,8 @@ class FixedLlm:
         )
 
 
-def _span_counts(trace_path: Path) -> Counter[str]:
-    if not trace_path.exists():
+def _span_counts(trace_path: Path | None) -> Counter[str]:
+    if trace_path is None or not trace_path.exists():
         return Counter()
     counts: Counter[str] = Counter()
     for line in trace_path.read_text(encoding="utf-8").splitlines():

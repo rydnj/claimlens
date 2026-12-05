@@ -1,0 +1,6 @@
+The trace view, shown to its own user only (POLICY.md section 11, Phase 7)
+
+$ pytest tests/unit/test_agent_traces.py -q -rfE -p no:cacheprovider
+
+
+8 passed in 7.30s

@@ -73,6 +73,8 @@ from agent.prompts import (
 from agent.quotas import QuotaExceededError, SubjectQuotas
 from agent.tools import Cell, ToolRefusal, Tools, ToolsFactory, ToolUnavailable
 from agent.tracing import (
+    TRACE_ID,
+    RecentTraces,
     TracedLlm,
     TracedTools,
     question_for_trace,
@@ -154,6 +156,8 @@ class AgentServices:
     # Routing by difficulty (Phase 6, agent/graph.py): set only by the harness's routing
     # experiment. `python -m agent` serves `models` for every call.
     hard_models: ModelChoice | None = None
+    # The recent questions' spans, for the trace view (Phase 7); None: no view.
+    traces: RecentTraces | None = None
 
 
 # -- the request and the response ------------------------------------------------------
@@ -250,6 +254,9 @@ class ApiError(Exception):
     def response(self, request_id: str) -> JSONResponse:
         body = {"error": {"code": self.code, "message": self.message}, "request_id": request_id}
         return JSONResponse(body, status_code=self.status, headers=self.headers)
+
+
+NO_TRACE = "There is no trace of yours with that id."
 
 
 def _seconds_to_utc_midnight() -> int:
@@ -442,6 +449,24 @@ class _Answerer:
             (time.monotonic() - started) * 1000,
         )
         return JSONResponse(body.model_dump(mode="json"))
+
+    def trace(self, request: Request, trace_id: str) -> JSONResponse:
+        """A question's spans, for the user who asked it only. Any other trace, someone
+        else's or none at all, is the same 404, so the view tells nobody what exists."""
+        request_id: str = request.state.request_id
+        try:
+            principal, _ = self._authenticate(request)
+        except ApiError as error:
+            return error.response(request_id)
+        store = self.services.traces
+        found = (
+            store.trace(trace_id, principal.subject)
+            if store is not None and TRACE_ID.fullmatch(trace_id)
+            else None
+        )
+        if found is None:
+            return ApiError(404, "not_found", NO_TRACE).response(request_id)
+        return JSONResponse({"trace_id": trace_id, "spans": found, "request_id": request_id})
 
     def _authenticate(self, request: Request) -> tuple[Principal, str]:
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
@@ -708,6 +733,10 @@ def create_app(services: AgentServices) -> FastAPI:
     )
     async def ask(request: Request) -> JSONResponse:
         return await answerer.ask(request)
+
+    @app.get("/v1/traces/{trace_id}")
+    async def trace(request: Request, trace_id: str) -> JSONResponse:
+        return answerer.trace(request, trace_id)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:

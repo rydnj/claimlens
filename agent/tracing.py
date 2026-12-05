@@ -19,11 +19,14 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import threading
+from collections import OrderedDict
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -33,7 +36,12 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace import Span as SdkSpan
-from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
+from opentelemetry.sdk.trace.export import (
+    BatchSpanProcessor,
+    SimpleSpanProcessor,
+    SpanExporter,
+    SpanExportResult,
+)
 from opentelemetry.trace import Span, SpanKind, Status, StatusCode, Tracer
 from opentelemetry.util.types import AttributeValue
 from pydantic import BaseModel, SecretStr
@@ -53,6 +61,9 @@ LANGFUSE_OTLP_PATH = "/api/public/otel/v1/traces"
 LANGFUSE_INGESTION_VERSION = "4"
 WITHHELD_QUESTION = "[withheld: the question holds an SSN pattern]"
 WITHHELD_SQL = "[withheld: the SQL holds an SSN pattern]"
+ROOT_SPAN = "agent.ask"
+TRACE_ID = re.compile(r"[0-9a-f]{32}")
+RECENT_TRACES = 200  # questions whose spans the API keeps for its trace view
 
 
 def question_for_trace(question: str) -> str:
@@ -322,6 +333,79 @@ def _span_record(item: ReadableSpan) -> dict[str, Any]:
     }
 
 
+def span_kind(name: str) -> str:
+    """What a span stands for in the trace view: a graph node, a model call, a tool
+    call, or other (the question's root)."""
+    if name.startswith("agent.node."):
+        return "graph"
+    if name == "llm.call":
+        return "model"
+    if name == "mcp.tool":
+        return "tool"
+    return "other"
+
+
+class RecentTraces(SpanExporter):
+    """The latest questions' spans, in memory, for the API's trace view
+    (`GET /v1/traces/{trace_id}`; Phase 7). A trace is shown once its root span has
+    ended, and only to the subject the root names: a question's trace is its asker's.
+    Its spans hold what any span may hold (this module's docstring) and are written
+    nowhere; past `capacity` questions, the oldest is dropped."""
+
+    def __init__(self, capacity: int = RECENT_TRACES) -> None:
+        self.capacity = capacity
+        self._traces: OrderedDict[str, list[dict[str, Any]]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
+        with self._lock:
+            for item in spans:
+                record = _span_record(item)
+                trace_id = record["trace_id"]
+                if trace_id is None:
+                    continue
+                if trace_id not in self._traces:
+                    self._traces[trace_id] = []
+                    while len(self._traces) > self.capacity:
+                        self._traces.popitem(last=False)
+                self._traces[trace_id].append(record)
+        return SpanExportResult.SUCCESS
+
+    def shutdown(self) -> None:
+        with self._lock:
+            self._traces.clear()
+
+    def trace(self, trace_id: str, subject: str) -> list[dict[str, Any]] | None:
+        """The trace's spans for the view, if its question was `subject`'s and is done."""
+        with self._lock:
+            records = list(self._traces.get(trace_id, ()))
+        roots = [one for one in records if one["parent_id"] is None and one["name"] == ROOT_SPAN]
+        if len(roots) != 1 or roots[0]["attributes"].get("claimlens.subject") != subject:
+            return None
+        return [_shown(one) for one in records]
+
+
+def _shown(record: Mapping[str, Any]) -> dict[str, Any]:
+    start_ns, end_ns = record["start_ns"] or 0, record["end_ns"] or 0
+    return {
+        "span_id": record["span_id"],
+        "parent_id": record["parent_id"],
+        "name": record["name"],
+        "kind": span_kind(record["name"]),
+        "start": datetime.fromtimestamp(start_ns / 1e9, tz=UTC).isoformat(),
+        "duration_ms": round(max(end_ns - start_ns, 0) / 1e6, 3),
+        "attributes": {key: _shown_value(value) for key, value in record["attributes"].items()},
+    }
+
+
+def _shown_value(value: object) -> str | int | float | bool:
+    if isinstance(value, str | int | float | bool):
+        return value
+    if isinstance(value, Sequence):
+        return ", ".join(str(item) for item in value)
+    return str(value)
+
+
 def exporters(path: Path | None, langfuse: LangfuseExport | None) -> list[SpanExporter]:
     """Where spans go: the JSON lines file at `path`, and Langfuse when it is set up."""
     found: list[SpanExporter] = []
@@ -332,11 +416,18 @@ def exporters(path: Path | None, langfuse: LangfuseExport | None) -> list[SpanEx
     return found
 
 
-def tracer_provider(path: Path | None, langfuse: LangfuseExport | None = None) -> TracerProvider:
+def tracer_provider(
+    path: Path | None,
+    langfuse: LangfuseExport | None = None,
+    recent: RecentTraces | None = None,
+) -> TracerProvider:
     """A provider that batches spans to the JSON lines file at `path` and to Langfuse when
-    it is set up, or keeps them nowhere when neither is."""
+    it is set up, and hands each span to `recent` as it ends, so a question's trace can
+    be viewed as soon as its answer is back."""
     provider = TracerProvider(resource=Resource.create({"service.name": SERVICE_NAME}))
     provider.add_span_processor(TraceAttributes())
     for exporter in exporters(path, langfuse):
         provider.add_span_processor(BatchSpanProcessor(exporter))
+    if recent is not None:
+        provider.add_span_processor(SimpleSpanProcessor(recent))
     return provider

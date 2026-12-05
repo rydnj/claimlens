@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mcp_server.config import ENV_FILE, ROOT
@@ -46,7 +46,9 @@ class AgentSettings(BaseSettings):
     # off: always call.
     cl_llm_cache: Literal["readwrite", "replay", "off"] = "readwrite"
     cl_llm_cache_dir: Path = DEV_DIR / "llm_cache"
-    cl_trace_path: Path = DEV_DIR / "traces" / "agent.jsonl"
+    # Empty: no trace file. The deployed agent keeps its recent traces in memory
+    # only, for its trace view (agent.tracing.RecentTraces).
+    cl_trace_path: Path | None = DEV_DIR / "traces" / "agent.jsonl"
     # The local Langfuse (docker-compose.yml), such as http://localhost:3000. Unset, the
     # traces go to the file alone. Its keys are the project's, made by init_env.
     cl_langfuse_host: str | None = None
@@ -54,3 +56,8 @@ class AgentSettings(BaseSettings):
     cl_langfuse_secret_key: SecretStr | None = None
     cl_quota_per_minute: int = 6
     cl_quota_per_day: int = 200
+
+    @field_validator("cl_trace_path", mode="before")
+    @classmethod
+    def _empty_means_no_file(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
