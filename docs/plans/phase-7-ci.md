@@ -323,6 +323,10 @@ own session and branch. The main session folds these decisions into docs/DECISIO
 - **Interfaces from the other sessions.** The images' contexts, the web scripts and the
   Terraform backend follow the contract. If a Dockerfile wants another context, only its
   step changes.
+- **Compose reads the whole file.** The gate's job runs Compose with only the `.env` that
+  `init_env` writes, which holds no OpenAI key. A `${VAR:?…}` that a new Compose service
+  adds must therefore be a value `init_env` generates, or every Compose call in the job
+  fails before PostgreSQL starts.
 
 ## Verified here, and not
 
