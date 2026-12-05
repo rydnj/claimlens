@@ -10,10 +10,11 @@ import os
 import subprocess
 from pathlib import Path
 
+import jwt
 import pytest
 
 from mcp_server.config import ServerSettings
-from mcp_server.policy.auth import Jwks, JwtVerifier, principal_from
+from mcp_server.policy.auth import COGNITO_SCOPE, Jwks, JwtVerifier, principal_from, verifier_from
 from mcp_server.policy.roles import Role
 from scripts.dev_token import JWKS_FILE, KEY_FILE, MAX_MINUTES, init_issuer, mint
 from tests.unit.owner_only import SYSTEM32, current_user, mode, principals
@@ -109,3 +110,26 @@ def test_replacing_the_key_keeps_it_private(tmp_path: Path) -> None:
         assert principals(key_path) == {current_user()}
     else:
         assert mode(key_path) == 0o600
+
+
+@pytest.mark.parametrize("role", list(Role))
+def test_a_cognito_shaped_token_passes_the_hosted_verifier(tmp_path: Path, role: Role) -> None:
+    # The hosted mode's tests and local rehearsals need tokens shaped as Cognito's.
+    _, jwks_path = init_issuer(tmp_path)
+    settings = ServerSettings(
+        cl_auth_mode="cognito",
+        cl_issuer_url="https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Test",
+        cl_mcp_resource_url="http://127.0.0.1:8000/mcp",
+        cl_client_id="claimlens-web-client",
+        cl_role_claim="cognito:groups",
+        cl_jwks_json=jwks_path.read_text(encoding="utf-8"),
+    )
+    bearer = mint(role, directory=tmp_path, settings=settings, shape="cognito")
+    claims = jwt.decode(bearer, options={"verify_signature": False})
+    assert "aud" not in claims
+    assert (claims["token_use"], claims["client_id"]) == ("access", "claimlens-web-client")
+    assert claims["cognito:groups"] == [role.value]
+    principal = principal_from(verifier_from(settings).verify(bearer))
+    assert principal is not None
+    assert principal.role is role
+    assert COGNITO_SCOPE in principal.scopes

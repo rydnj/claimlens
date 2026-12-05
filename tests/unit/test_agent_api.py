@@ -30,10 +30,13 @@ from agent.llm.ledger import BudgetExceededError
 from agent.safety import BLOCKED_TEXT
 from agent.schemas import Answer, Plan, Route, SqlPlan
 from agent.tools import ToolRefusal, ToolUnavailable
+from mcp_server.config import ServerSettings
 from mcp_server.db import AuditUnavailableError
-from mcp_server.policy.auth import SCOPE
+from mcp_server.policy.auth import COGNITO_SCOPE, SCOPE, verifier_from
 from mcp_server.policy.roles import Role
+from scripts.dev_token import mint
 from tests.unit.agent_fakes import (
+    RESOURCE,
     SALES_SCHEMA,
     DevIssuer,
     FakeQuestionLog,
@@ -614,3 +617,26 @@ def test_a_group_of_unknown_failures_maps_to_nothing() -> None:
 def test_routing_by_difficulty_is_off_unless_a_run_turns_it_on() -> None:
     # python -m agent serves one model for every call; the Phase 6 experiment sets this.
     assert AgentServices.__dataclass_fields__["hard_models"].default is None
+
+
+async def test_a_cognito_token_needs_the_hosted_scope(issuer: DevIssuer, tmp_path: Path) -> None:
+    # In the hosted mode the API asks for Cognito's scope, `claimlens/query`.
+    hosted = ServerSettings(
+        cl_auth_mode="cognito",
+        cl_issuer_url="https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Test",
+        cl_mcp_resource_url=RESOURCE,
+        cl_client_id="claimlens-web-client",
+        cl_role_claim="cognito:groups",
+        cl_jwks_json=issuer.settings.cl_jwks_path.read_text(encoding="utf-8"),
+    )
+    tools = FakeToolsFactory(FakeTools(schema=SALES_SCHEMA))
+    agent = agent_services(verifier_from(hosted), tmp_path / "spend.jsonl", tools=tools)
+    scoped = mint(Role.SALES, directory=issuer.directory, settings=hosted, shape="cognito")
+    assert (await ask(agent, QUESTION, bearer=scoped)).status_code == 200
+    assert tools.tokens == [scoped]  # forwarded to the MCP server as it came
+    narrow = mint(
+        Role.SALES, directory=issuer.directory, settings=hosted, shape="cognito", scope="openid"
+    )
+    refused = await ask(agent, QUESTION, bearer=narrow)
+    assert refused.status_code == 403
+    assert f'scope="{COGNITO_SCOPE}"' in refused.headers["www-authenticate"]

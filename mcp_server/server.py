@@ -78,7 +78,13 @@ from mcp_server.db import (
     load_fingerprints,
 )
 from mcp_server.policy.audit import AuditEvent
-from mcp_server.policy.auth import SCOPE, Jwks, JwtVerifier, Principal, principal_from
+from mcp_server.policy.auth import (
+    Jwks,
+    JwtVerifier,
+    Principal,
+    principal_from,
+    verifier_from,
+)
 from mcp_server.policy.gateway import PolicyGateway
 from mcp_server.policy.limits import AddressLimiter, SubjectGate
 from mcp_server.policy.output_filter import OutputFilter, envelope, key_check
@@ -576,12 +582,7 @@ def build_app(
 ) -> ASGIApp:
     """The ASGI app: the MCP endpoint behind token checks, the protected resource
     metadata, and the audit of refused requests around both."""
-    verifier = JwtVerifier(
-        issuer=settings.cl_issuer_url,
-        audience=settings.cl_mcp_resource_url,
-        jwks=jwks or Jwks.from_file(settings.cl_jwks_path),
-        role_claim=settings.cl_role_claim,
-    )
+    verifier = verifier_from(settings, jwks=jwks)
     gateway = PolicyGateway(
         runner=services.executor, locks=services.audit, output_filter=services.output_filter
     )
@@ -593,17 +594,25 @@ def build_app(
         stateless_http=True,
         transport_security=_transport_security(settings),
         host=settings.cl_mcp_host,
-        auth=AuthSettings(
-            issuer_url=AnyHttpUrl(settings.cl_issuer_url),
-            resource_server_url=AnyHttpUrl(settings.cl_mcp_resource_url),
-            required_scopes=[SCOPE],
-            validate_token_resource=True,
-        ),
+        auth=auth_settings(settings, verifier),
         token_verifier=verifier,
     )
     # After the SDK's authentication middleware, so scope["user"] is set when it refuses.
     app.user_middleware.append(Middleware(PostOnly, path=path))
     return HttpAudit(app, services.audit, path, refused_per_minute)
+
+
+def auth_settings(settings: ServerSettings, verifier: JwtVerifier) -> AuthSettings:
+    """The resource server's settings for the SDK: the issuer its protected resource
+    metadata names, its own URL, which a verified token's resource must match, and the
+    scope a token must carry, which is the verifier's mode's (`claimlens.query` locally,
+    `claimlens/query` with Cognito)."""
+    return AuthSettings(
+        issuer_url=AnyHttpUrl(settings.cl_issuer_url),
+        resource_server_url=AnyHttpUrl(settings.cl_mcp_resource_url),
+        required_scopes=[verifier.required_scope],
+        validate_token_resource=True,
+    )
 
 
 def uvicorn_config(app: ASGIApp, *, host: str, port: int, log_level: str) -> uvicorn.Config:

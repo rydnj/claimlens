@@ -82,7 +82,7 @@ from agent.tracing import (
 )
 from mcp_server.db import AuditUnavailableError
 from mcp_server.policy.audit import QuestionRecord
-from mcp_server.policy.auth import SCOPE, JwtVerifier, Principal, principal_from
+from mcp_server.policy.auth import JwtVerifier, Principal, principal_from
 from mcp_server.policy.roles import Role
 
 LOG = logging.getLogger("claimlens.agent")
@@ -455,12 +455,13 @@ class _Answerer:
                 "The bearer token is not valid.",
                 {"WWW-Authenticate": 'Bearer error="invalid_token"'},
             )
-        if SCOPE not in principal.scopes:
+        required = self.services.verifier.required_scope  # the token mode's scope
+        if required not in principal.scopes:
             raise ApiError(
                 403,
                 "insufficient_scope",
-                f"The token lacks the {SCOPE} scope.",
-                {"WWW-Authenticate": f'Bearer error="insufficient_scope", scope="{SCOPE}"'},
+                f"The token lacks the {required} scope.",
+                {"WWW-Authenticate": f'Bearer error="insufficient_scope", scope="{required}"'},
             )
         return principal, token
 

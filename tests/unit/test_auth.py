@@ -24,7 +24,17 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 
-from mcp_server.policy.auth import SCOPE, Jwks, JwtVerifier, Principal, principal_from
+from mcp_server.config import ServerSettings
+from mcp_server.policy.auth import (
+    COGNITO_SCOPE,
+    SCOPE,
+    Jwks,
+    JwtVerifier,
+    Principal,
+    auth_problem,
+    principal_from,
+    verifier_from,
+)
 from mcp_server.policy.roles import Role
 
 ISSUER = "https://issuer.test/"
@@ -258,3 +268,192 @@ def test_a_key_set_with_a_private_key_is_refused() -> None:
 
 def test_no_principal_comes_from_a_missing_token() -> None:
     assert principal_from(None) is None
+
+
+# -- Amazon Cognito, the hosted provider (Phase 7) ----------------------------------------
+
+COGNITO_ISSUER = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Test"
+WEB_CLIENT = "claimlens-web-client"
+
+
+@pytest.fixture
+def cognito() -> JwtVerifier:
+    return JwtVerifier.for_cognito(
+        issuer=COGNITO_ISSUER, client_id=WEB_CLIENT, resource=AUDIENCE, jwks=Jwks(JWKS)
+    )
+
+
+def cognito_claims(**changes: Any) -> dict[str, Any]:
+    # A Cognito access token's claims: no audience, the app client's id in `client_id`,
+    # `token_use`, the scopes as one string, and the user's groups as a list.
+    now = int(time.time())
+    base: dict[str, Any] = {
+        "iss": COGNITO_ISSUER,
+        "sub": "5f0c2a7e-user",
+        "client_id": WEB_CLIENT,
+        "token_use": "access",
+        "scope": f"openid {COGNITO_SCOPE}",
+        "cognito:groups": ["analyst"],
+        "auth_time": now,
+        "iat": now,
+        "exp": now + 300,
+        "jti": "jti-1",
+        "username": "demo-analyst",
+    }
+    base.update(changes)
+    return {key: value for key, value in base.items() if value is not None}
+
+
+def cognito_token(body: dict[str, Any] | None = None, *, key: Any = RSA_KEY) -> str:
+    # Cognito's header carries the key id and the algorithm, and no `typ`.
+    return token(body or cognito_claims(), key=key, typ=None)
+
+
+@pytest.mark.parametrize("role", list(Role))
+def test_a_cognito_access_token_resolves_its_role(cognito: JwtVerifier, role: Role) -> None:
+    access = cognito.verify(cognito_token(cognito_claims(**{"cognito:groups": [role.value]})))
+    principal = principal_from(access)
+    assert principal is not None
+    assert principal.role is role
+    assert principal.client_id == WEB_CLIENT
+    assert COGNITO_SCOPE in principal.scopes
+    assert access is not None
+    assert access.resource == AUDIENCE  # the SDK checks the resource against its own URL
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"token_use": "id", "aud": WEB_CLIENT},
+        {"token_use": None},
+        {"client_id": "another-client"},
+        {"client_id": None},
+        {"iss": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Other"},
+        {"exp": int(time.time()) - 120},
+        {"sub": None},
+        {"cognito:groups": None},
+        {"cognito:groups": []},
+        {"cognito:groups": ["sales", "analyst"]},
+        {"cognito:groups": ["administrators"]},
+    ],
+    ids=[
+        "id-token",
+        "no-token-use",
+        "another-client",
+        "no-client",
+        "another-pool",
+        "expired",
+        "no-subject",
+        "no-groups",
+        "empty-groups",
+        "two-groups",
+        "unknown-group",
+    ],
+)
+def test_cognito_tokens_that_must_be_refused(cognito: JwtVerifier, changes: dict[str, Any]) -> None:
+    assert cognito.verify(cognito_token(cognito_claims(**changes))) is None
+
+
+def test_a_cognito_token_signed_by_another_key_is_refused(cognito: JwtVerifier) -> None:
+    assert cognito.verify(cognito_token(key=OTHER_RSA_KEY)) is None
+
+
+def test_a_cognito_token_without_the_scope_verifies_without_it(cognito: JwtVerifier) -> None:
+    # As in the local mode, the scope is checked by whoever serves the request (403).
+    access = cognito.verify(cognito_token(cognito_claims(scope="openid")))
+    assert access is not None
+    assert COGNITO_SCOPE not in access.scopes
+    assert cognito.required_scope == COGNITO_SCOPE
+
+
+def test_each_mode_refuses_the_other_modes_tokens(
+    verifier: JwtVerifier, cognito: JwtVerifier
+) -> None:
+    local_shaped = token(claims(iss=COGNITO_ISSUER, client_id=WEB_CLIENT))
+    assert cognito.verify(local_shaped) is None
+    cognito_shaped = cognito_token(cognito_claims(iss=ISSUER, claimlens_role="analyst"))
+    assert verifier.verify(cognito_shaped) is None
+
+
+def test_each_mode_requires_its_own_scope(verifier: JwtVerifier, cognito: JwtVerifier) -> None:
+    assert verifier.required_scope == SCOPE
+    assert cognito.required_scope == COGNITO_SCOPE
+
+
+def test_cognito_mode_needs_the_app_clients_id() -> None:
+    with pytest.raises(ValueError, match="client"):
+        JwtVerifier.for_cognito(
+            issuer=COGNITO_ISSUER, client_id="", resource=AUDIENCE, jwks=Jwks(JWKS)
+        )
+
+
+def test_the_key_set_loads_from_json_text() -> None:
+    keys = Jwks.from_json(json.dumps(JWKS))
+    assert keys.signing_key("rsa-1") is not None
+    private = json.loads(RSAAlgorithm.to_jwk(RSA_KEY)) | {"kid": "rsa-private"}
+    with pytest.raises(ValueError, match="private"):
+        Jwks.from_json(json.dumps({"keys": [private]}))
+    with pytest.raises(ValueError, match="key set"):
+        Jwks.from_json("[]")
+
+
+def hosted_settings(**changes: Any) -> ServerSettings:
+    values: dict[str, Any] = {
+        "cl_auth_mode": "cognito",
+        "cl_issuer_url": COGNITO_ISSUER,
+        "cl_mcp_resource_url": AUDIENCE,
+        "cl_client_id": WEB_CLIENT,
+        "cl_role_claim": "cognito:groups",
+        "cl_jwks_json": json.dumps(JWKS),
+        "cl_jwks_path": Path("absent") / "jwks.json",
+    }
+    values.update(changes)
+    return ServerSettings(**values)
+
+
+def test_the_verifier_follows_the_settings(tmp_path: Path) -> None:
+    key_file = tmp_path / "jwks.json"
+    key_file.write_text(json.dumps(JWKS), encoding="utf-8")
+    local = verifier_from(
+        ServerSettings(cl_issuer_url=ISSUER, cl_mcp_resource_url=AUDIENCE, cl_jwks_path=key_file)
+    )
+    assert local.verify(token()) is not None
+    assert local.verify(cognito_token()) is None
+    assert local.required_scope == SCOPE
+    hosted = verifier_from(hosted_settings())
+    assert hosted.verify(cognito_token()) is not None
+    assert hosted.verify(token()) is None
+    assert hosted.required_scope == COGNITO_SCOPE
+
+
+def test_the_required_scope_can_be_set() -> None:
+    assert verifier_from(hosted_settings(cl_required_scope="claimlens/ask")).required_scope == (
+        "claimlens/ask"
+    )
+
+
+@pytest.mark.parametrize(
+    ("changes", "problem"),
+    [
+        ({"cl_client_id": None}, "CL_CLIENT_ID"),
+        ({"cl_jwks_json": None}, "CL_JWKS_JSON"),
+        ({"cl_jwks_json": "not json"}, "CL_JWKS_JSON"),
+    ],
+)
+def test_cognito_settings_without_a_client_or_keys_are_refused(
+    changes: dict[str, Any], problem: str
+) -> None:
+    settings = hosted_settings(**changes)
+    found = auth_problem(settings)
+    assert found is not None
+    assert problem in found
+    with pytest.raises(ValueError, match=problem):
+        verifier_from(settings)
+
+
+def test_complete_settings_have_no_problem(tmp_path: Path) -> None:
+    assert auth_problem(hosted_settings()) is None
+    missing = ServerSettings(cl_jwks_path=tmp_path / "absent.json")
+    found = auth_problem(missing)
+    assert found is not None
+    assert "CL_JWKS_PATH" in found

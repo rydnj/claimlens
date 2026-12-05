@@ -1,0 +1,9 @@
+Cognito access tokens, before the hosted mode exists (control 1, Phase 7)
+
+$ pytest tests/unit/test_auth.py tests/unit/test_dev_token.py tests/unit/test_agent_api.py -q -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_auth.py
+ERROR tests/unit/test_dev_token.py
+ERROR tests/unit/test_agent_api.py
+
+3 errors in 4.78s

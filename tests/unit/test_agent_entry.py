@@ -130,16 +130,22 @@ def test_python_m_agent_always_builds_the_full_agent(
 ) -> None:
     # The agent without metrics is an evaluation baseline (docs/plans/phase-5.md section
     # 2): no setting or request turns the metrics layer off in the served API.
-    class FakeJwks:
-        @classmethod
-        def from_file(cls, path: object) -> object:
-            return object()
-
     monkeypatch.setattr(entry, "open_question_log", lambda settings=None: object())
-    monkeypatch.setattr(entry, "Jwks", FakeJwks)
-    monkeypatch.setattr(entry, "JwtVerifier", lambda **_: object())
+    monkeypatch.setattr(entry, "auth_problem", lambda server: None)
+    monkeypatch.setattr(entry, "verifier_from", lambda server: object())
     monkeypatch.setattr(entry, "build_llm", lambda settings, ledger: object())
     monkeypatch.setattr(entry, "tracer_provider", lambda path, langfuse: tracer_provider(None))
     settings = AgentSettings(cl_llm_ledger_path=tmp_path / "spend.jsonl")
     built = entry.build_services(settings, ServerSettings())
     assert built.metrics is True
+
+
+def test_the_agent_refuses_to_start_without_its_token_settings(tmp_path: Path) -> None:
+    # The same check as the MCP server's: settings that could verify no token stop the
+    # service at startup, with what to set, instead of refusing every request.
+    server = ServerSettings(
+        cl_auth_mode="cognito", cl_client_id=None, cl_role_claim="cognito:groups"
+    )
+    settings = AgentSettings(cl_llm_ledger_path=tmp_path / "spend.jsonl")
+    with pytest.raises(entry.StartupError, match="CL_CLIENT_ID"):
+        entry.build_services(settings, server)

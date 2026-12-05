@@ -10,6 +10,7 @@ checks load, so no service process holds them.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -65,13 +66,20 @@ class FingerprintSettings(_Base):
 
 class ServerSettings(_Base):
     """The MCP server's address and its token issuer (POLICY.md section 10). The defaults
-    are the local development issuer of scripts/dev_token.py; Phase 7 points them at the
-    hosted identity provider."""
+    are the local development issuer of scripts/dev_token.py. `CL_AUTH_MODE=cognito`
+    switches to Amazon Cognito (Phase 7): its access tokens name the app client
+    (`CL_CLIENT_ID`) instead of an audience, and its key set comes in `CL_JWKS_JSON`,
+    read once at deploy time, so no service fetches keys while it runs. The required
+    scope defaults to the mode's own (`mcp_server.policy.auth`)."""
 
     cl_mcp_resource_url: str = "http://127.0.0.1:8000/mcp"
     cl_issuer_url: str = "http://dev-issuer.localhost"
     cl_jwks_path: Path = ROOT / ".dev" / "jwks.json"
     cl_role_claim: str = "claimlens_role"
+    cl_auth_mode: Literal["local", "cognito"] = "local"
+    cl_client_id: str | None = None
+    cl_required_scope: str | None = None
+    cl_jwks_json: str | None = None
     cl_mcp_host: str = "127.0.0.1"
     cl_mcp_port: int = 8000
 

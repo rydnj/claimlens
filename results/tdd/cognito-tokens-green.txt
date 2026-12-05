@@ -1,0 +1,6 @@
+Cognito access tokens: the hosted mode, its key set and its scope (control 1, Phase 7)
+
+$ pytest tests/unit/test_auth.py tests/unit/test_dev_token.py tests/unit/test_agent_api.py -q -rfE -p no:cacheprovider
+
+
+122 passed, 4 skipped in 6.89s

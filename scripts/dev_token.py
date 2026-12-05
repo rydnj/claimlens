@@ -24,6 +24,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from typing import Literal
 
 import jwt
 from cryptography.hazmat.primitives import serialization
@@ -31,7 +32,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from jwt.algorithms import RSAAlgorithm
 
 from mcp_server.config import ROOT, ServerSettings
-from mcp_server.policy.auth import SCOPE
+from mcp_server.policy.auth import COGNITO_SCOPE, SCOPE
 from mcp_server.policy.roles import Role
 from scripts.private_files import OWNER_DIR_MODE, restrict_to_owner, write_private
 
@@ -88,15 +89,34 @@ def mint(
     settings: ServerSettings | None = None,
     minutes: int = DEFAULT_MINUTES,
     subject: str | None = None,
-    scope: str = SCOPE,
+    scope: str | None = None,
+    shape: Literal["local", "cognito"] = "local",
 ) -> str:
-    """A signed access token for `role`, valid for `minutes`."""
+    """A signed access token for `role`, valid for `minutes`, with the mode's scope
+    unless `scope` is given. `shape="cognito"` gives Amazon Cognito's claims: no
+    audience, the app client's id, `token_use`, and the role in a list, for the hosted
+    mode's tests (Phase 7)."""
     if not 1 <= minutes <= MAX_MINUTES:
         raise ValueError(f"tokens last 1 to {MAX_MINUTES} minutes")
     settings = settings or ServerSettings()
     key = _load_key(directory / KEY_FILE)
     kid = json.loads((directory / JWKS_FILE).read_text(encoding="utf-8"))["keys"][0]["kid"]
     now = int(time.time())
+    if shape == "cognito":
+        hosted: dict[str, object] = {
+            "iss": settings.cl_issuer_url,
+            "sub": subject or f"dev-{role.value}",
+            "client_id": settings.cl_client_id or CLIENT_ID,
+            "token_use": "access",
+            "scope": f"openid {COGNITO_SCOPE}" if scope is None else scope,
+            settings.cl_role_claim: [role.value],
+            "auth_time": now,
+            "iat": now,
+            "exp": now + 60 * minutes,
+            "jti": uuid.uuid4().hex,
+            "username": f"demo-{role.value}",
+        }
+        return jwt.encode(hosted, key, algorithm="RS256", headers={"kid": kid})
     claims = {
         "iss": settings.cl_issuer_url,
         "aud": settings.cl_mcp_resource_url,
@@ -106,7 +126,7 @@ def mint(
         "nbf": now,
         "exp": now + 60 * minutes,
         "jti": uuid.uuid4().hex,
-        "scope": scope,
+        "scope": SCOPE if scope is None else scope,
         settings.cl_role_claim: role.value,
     }
     return jwt.encode(claims, key, algorithm="RS256", headers={"kid": kid, "typ": "at+jwt"})

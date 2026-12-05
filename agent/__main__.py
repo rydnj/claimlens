@@ -29,7 +29,7 @@ from agent.tools import McpToolsFactory
 from agent.tracing import langfuse_export, tracer_provider
 from mcp_server.config import QuestionLogSettings, ServerSettings
 from mcp_server.db import LoginFailedError, MissingCredentialError, QuestionLog
-from mcp_server.policy.auth import Jwks, JwtVerifier
+from mcp_server.policy.auth import auth_problem, verifier_from
 
 PROBE_TIMEOUT_S = 3.0
 LOGIN_TIMEOUT_S = 10.0  # for the question log's first connection, at startup
@@ -112,12 +112,10 @@ def open_question_log(settings: QuestionLogSettings | None = None) -> QuestionLo
 
 
 def build_services(settings: AgentSettings, server: ServerSettings) -> AgentServices:
-    verifier = JwtVerifier(
-        issuer=server.cl_issuer_url,
-        audience=server.cl_mcp_resource_url,
-        jwks=Jwks.from_file(server.cl_jwks_path),
-        role_claim=server.cl_role_claim,
-    )
+    problem = auth_problem(server)
+    if problem is not None:
+        raise StartupError(problem)
+    verifier = verifier_from(server)
     ledger = SpendLedger(
         settings.cl_llm_ledger_path,
         Caps(

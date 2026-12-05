@@ -11,6 +11,13 @@ configured role claim. Anything else verifies as nothing, which the SDK answers 
 A token without the `claimlens.query` scope still verifies, carrying the scopes it has,
 so the SDK's `RequireAuthMiddleware` answers 403 `insufficient_scope` (section 10).
 
+The hosted mode (Phase 7) verifies Amazon Cognito's access tokens. They carry no
+audience, so the app client's id stands in for it: only the web app's client is accepted,
+only with `token_use = access`, and the role comes from `cognito:groups`, which must
+hold exactly one of the three roles. Its scope is `claimlens/query`, Cognito's form.
+`verifier_from` builds the verifier the settings describe, and `auth_problem` says what
+keeps settings from verifying any token, so a service refuses to start instead.
+
 The role comes only from this verified claim. `principal_from` turns the SDK's
 `AccessToken` into the `Principal` the policy layer works with.
 """
@@ -28,13 +35,18 @@ from typing import Any
 import jwt
 from mcp.server.auth.provider import AccessToken
 
+from mcp_server.config import ServerSettings
 from mcp_server.policy.roles import Role
 
 SCOPE = "claimlens.query"
+COGNITO_SCOPE = "claimlens/query"  # Cognito names scopes resource-server/scope
 CLOCK_SKEW_S = 30
 DEFAULT_ROLE_CLAIM = "claimlens_role"
+COGNITO_ROLE_CLAIM = "cognito:groups"
 ACCESS_TOKEN_TYPES = frozenset({"at+jwt", "application/at+jwt"})
 REQUIRED_CLAIMS = ("exp", "iss", "aud", "sub")
+# Cognito's access tokens have no audience; the client and the token's use replace it.
+COGNITO_REQUIRED_CLAIMS = ("exp", "iss", "sub", "client_id", "token_use")
 
 
 @dataclass(frozen=True)
@@ -74,6 +86,20 @@ class Jwks:
             raise ValueError(f"{path} can be changed by other accounts; run chmod go-w on it")
         return cls(json.loads(path.read_text(encoding="utf-8")))
 
+    @classmethod
+    def from_json(cls, text: str) -> Jwks:
+        """Load the key set from JSON text: the hosted provider's public keys, which
+        Terraform reads once at deploy time and passes in a setting."""
+        try:
+            document = json.loads(text)
+        except json.JSONDecodeError:
+            raise ValueError("the key set is not JSON") from None
+        match document:
+            case {"keys": list()}:
+                return cls(document)
+            case _:
+                raise ValueError("the key set must be a JSON object with a list of keys")
+
     def signing_key(self, kid: str) -> tuple[Any, str] | None:
         """The key with this id and its algorithm, if it may sign at all."""
         found = self._keys.get(kid)
@@ -91,7 +117,9 @@ def _algorithm_for(entry: Mapping[str, Any]) -> str | None:
 
 
 class JwtVerifier:
-    """Verifies access tokens for one issuer and one audience (this server's URL)."""
+    """Verifies access tokens for one issuer: in the local mode, tokens for one audience
+    (this server's URL); in the Cognito mode (`for_cognito`), access tokens for one app
+    client. `required_scope` is the scope the server and the API then ask for."""
 
     def __init__(
         self,
@@ -101,12 +129,43 @@ class JwtVerifier:
         jwks: Jwks,
         role_claim: str = DEFAULT_ROLE_CLAIM,
         leeway_s: int = CLOCK_SKEW_S,
+        required_scope: str = SCOPE,
+        client_id: str | None = None,
     ) -> None:
         self.issuer = issuer
         self.audience = audience
         self.jwks = jwks
         self.role_claim = role_claim
         self.leeway_s = leeway_s
+        self.required_scope = required_scope
+        self.client_id = client_id  # set: the Cognito mode
+
+    @classmethod
+    def for_cognito(
+        cls,
+        *,
+        issuer: str,
+        client_id: str,
+        resource: str,
+        jwks: Jwks,
+        role_claim: str = COGNITO_ROLE_CLAIM,
+        required_scope: str = COGNITO_SCOPE,
+        leeway_s: int = CLOCK_SKEW_S,
+    ) -> JwtVerifier:
+        """A verifier of Amazon Cognito's access tokens for the app client `client_id`.
+        `resource` is this server's URL, which the SDK checks a verified token against;
+        Cognito's tokens do not name it, so the client's id is what binds them here."""
+        if not client_id:
+            raise ValueError("the Cognito mode needs the web app client's id")
+        return cls(
+            issuer=issuer,
+            audience=resource,
+            jwks=jwks,
+            role_claim=role_claim,
+            leeway_s=leeway_s,
+            required_scope=required_scope,
+            client_id=client_id,
+        )
 
     async def verify_token(self, token: str) -> AccessToken | None:
         """The SDK's entry point. Verification is local computation, so it runs inline."""
@@ -128,15 +187,14 @@ class JwtVerifier:
                 token,
                 key,
                 algorithms=[algorithm],
-                audience=self.audience,
                 issuer=self.issuer,
                 leeway=self.leeway_s,
-                options={"require": list(REQUIRED_CLAIMS)},
+                **self._claim_checks(),
             )
         except jwt.PyJWTError:
             return None
         role = _single_role(claims.get(self.role_claim))
-        if role is None or not _is_access_token(header, claims):
+        if role is None or not self._is_for_this_server(header, claims):
             return None
         subject = claims["sub"]
         if not isinstance(subject, str) or not subject:
@@ -153,6 +211,17 @@ class JwtVerifier:
             subject=subject,
             claims={"iss": claims["iss"], "role": role.value},
         )
+
+    def _claim_checks(self) -> dict[str, Any]:
+        """PyJWT's checks: the audience and the required claims, by mode."""
+        if self.client_id is None:
+            return {"audience": self.audience, "options": {"require": list(REQUIRED_CLAIMS)}}
+        return {"options": {"require": list(COGNITO_REQUIRED_CLAIMS), "verify_aud": False}}
+
+    def _is_for_this_server(self, header: Mapping[str, Any], claims: Mapping[str, Any]) -> bool:
+        if self.client_id is None:
+            return _is_access_token(header, claims)
+        return claims.get("token_use") == "access" and claims.get("client_id") == self.client_id
 
 
 def _single_role(value: object) -> Role | None:
@@ -181,6 +250,74 @@ def _scopes(claims: Mapping[str, Any]) -> list[str]:
         scp = claims.get("scp")
         found = [s for s in scp if isinstance(s, str)] if isinstance(scp, list) else []
     return list(dict.fromkeys(found))
+
+
+def auth_problem(settings: ServerSettings, *, keys_given: bool = False) -> str | None:
+    """What keeps `settings` from verifying any token, worded for whoever deploys the
+    service, or None. `keys_given`: the caller supplies the key set itself (tests)."""
+    if settings.cl_auth_mode == "cognito":
+        problem = _cognito_problem(settings, keys_given=keys_given)
+        if problem is not None:
+            return problem
+    return None if keys_given else _key_problem(settings)
+
+
+def _cognito_problem(settings: ServerSettings, *, keys_given: bool) -> str | None:
+    if not settings.cl_client_id:
+        return "the Cognito mode needs CL_CLIENT_ID, the web app client's id"
+    if settings.cl_role_claim == DEFAULT_ROLE_CLAIM:
+        return (
+            "the Cognito mode reads roles from the user's groups: "
+            f"set CL_ROLE_CLAIM={COGNITO_ROLE_CLAIM}"
+        )
+    if not keys_given and not settings.cl_jwks_json:
+        return "the Cognito mode needs CL_JWKS_JSON, the user pool's public key set"
+    return None
+
+
+def _key_problem(settings: ServerSettings) -> str | None:
+    if settings.cl_jwks_json:
+        try:
+            Jwks.from_json(settings.cl_jwks_json)
+        except ValueError as error:
+            return f"CL_JWKS_JSON cannot be used: {error}"
+        return None
+    if not settings.cl_jwks_path.exists():
+        return (
+            f"no key set at {settings.cl_jwks_path}: run python -m scripts.dev_token init, "
+            "or set CL_JWKS_PATH"
+        )
+    return None
+
+
+def verifier_from(settings: ServerSettings, *, jwks: Jwks | None = None) -> JwtVerifier:
+    """The verifier `settings` describe, the same in the MCP server and the agent API.
+    `jwks` replaces the configured key set. Raises ValueError on an `auth_problem`."""
+    problem = auth_problem(settings, keys_given=jwks is not None)
+    if problem is not None:
+        raise ValueError(problem)
+    if jwks is None:
+        jwks = (
+            Jwks.from_json(settings.cl_jwks_json)
+            if settings.cl_jwks_json
+            else Jwks.from_file(settings.cl_jwks_path)
+        )
+    if settings.cl_auth_mode == "cognito":
+        return JwtVerifier.for_cognito(
+            issuer=settings.cl_issuer_url,
+            client_id=settings.cl_client_id or "",
+            resource=settings.cl_mcp_resource_url,
+            jwks=jwks,
+            role_claim=settings.cl_role_claim,
+            required_scope=settings.cl_required_scope or COGNITO_SCOPE,
+        )
+    return JwtVerifier(
+        issuer=settings.cl_issuer_url,
+        audience=settings.cl_mcp_resource_url,
+        jwks=jwks,
+        role_claim=settings.cl_role_claim,
+        required_scope=settings.cl_required_scope or SCOPE,
+    )
 
 
 def principal_from(token: AccessToken | None) -> Principal | None:

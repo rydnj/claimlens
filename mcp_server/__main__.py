@@ -16,6 +16,7 @@ import sys
 import uvicorn
 
 from mcp_server.config import ServerSettings
+from mcp_server.policy.auth import auth_problem
 from mcp_server.server import StartupError, build_app, open_services, uvicorn_config
 
 LOG = logging.getLogger("claimlens")
@@ -26,11 +27,9 @@ def main() -> int:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
     settings = ServerSettings()
-    if not settings.cl_jwks_path.exists():
-        LOG.error(
-            "no key set at %s: run python -m scripts.dev_token init, or set CL_JWKS_PATH",
-            settings.cl_jwks_path,
-        )
+    problem = auth_problem(settings)
+    if problem is not None:
+        LOG.error("%s", problem)
         return 1
     try:
         services = open_services()

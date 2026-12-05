@@ -1,0 +1,7 @@
+The services ask for their mode's scope and refuse incomplete token settings, before the code (Phase 7)
+
+$ pytest tests/unit/test_server_entry.py tests/unit/test_agent_entry.py -q -rfE -p no:cacheprovider
+
+ERROR tests/unit/test_server_entry.py
+
+1 error in 2.62s
