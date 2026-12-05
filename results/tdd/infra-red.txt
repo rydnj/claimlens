@@ -1,0 +1,29 @@
+The AWS stack and its bootstrap, read from the HCL, before infra/ exists
+
+$ pytest tests/unit/test_infra.py -m unit -q
+
+FAILED tests/unit/test_infra.py::test_the_stack_is_laid_out_as_the_plan_says
+FAILED tests/unit/test_infra.py::test_the_database_is_private_and_encrypted
+FAILED tests/unit/test_infra.py::test_the_database_forces_tls_and_bounds_temporary_files
+FAILED tests/unit/test_infra.py::test_the_private_subnets_have_no_route_out
+FAILED tests/unit/test_infra.py::test_the_database_is_reachable_from_the_mcp_server_the_agent_and_the_loader_only
+FAILED tests/unit/test_infra.py::test_each_group_admits_one_hop_and_leaves_on_443_and_its_next_hop
+FAILED tests/unit/test_infra.py::test_the_load_balancer_admits_cloudfront_only
+FAILED tests/unit/test_infra.py::test_the_load_balancer_forwards_only_with_cloudfronts_secret_header
+FAILED tests/unit/test_infra.py::test_viewers_are_sent_to_https_with_hsts - A...
+FAILED tests/unit/test_infra.py::test_there_is_no_nat_gateway_and_no_elastic_ip
+FAILED tests/unit/test_infra.py::test_every_log_group_keeps_seven_days - asse...
+FAILED tests/unit/test_infra.py::test_secrets_are_deleted_at_once_on_destroy
+FAILED tests/unit/test_infra.py::test_the_secrets_have_the_contracts_names - ...
+FAILED tests/unit/test_infra.py::test_images_are_scanned_on_push_with_immutable_tags
+FAILED tests/unit/test_infra.py::test_no_cognito_user_and_no_secret_value_in_any_file
+FAILED tests/unit/test_infra.py::test_the_mcp_server_and_the_agent_get_the_contracts_settings
+FAILED tests/unit/test_infra.py::test_the_web_and_the_loader_get_the_contracts_settings
+FAILED tests/unit/test_infra.py::test_each_service_gets_its_own_secrets_and_its_execution_role_reads_only_those
+FAILED tests/unit/test_infra.py::test_only_the_agent_and_the_loader_have_task_roles
+FAILED tests/unit/test_infra.py::test_the_services_start_off_and_run_one_task_each
+FAILED tests/unit/test_infra.py::test_the_state_bucket_is_versioned_encrypted_private_and_locked_natively
+FAILED tests/unit/test_infra.py::test_ci_assumes_the_plan_role_from_this_repositorys_pull_requests_and_main_only
+FAILED tests/unit/test_infra.py::test_the_plan_role_can_only_read_configuration_and_the_state
+
+23 failed in 0.61s

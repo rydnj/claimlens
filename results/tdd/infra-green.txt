@@ -1,0 +1,6 @@
+The AWS stack and its bootstrap, read from the HCL, once infra/ is written
+
+$ pytest tests/unit/test_infra.py -m unit -q
+
+
+23 passed in 0.38s

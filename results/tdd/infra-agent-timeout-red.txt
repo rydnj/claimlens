@@ -1,0 +1,7 @@
+The deployed agent's time limit sits below CloudFront's 60 s wait; before the setting exists
+
+$ pytest tests/unit/test_infra.py::test_the_mcp_server_and_the_agent_get_the_contracts_settings -m unit -q
+
+FAILED tests/unit/test_infra.py::test_the_mcp_server_and_the_agent_get_the_contracts_settings
+
+1 failed in 0.53s

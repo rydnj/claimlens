@@ -1,0 +1,20 @@
+The owner's deploy scripts: commands, a yes first, no secret on a command line or the terminal; before the scripts exist
+
+$ pytest tests/unit/test_aws_scripts.py -m unit -q
+
+FAILED tests/unit/test_aws_scripts.py::test_push_images_builds_and_pushes_each_image_tagged_with_the_commit
+FAILED tests/unit/test_aws_scripts.py::test_push_images_refuses_a_tree_with_uncommitted_changes
+FAILED tests/unit/test_aws_scripts.py::test_push_images_leaves_a_tag_that_is_already_pushed
+FAILED tests/unit/test_aws_scripts.py::test_push_images_changes_nothing_without_a_yes
+FAILED tests/unit/test_aws_scripts.py::test_upload_secrets_sends_each_value_in_a_file_never_on_a_command_line
+FAILED tests/unit/test_aws_scripts.py::test_upload_secrets_keeps_a_session_secret_that_exists
+FAILED tests/unit/test_aws_scripts.py::test_upload_secrets_names_a_missing_or_malformed_key_but_never_a_value
+FAILED tests/unit/test_aws_scripts.py::test_upload_secrets_changes_nothing_without_a_yes
+FAILED tests/unit/test_aws_scripts.py::test_load_database_uploads_the_dump_runs_the_loader_and_waits
+FAILED tests/unit/test_aws_scripts.py::test_load_database_reports_a_loader_that_failed_and_where_its_log_is
+FAILED tests/unit/test_aws_scripts.py::test_load_database_needs_the_dump_and_a_yes
+FAILED tests/unit/test_aws_scripts.py::test_demo_users_get_random_passwords_printed_once_and_never_on_a_command_line
+FAILED tests/unit/test_aws_scripts.py::test_demo_users_that_exist_get_new_passwords_and_stay_in_their_groups
+FAILED tests/unit/test_aws_scripts.py::test_demo_users_changes_nothing_without_a_yes
+
+14 failed, 2 passed in 0.35s
