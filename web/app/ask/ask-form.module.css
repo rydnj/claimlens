@@ -1,11 +1,41 @@
-.ask {
+/* The question and its answer, with the answer's panel beside them. */
+.grid {
   display: grid;
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 1rem;
+  align-items: start;
+}
+
+.main {
+  display: grid;
+  gap: 1rem;
 }
 
 .form {
   display: grid;
   gap: 0.5rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips button {
+  min-height: 0;
+  padding: 0.2rem 0.6rem;
+  border-color: var(--line);
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+.chips button:hover:not(:disabled) {
+  border-color: var(--rule);
+  color: var(--ink);
 }
 
 .label {
@@ -20,7 +50,7 @@
   padding: 0.7rem 0.85rem;
   border: 1px solid var(--rule);
   border-radius: 0;
-  background: var(--dial);
+  background: var(--ground);
   color: var(--ink);
   font: inherit;
   font-size: 1.02rem;
@@ -67,6 +97,12 @@
   background: color-mix(in oklab, var(--alert) var(--tint), var(--dial));
   box-shadow: inset 4px 0 0 var(--alert);
   color: var(--ink);
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (forced-colors: active) {

@@ -1,4 +1,7 @@
-import type { AskResponse, Cell, Column, Query } from "@/lib/types";
+import type { ReactNode } from "react";
+
+import { columnClass, formatCell } from "@/lib/columns";
+import type { AskResponse, Query } from "@/lib/types";
 
 import styles from "./AskResult.module.css";
 import { Signal, type SignalKind } from "./Signal";
@@ -36,25 +39,10 @@ export function fitsInscription(title: string): boolean {
   return [...title].length <= INSCRIPTION_LIMIT && INSCRIPTION_SCRIPTS.test(title);
 }
 
-const NUMERIC_TYPES = new Set(["smallint", "integer", "bigint", "numeric", "real", "double precision"]);
-const IDENTIFIER_NAME = /(^|_)(id|key)$/i;
-
-export function formatCell(cell: Cell): string {
-  if (cell === null) {
-    return "";
-  }
-  return String(cell);
-}
+export { columnClass, formatCell };
 
 function sqlOf(query: Query): string {
   return query.executed_sql ?? query.submitted;
-}
-
-/** Identifiers are set in the mono face, even when numbered; other numbers are figures, on the right. */
-export function columnClass(column: Column): "identifier" | "figure" | null {
-  if (IDENTIFIER_NAME.test(column.name)) return "identifier";
-  if (NUMERIC_TYPES.has(column.type)) return "figure";
-  return null;
 }
 
 /**
@@ -77,11 +65,18 @@ export function AskResult({
   result,
   langfuseTraceUrl,
   question = null,
+  figure = null,
+  checks = null,
 }: {
   result: AskResponse;
   langfuseTraceUrl: string | null;
   question?: string | null;
+  /** The table as a chart, set beside it (components/ResultChart.tsx). */
+  figure?: ReactNode;
+  /** What the policy checked (components/PolicyChecks.tsx). */
+  checks?: ReactNode;
 }) {
+  const answered = result.status === "answered";
   const traceId = TRACE_ID.test(result.trace_id) ? result.trace_id : null;
   const table = result.table;
   const classes = table?.columns.map((column) => {
@@ -90,53 +85,60 @@ export function AskResult({
   }) ?? [];
   return (
     <section className={styles.result} aria-label="Answer" data-status={result.status}>
-      <div className={styles.head}>
-        <Inscription question={question} />
-        <p className={styles.status} data-testid="status">
-          <Signal kind={STATUS_SIGNALS[result.status]} />
-          {STATUS_LABELS[result.status]}
-        </p>
+      <div className={styles.honour}>
+        <div className={styles.head}>
+          <Inscription question={question} />
+          <p className={styles.status} data-testid="status">
+            <Signal kind={STATUS_SIGNALS[result.status]} />
+            {STATUS_LABELS[result.status]}
+          </p>
+        </div>
+        {/* The seal, in gold leaf: drawn by CSS masks, so the record holds no SVG of its own. */}
+        {answered && <span className={styles.seal} aria-hidden="true" />}
       </div>
       {/* Gold marks the record in focus: an answer. A refusal or a question back is no record. */}
-      <div className={result.status === "answered" ? styles.gilt : styles.seam} aria-hidden="true" />
+      <div className={answered ? styles.gilt : styles.seam} aria-hidden="true" />
       <p className={styles.answer} data-testid="answer">
         {result.answer}
       </p>
 
       {table !== null && (
-        <div className={styles.tableWrap}>
-          <table className={styles.table} data-testid="result-table">
-            <caption className={styles.caption}>
-              {table.truncated
-                ? `First ${table.rows.length} of ${table.row_count} rows`
-                : `${table.row_count} ${table.row_count === 1 ? "row" : "rows"}`}
-            </caption>
-            <thead>
-              <tr>
-                {table.columns.map((column, index) => (
-                  <th key={index} scope="col" title={column.type} className={classes[index]}>
-                    {column.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {table.rows.map((row, rowIndex) => (
-                <tr key={rowIndex}>
-                  {row.map((cell, cellIndex) => (
-                    <td
-                      key={cellIndex}
-                      className={[classes[cellIndex], cell === null ? styles.nullCell : undefined]
-                        .filter(Boolean)
-                        .join(" ") || undefined}
-                    >
-                      {formatCell(cell)}
-                    </td>
+        <div className={figure !== null ? styles.split : styles.single}>
+          {figure}
+          <div className={styles.tableWrap}>
+            <table className={styles.table} data-testid="result-table">
+              <caption className={styles.caption}>
+                {table.truncated
+                  ? `First ${table.rows.length} of ${table.row_count} rows`
+                  : `${table.row_count} ${table.row_count === 1 ? "row" : "rows"}`}
+              </caption>
+              <thead>
+                <tr>
+                  {table.columns.map((column, index) => (
+                    <th key={index} scope="col" title={column.type} className={classes[index]}>
+                      {column.name}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {table.rows.map((row, rowIndex) => (
+                  <tr key={rowIndex}>
+                    {row.map((cell, cellIndex) => (
+                      <td
+                        key={cellIndex}
+                        className={[classes[cellIndex], cell === null ? styles.nullCell : undefined]
+                          .filter(Boolean)
+                          .join(" ") || undefined}
+                      >
+                        {formatCell(cell)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -153,8 +155,10 @@ export function AskResult({
         </dl>
       )}
 
+      {checks}
+
       {result.queries.length > 0 && (
-        <details className={styles.queries} open={result.status === "answered"}>
+        <details className={styles.queries} open={answered}>
           <summary>
             SQL ({result.queries.length} {result.queries.length === 1 ? "query" : "queries"})
           </summary>

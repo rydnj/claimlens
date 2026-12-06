@@ -32,8 +32,26 @@ test("pages and API routes carry the security headers", async ({ page, request }
   expect(health.headers()["content-security-policy"]).toContain("default-src 'self'");
 });
 
-test("without a login, the pages send you to log in and the API answers 401", async ({ page, request }) => {
+test("the overview and the evaluation are public, from committed results, with no CSP violation", async ({ page }) => {
+  const csp = await watchCsp(page);
   await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId("role")).toHaveText("Not logged in");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/claims, answered within policy/i);
+  await expect(page.getByRole("img", { name: /accuracy against cost/i })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Key figures" }).locator(":scope > li")).toHaveCount(6);
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Evaluation" }).click();
+  await expect(page).toHaveURL(/\/evaluation$/);
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(10);
+  await page.getByRole("link", { name: /^Held out/ }).click();
+  await expect(page).toHaveURL(/\/evaluation\?set=holdout$/);
+  await expect(page.getByRole("link", { name: /^Held out/ })).toHaveAttribute("aria-current", "page");
+  expect(await page.locator("main img").count()).toBe(0);
+  expect(await csp.violations()).toEqual([]);
+});
+
+test("without a login, asking sends you to log in and the API answers 401", async ({ page, request }) => {
+  await page.goto("/ask");
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByTestId("role")).toHaveText("Not logged in");
   const ask = await request.post("/api/ask", { data: { question: "Who are the top five patients by charges?" } });

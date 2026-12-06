@@ -1,0 +1,89 @@
+.panel {
+  position: sticky;
+  top: 4.25rem;
+  display: grid;
+  align-content: start;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 0.9rem;
+  margin: 0.6rem 0 0.9rem;
+  font-size: 0.86rem;
+}
+
+.meta dt {
+  color: var(--ink-2);
+}
+
+.meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.figure {
+  font-variant-numeric: tabular-nums;
+}
+
+.minor {
+  margin: 0.4rem 0 0.45rem;
+  color: var(--ink-2);
+  font-family: var(--face-inscription);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  align-items: center;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+  font-family: var(--face-mono);
+  font-size: 0.72rem;
+}
+
+.steps li {
+  position: relative;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--rule);
+}
+
+/* An arrow in the gap before each step after the first. */
+.steps li + li::before {
+  position: absolute;
+  left: -0.95rem;
+  color: var(--ink-3);
+  content: "→";
+}
+
+.note {
+  margin: 0.4rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.4rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.84rem;
+}
+
+.link {
+  margin: 0.8rem 0 0;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 1100px) {
+  .panel {
+    position: static;
+  }
+}

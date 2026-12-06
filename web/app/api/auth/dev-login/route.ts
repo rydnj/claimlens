@@ -27,7 +27,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     console.error(error instanceof Error ? error.message : "dev login failed");
     return redirectTo(config, "/login?error=issuer");
   }
-  const response = redirectTo(config, "/");
+  const response = redirectTo(config, "/ask");
   await setSessionCookie(response, session, config);
   return response;
 }

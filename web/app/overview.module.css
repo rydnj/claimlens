@@ -1,0 +1,301 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: end;
+  padding: 0.5rem 0 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+  line-height: 1.12;
+}
+
+.lede {
+  max-width: 62ch;
+  margin: 0.8rem 0 0;
+  color: var(--ink-2);
+  font-size: 1.02rem;
+}
+
+.askbox label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.askrow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.askrow input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.askrow input:focus-visible {
+  border-color: var(--ink);
+  outline-offset: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips a {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.chips a:hover {
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+.hint {
+  margin: 0.6rem 0 0;
+  color: var(--ink-3);
+  font-size: 0.78rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figure {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--dial);
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.figureLabel {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+}
+
+.figureNote {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+.asked {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.quote {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.role {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.role h3 {
+  margin: 0;
+  font-family: var(--face-inscription);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.role p {
+  margin: 0;
+}
+
+.declined {
+  box-shadow: inset 2px 0 0 var(--caution);
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.columns li {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--rule);
+  font-family: var(--face-mono);
+  font-size: 0.72rem;
+}
+
+.columns .missing {
+  border-style: dashed;
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.roleNote {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.flow {
+  display: grid;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.55rem 0;
+}
+
+/* The line from each hop to the next. */
+.node + .node::before {
+  position: absolute;
+  top: -0.35rem;
+  left: 0.75rem;
+  height: 0.7rem;
+  border-left: 1px solid var(--rule);
+  content: "";
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.7rem;
+}
+
+.nodeName {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.nodeNote {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+/* The policy server: the hop the design is about, in the case's lacquer. */
+.key {
+  margin: 0.25rem -0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--case-rule);
+  background: var(--case);
+  color: var(--case-ink);
+}
+
+.key .nodeNote {
+  color: var(--case-ink-2);
+}
+
+.key .step {
+  border-color: var(--case-ink-2);
+  color: var(--case-ink-2);
+}
+
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  max-width: none;
+  margin: 0.9rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.interval {
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1100px) {
+  .figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .hero,
+  .roles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

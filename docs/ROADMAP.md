@@ -173,7 +173,8 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - a fresh senior-engineer review of the phase (`docs/reviews/phase-7-review.md`), its code findings fixed test-first and the rest recorded (D309 to D313);
   - the web app restyled in the owner's design language, with bundled fonts (docs/DESIGN.md, D314 to D316);
   - the web checked end to end against the real stack, each role seeing its own columns (`results/web/e2e_roles.json`, D317);
-  - the decisions, D224 to D317.
+  - the web's dashboard, built from the owner's approved mockup: a public overview and evaluation, whose figures come from `results/` through `scripts/web_summary.py`. Each answer has a chart, the policy's checks and a side panel from its trace, and each trace has a timeline (docs/DESIGN.md, D318 to D323);
+  - the decisions, D224 to D323.
 - **Left:** the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; the pull requests; then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense

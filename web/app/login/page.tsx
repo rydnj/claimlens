@@ -36,7 +36,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       )}
       {session !== null && (
         <p>
-          You are logged in as <span className="role-name">{session.role}</span>. <Link href="/">Ask a question</Link>{" "}
+          You are logged in as <span className="role-name">{session.role}</span>. <Link href="/ask">Ask a question</Link>{" "}
           or <a href="/api/auth/logout">log out</a>.
         </p>
       )}

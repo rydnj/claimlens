@@ -122,7 +122,7 @@ describe("GET /api/auth/callback (cognito mode)", () => {
     expect(exchange?.headers.get("authorization")).toBeNull();
 
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(`${CLOUD_APP}/`);
+    expect(response.headers.get("location")).toBe(`${CLOUD_APP}/ask`);
     const session = await openSession(cookieValue(response, "__Host-cl_session"), SECRET);
     expect(session).toMatchObject({ token: access, role: "analyst", subject: SUBJECT, mode: "cognito" });
     const cleared = setCookies(response).find((c) => c.startsWith("__Host-cl_login=")) ?? "";

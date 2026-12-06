@@ -46,7 +46,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     console.error(`login failed: ${error instanceof Error ? error.name : "unknown"}`);
     return refuse("login_failed");
   }
-  const response = redirectTo(config, "/");
+  const response = redirectTo(config, "/ask");
   clearPendingCookie(response, config);
   await setSessionCookie(response, session, config);
   return response;

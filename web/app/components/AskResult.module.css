@@ -18,9 +18,67 @@
   box-shadow: inset 4px 0 0 var(--alert);
 }
 
+/* The record's head: its inscription and state, and the seal when it is an answer. */
+.honour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+}
+
 .head {
   display: grid;
   gap: 0.3rem;
+}
+
+.seal {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 56px;
+}
+
+.seal::before,
+.seal::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.seal::before {
+  background: var(--gold-leaf);
+  -webkit-mask-image: url("./seal/leaf.svg");
+  mask-image: url("./seal/leaf.svg");
+}
+
+.seal::after {
+  background: var(--gold-line);
+  -webkit-mask-image: url("./seal/engraving.svg");
+  mask-image: url("./seal/engraving.svg");
+}
+
+/* The table, with its chart beside it when it reads as one. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.single {
+  display: grid;
+}
+
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .inscription {
@@ -186,6 +244,7 @@
 }
 
 .links {
+  max-width: none;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -204,8 +263,13 @@
 }
 
 @media (forced-colors: active) {
-  .gilt {
+  .gilt,
+  .seal::after {
     background: CanvasText;
+  }
+
+  .seal::before {
+    background: Canvas;
   }
 
   .result[data-status] {

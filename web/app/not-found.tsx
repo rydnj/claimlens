@@ -5,7 +5,7 @@ export default function NotFound() {
     <>
       <h1>Not found</h1>
       <p>
-        There is no such page. <Link href="/">Ask a question</Link>.
+        There is no such page. <Link href="/ask">Ask a question</Link>.
       </p>
     </>
   );

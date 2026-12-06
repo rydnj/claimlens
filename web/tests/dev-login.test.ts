@@ -59,7 +59,7 @@ describe("GET /api/auth/dev-login", () => {
     expect(JSON.parse(sent?.body ?? "null")).toEqual({ role: "analyst" });
 
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(`${LOCAL_APP}/`);
+    expect(response.headers.get("location")).toBe(`${LOCAL_APP}/ask`);
     const opened = await openSession(cookieValue(response), SECRET);
     expect(opened).toMatchObject({ token: TOKEN, role: "analyst", mode: "dev" });
   });

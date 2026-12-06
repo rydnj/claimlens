@@ -186,11 +186,14 @@ button:disabled,
 
 /* The case: the app's chrome. */
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 1.25rem;
-  padding: 0.8rem max(1.5rem, calc((100% - 68rem) / 2 + 1.5rem));
+  align-items: center;
+  gap: 0.35rem 1.75rem;
+  padding: 0.55rem max(1.5rem, calc((100% - 80rem) / 2 + 1.5rem));
   border-bottom: 1px solid var(--case-rule);
   background: var(--case);
   color: var(--case-ink);
@@ -201,6 +204,9 @@ button:disabled,
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
   color: var(--case-ink);
   font-family: var(--face-inscription);
   font-size: 1.1rem;
@@ -210,15 +216,10 @@ button:disabled,
   text-decoration: none;
 }
 
-.tagline {
-  color: var(--case-ink-2);
-  font-size: 0.85rem;
-}
-
 .account {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0.25rem 1.25rem;
   margin-left: auto;
   color: var(--case-ink-2);
@@ -243,9 +244,9 @@ button:disabled,
 .page {
   flex: 1;
   width: 100%;
-  max-width: 68rem;
+  max-width: 80rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem 2.5rem;
+  padding: 1.75rem 1.5rem 2.5rem;
 }
 
 .lead {
@@ -255,7 +256,7 @@ button:disabled,
 }
 
 .site-footer {
-  padding: 1rem max(1.5rem, calc((100% - 68rem) / 2 + 1.5rem));
+  padding: 1rem max(1.5rem, calc((100% - 80rem) / 2 + 1.5rem));
   border-top: 1px solid var(--line);
   color: var(--ink-3);
   font-size: 0.8rem;
@@ -264,5 +265,171 @@ button:disabled,
 @media (forced-colors: active) {
   .commit {
     border: 1px solid ButtonText;
+  }
+}
+
+/* The brand's mark: a lens on gold leaf. */
+.mark {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.mark .leaf {
+  fill: var(--gold-leaf);
+}
+
+.mark .rim,
+.mark .lens {
+  fill: none;
+  stroke: var(--gold-line);
+}
+
+.mark .rim {
+  stroke-width: 1.6;
+}
+
+.mark .lens {
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* The sections: the current one underlined, as a tab. */
+.sections {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.sections a {
+  padding: 0.6rem 0.7rem;
+  color: var(--case-ink-2);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.sections a:hover {
+  color: var(--case-ink);
+}
+
+.sections a[aria-current="page"] {
+  color: var(--case-ink);
+  text-decoration: underline 1px;
+  text-underline-offset: 0.55rem;
+}
+
+/* The local login's role switch: three links that read as one control. */
+.switch {
+  display: inline-flex;
+  border: 1px solid color-mix(in oklab, var(--case-ink-2) 40%, transparent);
+}
+
+.switch a,
+.switch span {
+  padding: 0.2rem 0.6rem;
+  font-family: var(--face-mono);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.switch a {
+  color: var(--case-ink-2);
+}
+
+.switch a:hover {
+  color: var(--case-ink);
+}
+
+.switch [aria-current="true"] {
+  background: var(--case-ink);
+  color: var(--case);
+  font-weight: 600;
+}
+
+/* Cards on the dial, and the small type around them. */
+.card {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  background: var(--dial);
+}
+
+.card > h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+}
+
+.page > .card {
+  margin-top: 1rem;
+}
+
+.sub {
+  margin: 0 0 0.9rem;
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}
+
+.source {
+  margin: 0.75rem 0 0;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+.source .mono {
+  font-size: 0.95em;
+}
+
+.eyebrow {
+  margin: 0 0 0.6rem;
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.grid2.even {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+@media (max-width: 860px) {
+  .grid2,
+  .grid2.even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account {
+    margin-left: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .mark .leaf {
+    fill: Canvas;
+  }
+
+  .mark .rim,
+  .mark .lens {
+    stroke: CanvasText;
+  }
+
+  .sections a[aria-current="page"],
+  .switch [aria-current="true"] {
+    outline: 2px solid CanvasText;
   }
 }

@@ -1,38 +1,11 @@
-import type { AttributeValue, Span, TraceResponse } from "@/lib/types";
+import { treeOrder } from "@/lib/trace-summary";
+import type { AttributeValue, TraceResponse } from "@/lib/types";
 
 import styles from "./TraceView.module.css";
 
 // A question's spans, as the agent's GET /v1/traces/{id} gives them: each under its parent,
 // with its kind, start, duration and attributes. Every value is a text child, so names and
 // attributes show as text whatever they hold.
-
-interface Row {
-  span: Span;
-  depth: number;
-}
-
-/** The spans in tree order: each parent, then its children by start time. */
-export function inTreeOrder(spans: Span[]): Row[] {
-  const ids = new Set(spans.map((span) => span.span_id));
-  const children = new Map<string | null, Span[]>();
-  for (const span of spans) {
-    const parent = span.parent_id !== null && ids.has(span.parent_id) ? span.parent_id : null;
-    children.set(parent, [...(children.get(parent) ?? []), span]);
-  }
-  const rows: Row[] = [];
-  const seen = new Set<string>();
-  const visit = (parent: string | null, depth: number): void => {
-    const found = [...(children.get(parent) ?? [])].sort((a, b) => a.start.localeCompare(b.start));
-    for (const span of found) {
-      if (seen.has(span.span_id)) continue;
-      seen.add(span.span_id);
-      rows.push({ span, depth });
-      visit(span.span_id, depth + 1);
-    }
-  };
-  visit(null, 0);
-  return rows;
-}
 
 function formatValue(value: AttributeValue): string {
   return typeof value === "string" ? value : String(value);
@@ -41,7 +14,7 @@ function formatValue(value: AttributeValue): string {
 const DEPTH_CLASSES = [styles.depth0, styles.depth1, styles.depth2, styles.depth3, styles.depth4, styles.depth5];
 
 export function TraceView({ trace }: { trace: TraceResponse }) {
-  const rows = inTreeOrder(trace.spans);
+  const rows = treeOrder(trace.spans);
   return (
     <section aria-label="Spans">
       <p className={styles.summary}>

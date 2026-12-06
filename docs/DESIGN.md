@@ -1,6 +1,6 @@
 # The web app's design language
 
-The web app uses the owner's own design language, *designtheory*: its first direction, as the owner chose it. The values live in one place, the custom properties at the top of [web/app/globals.css](../web/app/globals.css). This page says how ClaimLens applies them. The decisions behind it are D314 to D316.
+The web app uses the owner's own design language, *designtheory*: its first direction, as the owner chose it. The values live in one place, the custom properties at the top of [web/app/globals.css](../web/app/globals.css). This page says how ClaimLens applies them. The decisions behind it are D314 to D316, and D318 to D323 for the pages and charts.
 
 ## Two climates
 
@@ -14,11 +14,29 @@ Every colour is an OKLCH value from the language's palette.
 ## The rules ClaimLens keeps
 
 - **Light marks state only.** The four signals are alert, caution, live and done. Each shows as a glyph in its colour beside a word set in ink. The word carries the meaning, so the glyph is hidden from screen readers. Nothing else on the page is coloured: a span's kind in a trace is a category, not a state, so its label carries no colour.
-- **Gold marks the record in focus only.** Here that is an answer: a gilt seam runs under its title. A refusal, an error or a question back from the agent is not a record, so it gets a plain line instead.
+- **Gold marks the record in focus only.** Here that is an answer: a gilt seam runs under its title, and a seal in gold leaf sits beside it. A refusal, an error or a question back from the agent is not a record, so it gets a plain line instead, and no seal. The brand's mark is the one other gold on the page.
 - **A signal follows its local ground.** By day, anything inside the dark case takes the night values.
 - **The one commit action on a screen is a block of ink.** That is Ask, or Send reply when the agent asks for a detail, or the hosted login. Every other button is a hairline, including the three roles on the local login page.
 - **Success is a check and a word.** The check is lit blue-green (mint at night) for four seconds, then settles to ink. The word stays.
 - **Green is not a signal colour.**
+
+## Pages
+
+- **Overview (`/`, public).** What ClaimLens is, then six figures, the same question asked as each role, how a question flows, accuracy against cost and the red team. The policy server's step in the flow is set in the case's lacquer: it is the hop the design is about.
+- **Ask (`/ask`, login).** The question box with three example questions for the role, the answer as the record in focus, and a side panel for the answer: role, model, time, cost, tokens, steps and a small timeline, from the question's own trace.
+- **Evaluation (`/evaluation`, public).** The development and held-out sets, as two links that read as one control. Each set has the scatter, what the benchmark asks, every setup with its interval, the red team and the CI gate.
+- **Trace (`/traces/{id}`, login).** Where the time went, as a timeline, then every span's attributes.
+
+Every figure on the public pages comes from `web/lib/results-summary.json`, which `scripts/web_summary.py` writes from `results/` (D319). None is typed into a page.
+
+## Charts
+
+- **Thin marks in the inks, with a recessive grid.** Colour is kept for state: caution for an over-refusal, alert for an attack that got through.
+- **Shape tells the system, and a label tells the model.** The setup the app runs is filled and ringed. Whiskers are 95% intervals.
+- **Every length is an SVG attribute,** never a style attribute. A bar is an SVG stretched to its cell (D320).
+- **A mark's tooltip is its own `<title>`.** The evaluation table holds every number the scatter draws.
+- **On a phone,** only the setup the app runs keeps its label on the scatter.
+- **An answer's chart** appears only when its table reads as one bar chart (D321).
 
 ## Faces
 
@@ -26,7 +44,7 @@ Every colour is an OKLCH value from the language's palette.
 |---|---|
 | Cinzel | The app's name, page titles, and the title of the record in focus |
 | IBM Plex Sans | All civic text: questions, answers, labels and notes |
-| JetBrains Mono | Identifiers, SQL, role names, request ids, the character count, and timings |
+| JetBrains Mono | Identifiers, SQL, role names, request ids, the character count, timings, and chart text |
 
 **Long titles.** Cinzel sets a title of up to 32 characters, and only in the scripts it has. A longer question gets the short title "Your question" in Cinzel, with the question itself below it in the civic face.
 
@@ -49,6 +67,6 @@ An error from the web app itself shows as the alert state, and a login notice as
 ## What the design must not break
 
 - **No inline styles,** since the content security policy forbids them. Every style is in a stylesheet.
-- **No `<svg>` in the result or trace views.** The test for injected markup forbids it there. So the glyphs are CSS masks over empty spans, drawn from the language's 16-pixel signal shapes in `web/app/components/signals/`.
-- **The test ids the tests use:** `status`, `answer`, `result-table`, `metric`, `sql-N`, `role`, `spans` and `login-ROLE`. The names the end-to-end tests click must also stay: Ask, Send reply, Trace and Log out.
+- **No `<svg>` of the record's own in the result or trace views.** The test for injected markup forbids it there. So the glyphs and the seal are CSS masks over empty spans, drawn from shapes in `web/app/components/signals/` and `web/app/components/seal/`. The answer's chart is a slot that the ask form fills, and it has its own injection test (D321).
+- **The test ids the tests use:** `status`, `answer`, `result-table`, `result-chart`, `metric`, `sql-N`, `role`, `spans` and `login-ROLE`. The names the end-to-end tests click must also stay: Ask, Send reply, Trace, Log out, and the sections' Evaluation link.
 - **Forced colours** (Windows high contrast): glyphs, the gilt seam and the state edges fall back to the system's text colour.

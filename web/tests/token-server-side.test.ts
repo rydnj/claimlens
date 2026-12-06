@@ -119,7 +119,7 @@ describe("the token never leaves the server", () => {
       request(`${CLOUD_APP}/api/auth/callback?code=c-123&state=st-123`, { cookie: `__Host-cl_login=${pending}` }),
     );
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(`${CLOUD_APP}/`);
+    expect(response.headers.get("location")).toBe(`${CLOUD_APP}/ask`);
     const shown = await visible(response);
     expectNoToken(shown, access);
     expectNoToken(shown, id);

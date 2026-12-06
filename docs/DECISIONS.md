@@ -2555,3 +2555,99 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - keeping the test's rule, and dropping the supervisor's key from its views;
   - checking against the mock alone.
 - **Why:** the rule came from the mock's canned answer, not from the policy. The key is the supervisor's own surrogate: it cannot be linked to the analyst's key or to a Synthea id without a key only the build holds. A mock cannot show which columns a real model chooses; only the real stack can, which is why the review asked for this run (M3, D313).
+
+### D318. The overview and the evaluation are public pages; asking and traces still need a login
+- **Choice:** the web app has four pages:
+  - the overview, at `/`;
+  - Ask, at `/ask`;
+  - Evaluation, at `/evaluation`;
+  - a trace, at `/traces/{id}`.
+
+  The overview and the evaluation need no login. They show only the committed aggregates in `results/` (D319), never the database, and they make no call to the agent. Asking, traces and every API route but `/api/healthz` still need a login, as before. A login now lands on `/ask` instead of `/`.
+- **Alternatives:**
+  - every page behind the login, as before;
+  - the figures in the README only, with the app a bare question box.
+- **Why:** a visitor should see what ClaimLens is and what it was measured to do before choosing a demo login. The owner found the bare question box empty and asked for a dashboard, and approved a mockup of these pages. The public pages hold nothing the public repository does not already hold, so a login would protect nothing. They also cost nothing to serve, since they never reach the model.
+
+### D319. The pages' figures come from a generated file, which a unit test holds to the results
+- **Choice:** `scripts/web_summary.py` reads seven files in `results/`:
+  - the dataset manifest;
+  - the benchmark summary;
+  - the evaluation grid;
+  - the red team's final run;
+  - the per-role end-to-end record;
+  - the leaky change's CI record;
+  - the green CI record.
+
+  It writes `web/lib/results-summary.json`, which the web imports at build time. `tests/unit/test_web_summary.py` fails when the committed file differs from a fresh build. The setup the app runs is read from the agent's settings, and the CI gate's thresholds from `evals/gate.py`.
+- **Alternatives:**
+  - the web reading `results/` at run time;
+  - the numbers typed into the pages;
+  - the approved mockup committed as it was.
+- **Why:**
+  - The web image is built from `web/` alone, so it has no `results/` to read at run time.
+  - Typed numbers would break CLAUDE.md's rule that every figure comes from a file in `results/`.
+  - The mockup's numbers were typed by hand. One of them was also wrong: its chart of what the benchmark asks counted the 200 reviewed candidates, while the benchmark is the 150 items drawn from them. The generator reads each tier's quota instead, and a test checks that the quotas add up to 150.
+  - Importing at build time gives the figures types, and costs nothing when a page is served.
+
+### D320. The charts are SVG drawn by the app's own code, with every length in an attribute
+- **Choice:** five small components draw the charts:
+  - the accuracy-against-cost scatter;
+  - the red team's stacked bars;
+  - the benchmark's bars;
+  - the interval bars in the evaluation table;
+  - the trace timeline.
+
+  The server renders them, so they need no script. Every position and length is an SVG attribute. A bar is an SVG stretched to its cell, its length in hundredths. A mark's tooltip is its own `<title>`. On a phone, only the setup the app runs keeps its label on the scatter; the legend names the shapes, and the evaluation table lists every setup.
+- **Alternatives:**
+  - a chart library, such as Recharts, Chart.js or D3;
+  - HTML bars sized by `style` attributes, as the mockup drew them;
+  - drawing on a canvas.
+- **Why:** the content security policy's `style-src 'self'` forbids style attributes. Chart libraries set them, or draw with scripts, and would add dependencies to audit. Geometry attributes are not styles, so the policy holds unchanged, and the pages work with scripts off. The language's rules carry over: thin marks in the inks, and colour only for state. That colour is caution for an over-refusal and alert for an attack that got through.
+
+### D321. An answer gets a chart only when its table reads as one, and its checks claim only what the answer shows
+- **Choice:** beside the table, a bar chart is drawn only when the table reads as one (`web/lib/result-chart.ts`):
+  - it has 2 to 25 rows;
+  - its first column that is not a figure gives every row a different label;
+  - its last figure column holds numbers of zero or more in every row.
+
+  "What the policy checked" is built from the answer's own fields (`web/lib/policy-checks.ts`):
+  - the queries the policy server ran or refused, with its reasons;
+  - the cells that small-count suppression hid;
+  - what the answer check removed;
+  - whether every number in the answer is in the result.
+
+  The chart and the checks are slots that the ask form fills. The record's own markup holds no SVG, so `tests/plain-text.test.tsx` is unchanged, and each new component has its own injection test (`web/tests/charts-plain-text.test.tsx`).
+- **Alternatives:**
+  - charting the first numeric column of any table;
+  - asking the model to choose a chart;
+  - a fixed list of the policy's controls under every answer.
+- **Why:**
+  - A chart that misleads is worse than none: a label shown twice, or a year drawn as a length.
+  - A chart the model chose would cost a call, and it would let model output decide markup.
+  - A fixed list would claim checks the answer cannot show. Every line here traces to a field of the response.
+
+### D322. The answer's side panel reads the question's own trace
+- **Choice:** after an answer, the panel fetches the question's trace through the web's `/api/traces/{id}`, which only its asker can read. The trace gives:
+  - the model;
+  - the cost;
+  - the tokens;
+  - the steps;
+  - a small timeline.
+
+  The time shown is the browser's own wait.
+- **Alternatives:**
+  - adding usage to the answer the web passes on;
+  - a new agent endpoint for an answer's usage.
+- **Why:** neither the agent API nor the web's answer changes. The trace page already shows these values to the same user, so nothing new is exposed. Spans hold no rows and no answer text.
+
+### D323. Example questions only fill the box, and the local login gets a role switch
+- **Choice:** each role has three example questions about what its own views hold (`web/lib/examples.ts`). Clicking one fills the question box. The overview's box sends its question to `/ask?q=`, which also only fills the box. Nothing is asked until the user presses Ask. With the local login only, the header holds a switch between the three roles: each link logs in again as that role, and it is never prefetched.
+- **Alternatives:**
+  - asking straight from the address;
+  - examples drawn from the benchmark;
+  - a role switch on the deployed app too.
+- **Why:**
+  - A question asked from the address would let any link ask, and spend, on a user's behalf.
+  - Benchmark items stay out of the app, so the app cannot become a copy of the benchmark.
+  - Deployed, each demo login has one role (D310), so a switch there would mean logging out and in.

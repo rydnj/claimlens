@@ -1,0 +1,44 @@
+.figure {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 11px;
+}
+
+.chart .label {
+  fill: var(--ink-2);
+}
+
+.bar {
+  fill: var(--ink-2);
+}
+
+g:hover .bar {
+  fill: var(--ink);
+}
+
+.caption {
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .bar {
+    fill: CanvasText;
+  }
+}

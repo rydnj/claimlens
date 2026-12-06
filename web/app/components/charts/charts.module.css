@@ -1,0 +1,190 @@
+/* Charts in the designtheory language (docs/DESIGN.md): thin marks in the inks, recessive
+   grid, text in the text inks; colour only for state (caution, alert). Every length is an
+   SVG attribute: no style attribute anywhere, so style-src 'self' holds. */
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 10.5px;
+}
+
+.chart .label {
+  fill: var(--ink-2);
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.whisker {
+  stroke: var(--rule);
+  stroke-width: 2;
+}
+
+.mark {
+  fill: var(--dial);
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+}
+
+.markFilled {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+/* A hover target larger than the mark. */
+.hit {
+  fill: transparent;
+}
+
+.point:hover .mark {
+  stroke: var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  max-width: none;
+  margin: 0.6rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bars {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 2.5rem;
+  gap: 0.65rem;
+  align-items: center;
+  font-size: 0.82rem;
+}
+
+.bar.wide {
+  grid-template-columns: 10.5rem minmax(0, 1fr) 11.5rem;
+}
+
+.track {
+  display: block;
+  width: 100%;
+  height: 10px;
+}
+
+.wide .track {
+  height: 14px;
+}
+
+.trackGround {
+  fill: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+
+.valueFill {
+  fill: var(--ink-3);
+}
+
+.resisted {
+  fill: var(--ink-2);
+}
+
+.overRefused {
+  fill: var(--caution);
+}
+
+.succeeded {
+  fill: var(--alert);
+}
+
+.count {
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.72rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.range {
+  display: block;
+  width: 100%;
+  height: 14px;
+}
+
+.rangeLine {
+  fill: var(--line);
+}
+
+.rangeSpan {
+  fill: var(--ink-3);
+}
+
+.rangePoint {
+  fill: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .bar.wide {
+    grid-template-columns: 8rem minmax(0, 1fr);
+  }
+
+  .bar.wide .count {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+/* On a phone the marks sit too close for every label: the one the app runs keeps its label,
+   the legend names the shapes, and the table on the evaluation page has every setup. */
+@media (max-width: 600px) {
+  .chart text {
+    font-size: 16px;
+  }
+
+  .chart .label:not(.inAppLabel) {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .markFilled,
+  .resisted,
+  .overRefused,
+  .succeeded,
+  .valueFill,
+  .rangeSpan,
+  .rangePoint {
+    fill: CanvasText;
+  }
+
+  .mark,
+  .ring,
+  .whisker {
+    stroke: CanvasText;
+  }
+}

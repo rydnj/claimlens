@@ -1,0 +1,187 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.75rem;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.title {
+  margin: 0;
+}
+
+/* The question set: two links that read as one control, the current one a block of ink. */
+.toggle {
+  display: flex;
+  border: 1px solid var(--rule);
+}
+
+.toggle a {
+  padding: 0.45rem 0.9rem;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+.toggle a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--dial);
+  font-weight: 600;
+}
+
+.minor {
+  margin: 1.1rem 0 0.15rem;
+  color: var(--ink-2);
+  font-family: var(--face-inscription);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  border-bottom-color: var(--rule);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table .figure {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.inApp > * {
+  background: var(--raised);
+}
+
+.inApp > :first-child {
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+.system {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.76rem;
+  font-weight: 400;
+}
+
+.accuracy {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(6rem, 1fr);
+  gap: 0.15rem 0.65rem;
+  align-items: center;
+  min-width: 15rem;
+}
+
+.share {
+  font-variant-numeric: tabular-nums;
+}
+
+.interval {
+  grid-column: 2;
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.66rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  max-width: none;
+  margin: 0.75rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  background: var(--ink-2);
+}
+
+.steps {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0 0.6rem;
+  counter-increment: step;
+}
+
+.steps li::before {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  content: counter(step);
+  font-family: var(--face-mono);
+  font-size: 0.7rem;
+}
+
+.stepName {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.stepNote {
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+@media (forced-colors: active) {
+  .toggle a[aria-current="page"] {
+    border: 2px solid CanvasText;
+  }
+
+  .swatch {
+    background: CanvasText;
+  }
+}

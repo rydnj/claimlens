@@ -60,7 +60,7 @@ for (const [role, expected] of Object.entries(EXPECTED)) {
     const login = await page.goto("/login");
     expect(login?.headers()["content-security-policy"]).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+'/);
     await page.getByTestId(`login-${role}`).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/ask$/);
     await expect(page.getByTestId("role")).toContainText(role);
 
     await page.getByRole("textbox", { name: "Question", exact: true }).fill(QUESTION);
