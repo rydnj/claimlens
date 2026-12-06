@@ -111,10 +111,15 @@ def test_both_cost_experiments_carry_their_saving_and_accuracy_change() -> None:
     experiments = {row["name"]: row for row in web_summary.build()["experiments"]}
     assert sorted(experiments) == ["caching", "routing"]
     for name, shown in experiments.items():
-        source = _load(web_summary.EXPERIMENTS / f"{name}.json")["result"]
+        record = _load(web_summary.EXPERIMENTS / f"{name}.json")
+        source = record["result"]
         assert shown["saving_share"] == source["saving_share"]
         assert shown["accuracy_change_points"] == source["accuracy_change_points"]
         assert shown["kept"] is source["saving_counts"]
+        # The costs each saving is measured between, so two savings that round alike
+        # still read as two experiments.
+        assert shown["cost_before_usd"] == float(record["before"]["cost_per_question_usd"])
+        assert shown["cost_after_usd"] == float(record["after"]["cost_per_question_usd"])
 
 
 def test_each_model_s_final_red_team_run_is_carried_once() -> None:

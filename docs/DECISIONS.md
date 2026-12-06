@@ -2679,7 +2679,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - the prose holds no digit.
 
   Every figure on the page comes from `web/lib/results-summary.json` (D319), which gains:
-  - the caching and routing experiments;
+  - the caching and routing experiments, with each one's cost per question before and after;
   - each model's final red-team run, and the direct run;
   - small-cell suppression's shares;
   - the number of decisions in this file;
@@ -2691,7 +2691,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - the page reading DECISIONS.md and the code at build time.
 - **Why:**
   - A renamed decision or a moved file now fails a test, instead of leaving a stale card or a dead link.
-  - With no digit allowed in the prose, a number can reach the page only through the results summary, so CLAUDE.md's rule holds here as on the other pages.
+  - With no digit allowed in the prose, a measured number can reach the page only through the results summary, so CLAUDE.md's rule holds here as on the other pages. The page types only configuration values: versions, such as PostgreSQL 17, and the intervals' 95% level.
   - Parsing DECISIONS.md at build time would tie the web's build to the markdown's shape, and the web image is built from `web/` alone (D319).
   - The deploy's state is read, never assumed. The page says the AWS stack is written and not deployed until `results/deploy/live_check.json` records a passing live check.
 

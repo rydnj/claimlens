@@ -213,6 +213,8 @@ def _experiments() -> list[dict[str, Any]]:
                 "max_drop_points": record["gate"]["max_accuracy_drop_points"],
                 # A saving counts only within the gate; caching is in the agent, routing is not.
                 "kept": result["saving_counts"],
+                "cost_before_usd": float(record["before"]["cost_per_question_usd"]),
+                "cost_after_usd": float(record["after"]["cost_per_question_usd"]),
             }
         )
     return rows

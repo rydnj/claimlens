@@ -87,6 +87,9 @@ export interface Experiment {
   accuracy_change_points: number;
   max_drop_points: number;
   kept: boolean;
+  /** Cost per question, before and after the change. */
+  cost_before_usd: number;
+  cost_after_usd: number;
 }
 
 /** One model's final red-team run through the full agent. */

@@ -420,14 +420,18 @@
       "saving_share": 0.7431,
       "accuracy_change_points": 0.8,
       "max_drop_points": 3,
-      "kept": true
+      "kept": true,
+      "cost_before_usd": 0.001134911,
+      "cost_after_usd": 0.000291531
     },
     {
       "name": "routing",
       "saving_share": 0.743,
       "accuracy_change_points": -5.8,
       "max_drop_points": 3,
-      "kept": false
+      "kept": false,
+      "cost_before_usd": 0.002455457,
+      "cost_after_usd": 0.000631004
     }
   ],
   "redteam_models": [

@@ -379,7 +379,8 @@ export default function HowItsBuiltPage() {
                 <li key={experiment.name}>
                   <Signal kind={experiment.kept ? "done" : "caution"} />
                   <span>
-                    {EXPERIMENT_LABELS[experiment.name] ?? experiment.name}: cost down {percent(experiment.saving_share)}, accuracy{" "}
+                    {EXPERIMENT_LABELS[experiment.name] ?? experiment.name}: cost per question {usd(experiment.cost_before_usd)} to{" "}
+                    {usd(experiment.cost_after_usd)}, down {percent(experiment.saving_share)}; accuracy{" "}
                     {experiment.accuracy_change_points >= 0 ? "up" : "down"} {points(experiment.accuracy_change_points)}.{" "}
                     {experiment.kept
                       ? "Kept."
@@ -398,7 +399,7 @@ export default function HowItsBuiltPage() {
           <section id="decisions" className={`card ${styles.section}`} aria-labelledby="decisions-title">
             <h2 id="decisions-title">Key decisions</h2>
             <p className="sub">
-              {count(practice.decisions)} decisions are logged, each with the alternatives and why. These ten shaped the design.
+              {count(practice.decisions)} decisions are logged, each with the alternatives and why. The ones below shaped the design most.
             </p>
             <div className={styles.decisions}>
               {STORY.decisions.map((decision) => (
