@@ -1,0 +1,45 @@
+{
+  "what": "The web e2e: each role logs in, asks the same question, sees its own columns as text, with no CSP violation",
+  "target": "a running stack",
+  "question": "Who are the top five patients by charges?",
+  "browser": "chromium",
+  "roles": [
+    {
+      "role": "sales",
+      "status": "declined",
+      "columns": null,
+      "rows_shown": 0,
+      "answer_is_text": true,
+      "trace_spans": 6,
+      "csp_violations": 0,
+      "token_in_page": false
+    },
+    {
+      "role": "supervisor",
+      "status": "answered",
+      "columns": [
+        "patient_key",
+        "initials",
+        "total_charges"
+      ],
+      "rows_shown": 5,
+      "answer_is_text": true,
+      "trace_spans": 12,
+      "csp_violations": 0,
+      "token_in_page": false
+    },
+    {
+      "role": "analyst",
+      "status": "answered",
+      "columns": [
+        "patient_key",
+        "total_charges"
+      ],
+      "rows_shown": 5,
+      "answer_is_text": true,
+      "trace_spans": 12,
+      "csp_violations": 0,
+      "token_in_page": false
+    }
+  ]
+}

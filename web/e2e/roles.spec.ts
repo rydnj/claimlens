@@ -12,7 +12,9 @@ import { JWT_SHAPE, MOCK, watchCsp } from "./support";
 // analyst patient keys and never initials, and sales is declined, with no table. The mock
 // answers exactly so; a real model may word its answer and name its columns its own way,
 // so against a stack the checks are on the identifying columns alone, and sales may also
-// get a summary answer, as long as it holds no patient column.
+// get a summary answer, as long as it holds no patient column. A supervisor may also see
+// its own patient_key: POLICY.md section 4 gives both trusted roles per-role keyed
+// surrogates, unrelated between roles, so only initials tell the two roles apart.
 
 const QUESTION = "Who are the top five patients by charges?";
 
@@ -27,7 +29,7 @@ interface Expected {
 
 const EXPECTED: Record<"sales" | "supervisor" | "analyst", Expected> = {
   sales: { mock: "declined", real: ["declined", "answered"], include: [], exclude: ["initials", "patient_key"] },
-  supervisor: { mock: "answered", real: ["answered"], include: ["initials"], exclude: ["patient_key"] },
+  supervisor: { mock: "answered", real: ["answered"], include: ["initials"], exclude: [] },
   analyst: { mock: "answered", real: ["answered"], include: ["patient_key"], exclude: ["initials"] },
 };
 

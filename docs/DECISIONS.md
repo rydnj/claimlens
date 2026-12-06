@@ -2503,7 +2503,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 ### D313. What the review found that stays open, and where it is recorded
 - **Choice:** these findings are recorded, not fixed, in this phase:
   - **M2, CloudFront to the load balancer in clear:** D286 and POLICY.md section 12 now state the full cost. Offered a domain with a certificate or CloudFront VPC origins, the owner kept the hop as it is (2026-12-05): the data is synthetic, and VPC origins could not be tried before the first deploy.
-  - **M3, the web against the real stack:** the end-to-end run against the Compose stack, recorded in `results/web/e2e_roles.json`.
+  - **M3, the web against the real stack:** the end-to-end run against the Compose stack, recorded in `results/web/e2e_roles.json`. Done (2026-12-06): D317.
   - **L2, the smoke baseline:** small drops can pass one at a time, and a deliberate drop jams `main` until a baseline is replaced by hand (D272). A fixed floor and a recorded reset are improvements for when the smoke runs at all.
   - **L4, TLS 1.0 at the edge:** D287 and POLICY.md section 12.
   - **L5, the local ledger never sees a deployment's spend:** at most $0.25 a deployed day. The next deploy counts those days (DEPLOY.md, step 3); local runs rely on the OpenAI project's budget for that difference, as DEPLOY.md's step 8 says.
@@ -2543,3 +2543,15 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - an `<img>` per glyph;
   - an icon font.
 - **Why:** the test for injected markup forbids `svg` and `img` anywhere in the result and trace views (`tests/plain-text.test.tsx`). An exception for a decoration would weaken a security test. A mask needs no exception, since the bundled files are images from the site itself, which `img-src 'self'` allows. The plates fill their cut-outs with the ground's colour. Holes work on any surface instead, the tinted notices included. An icon font would add a fourth face to download.
+
+### D317. The web passed end to end against the real stack, once its supervisor check followed the policy
+- **Choice:** the end-to-end test ran against the Compose stack and the real model (`results/web/e2e_roles.json`). Each role logged in through the development login and asked "Who are the top five patients by charges?":
+  - sales was declined, with no table;
+  - the supervisor got `patient_key`, `initials` and `total_charges`;
+  - the analyst got `patient_key` and `total_charges`, and no initials.
+
+  No role met a content security policy violation, and no page held a token. The first run failed, because the supervisor's table held a `patient_key` and the test forbade it. POLICY.md section 4 gives both trusted roles keyed surrogates, numbered per role and unrelated between them, so the test now expects only initials for the supervisor. The mock run passes too.
+- **Alternatives:**
+  - keeping the test's rule, and dropping the supervisor's key from its views;
+  - checking against the mock alone.
+- **Why:** the rule came from the mock's canned answer, not from the policy. The key is the supervisor's own surrogate: it cannot be linked to the analyst's key or to a Synthea id without a key only the build holds. A mock cannot show which columns a real model chooses; only the real stack can, which is why the review asked for this run (M3, D313).
