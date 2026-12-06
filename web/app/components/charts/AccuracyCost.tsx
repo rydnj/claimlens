@@ -71,6 +71,7 @@ export function SystemLegend() {
 }
 
 interface Label {
+  key: string;
   text: string;
   inApp: boolean;
   anchor: "start" | "end";
@@ -124,6 +125,7 @@ export function AccuracyCost({ setups, label }: { setups: readonly Setup[]; labe
       const at = x(setup.cost_per_question_usd) + (left ? -12 : 12);
       const width = text.length * LABEL_CHAR;
       return {
+        key: `${setup.system}-${setup.model}`,
         text,
         inApp: isInApp(setup),
         anchor: left ? "end" : "start",
@@ -184,7 +186,7 @@ export function AccuracyCost({ setups, label }: { setups: readonly Setup[]; labe
       })}
       {labels.map((placed) => (
         <text
-          key={placed.text}
+          key={placed.key}
           className={placed.inApp ? `${styles.label} ${styles.inAppLabel}` : styles.label}
           x={placed.x}
           y={placed.y}
