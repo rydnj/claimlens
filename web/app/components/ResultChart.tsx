@@ -9,9 +9,9 @@ import styles from "./ResultChart.module.css";
 
 const WIDTH = 420;
 const ROW = 26;
-const LABEL_WIDTH = 96;
-const BAR_WIDTH = 250;
-const LABEL_CHARS = 13;
+const LABEL_WIDTH = 120;
+const BAR_WIDTH = 228;
+const LABEL_CHARS = 12;
 
 function shortLabel(label: string): string {
   const chars = [...label];

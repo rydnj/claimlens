@@ -68,6 +68,7 @@
 
 .table tbody th {
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .table tbody tr:last-child > * {
@@ -91,6 +92,7 @@
 .system {
   display: block;
   color: var(--ink-3);
+  white-space: normal;
   font-size: 0.76rem;
   font-weight: 400;
 }

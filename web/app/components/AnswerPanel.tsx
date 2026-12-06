@@ -31,7 +31,9 @@ function Steps({ steps }: { steps: readonly string[] }) {
   return (
     <ol className={styles.steps}>
       {steps.map((step, index) => (
-        <li key={`${index}-${step}`}>{step}</li>
+        <li key={`${index}-${step}`}>
+          <span className={styles.step}>{step}</span>
+        </li>
       ))}
     </ol>
   );
@@ -115,8 +117,12 @@ export function AnswerPanel({
         <p className={styles.note}>The trace is not available.</p>
       ) : (
         <>
-          <h3 className={styles.minor}>Steps</h3>
-          <Steps steps={summary.steps} />
+          {summary.steps.length > 0 && (
+            <>
+              <h3 className={styles.minor}>Steps</h3>
+              <Steps steps={summary.steps} />
+            </>
+          )}
           <h3 className={styles.minor}>Timeline, {duration(summary.totalMs)} in the agent</h3>
           <TraceTimeline rows={summary.rows} totalMs={summary.totalMs} mini label="Where the agent's time went" />
         </>

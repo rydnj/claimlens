@@ -35,7 +35,7 @@ Every figure on the public pages comes from `web/lib/results-summary.json`, whic
 - **Shape tells the system, and a label tells the model.** The setup the app runs is filled and ringed. Whiskers are 95% intervals.
 - **Every length is an SVG attribute,** never a style attribute. A bar is an SVG stretched to its cell (D320).
 - **A mark's tooltip is its own `<title>`.** The evaluation table holds every number the scatter draws.
-- **On a phone,** only the setup the app runs keeps its label on the scatter.
+- **On a phone,** the scatter's marks carry no labels: the legend and the ring say which is which. Its axis text grows to stay readable.
 - **An answer's chart** appears only when its table reads as one bar chart (D321).
 
 ## Faces

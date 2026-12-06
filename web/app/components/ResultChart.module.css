@@ -37,6 +37,13 @@ g:hover .bar {
   overflow-wrap: anywhere;
 }
 
+/* On a phone the chart is drawn at two thirds of its size: its text grows to stay readable. */
+@media (max-width: 600px) {
+  .chart text {
+    font-size: 16px;
+  }
+}
+
 @media (forced-colors: active) {
   .bar {
     fill: CanvasText;

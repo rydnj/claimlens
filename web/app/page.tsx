@@ -155,7 +155,7 @@ export default async function OverviewPage() {
               id="overview-question"
               name="q"
               maxLength={MAX_QUESTION_CHARS}
-              placeholder={examples[0]}
+              placeholder="Type a question about the claims"
               autoComplete="off"
             />
             <button type="submit" className="commit">

@@ -380,6 +380,7 @@ button:disabled,
 }
 
 .eyebrow {
+  max-width: none;
   margin: 0 0 0.6rem;
   color: var(--ink-3);
   font-family: var(--face-mono);
@@ -402,6 +403,7 @@ button:disabled,
 .state {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle;
   gap: 0.45rem;
   color: var(--ink);
   font-size: 0.86rem;
@@ -415,6 +417,19 @@ button:disabled,
 
   .account {
     margin-left: 0;
+  }
+
+  .site-header {
+    position: static;
+    gap: 0.15rem 1rem;
+  }
+
+  .sections a {
+    padding: 0.45rem 0.55rem;
+  }
+
+  .sections a:first-child {
+    padding-left: 0;
   }
 }
 

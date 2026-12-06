@@ -171,6 +171,38 @@
   }
 }
 
+/* On a phone a row is two lines, the span and its time, then its bar under both at full
+   width, under an axis as wide. */
+@media (max-width: 600px) {
+  .axis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .axis > :not(.ticks) {
+    display: none;
+  }
+
+  .timeline:not(.mini) .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label duration"
+      "track track";
+    gap: 0.3rem 0.75rem;
+  }
+
+  .timeline:not(.mini) .label {
+    grid-area: label;
+  }
+
+  .timeline:not(.mini) .track {
+    grid-area: track;
+  }
+
+  .timeline:not(.mini) .duration {
+    grid-area: duration;
+  }
+}
+
 @media (forced-colors: active) {
   .model,
   .graph,

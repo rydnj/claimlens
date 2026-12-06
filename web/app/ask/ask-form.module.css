@@ -26,8 +26,10 @@
 }
 
 .chips button {
+  justify-content: flex-start;
   min-height: 0;
   padding: 0.2rem 0.6rem;
+  text-align: left;
   border-color: var(--line);
   color: var(--ink-2);
   font-size: 0.82rem;

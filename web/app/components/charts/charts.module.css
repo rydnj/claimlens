@@ -88,8 +88,26 @@
   font-size: 0.82rem;
 }
 
+/* Label and counts on one line, the bar under both at the card's full width. */
 .bar.wide {
-  grid-template-columns: 10.5rem minmax(0, 1fr) 11.5rem;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "label count"
+    "track track";
+  gap: 0.3rem 0.75rem;
+}
+
+.bar.wide > :first-child {
+  grid-area: label;
+}
+
+.bar.wide .track {
+  grid-area: track;
+}
+
+.bar.wide .count {
+  grid-area: count;
+  white-space: normal;
 }
 
 .track {
@@ -148,25 +166,15 @@
   fill: var(--ink);
 }
 
-@media (max-width: 860px) {
-  .bar.wide {
-    grid-template-columns: 8rem minmax(0, 1fr);
-  }
-
-  .bar.wide .count {
-    grid-column: 2;
-    text-align: left;
-  }
-}
-
-/* On a phone the marks sit too close for every label: the one the app runs keeps its label,
-   the legend names the shapes, and the table on the evaluation page has every setup. */
+/* On a phone the scatter is drawn at half size: its axis text grows to stay readable, and
+   the marks sit too close for labels. The legend names the shapes, the filled and ringed
+   mark is the setup the app runs, and the evaluation table lists every setup. */
 @media (max-width: 600px) {
   .chart text {
-    font-size: 16px;
+    font-size: 21px;
   }
 
-  .chart .label:not(.inAppLabel) {
+  .chart .label {
     display: none;
   }
 }

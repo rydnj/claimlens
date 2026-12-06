@@ -39,7 +39,7 @@
 .steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1.1rem;
+  gap: 0.3rem 0.4rem;
   align-items: center;
   margin: 0 0 0.6rem;
   padding: 0;
@@ -48,18 +48,22 @@
   font-size: 0.72rem;
 }
 
+/* A step and the arrow after it stay on one line when the list wraps. */
 .steps li {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.step {
   padding: 0.05rem 0.4rem;
   border: 1px solid var(--rule);
 }
 
-/* An arrow in the gap before each step after the first. */
-.steps li + li::before {
-  position: absolute;
-  left: -0.95rem;
+/* The arrow is drawn, not text: the list's order already says it, so screen readers skip it. */
+.steps li:not(:last-child)::after {
   color: var(--ink-3);
-  content: "→";
+  content: "→" / "";
 }
 
 .note {

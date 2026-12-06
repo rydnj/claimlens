@@ -200,6 +200,7 @@
 
 .flow {
   display: grid;
+  gap: 0.75rem;
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
@@ -211,17 +212,27 @@
   grid-template-columns: 1.75rem minmax(0, 1fr);
   gap: 0.6rem;
   align-items: start;
-  padding: 0.55rem 0;
+  padding: 0.1rem 0;
 }
 
-/* The line from each hop to the next. */
+/* A rail joins each hop's number to the next one's, under their centres: down the rest of
+   its own row, then across the gap and the next row's top padding. */
+.node:not(:last-child)::after,
 .node + .node::before {
   position: absolute;
-  top: -0.35rem;
-  left: 0.75rem;
-  height: 0.7rem;
+  left: calc(0.75rem - 0.5px);
   border-left: 1px solid var(--rule);
   content: "";
+}
+
+.node:not(:last-child)::after {
+  top: 1.6rem;
+  bottom: 0;
+}
+
+.node + .node::before {
+  top: -0.75rem;
+  height: 0.85rem;
 }
 
 .step {
@@ -249,8 +260,8 @@
 
 /* The policy server: the hop the design is about, in the case's lacquer. */
 .key {
-  margin: 0.25rem -0.75rem;
-  padding: 0.75rem;
+  margin: 0 -0.75rem;
+  padding: 0.75rem calc(0.75rem - 1px);
   border: 1px solid var(--case-rule);
   background: var(--case);
   color: var(--case-ink);
@@ -261,8 +272,32 @@
 }
 
 .key .step {
+  position: relative;
   border-color: var(--case-ink-2);
   color: var(--case-ink-2);
+}
+
+/* The key's box starts 0.75rem further left and has a border, so its rail moves back to stay
+   under the numbers, stops at the border, and goes on inside the box in the case's ink. */
+.node + .node.key::before {
+  top: calc(-0.75rem - 1px);
+  left: calc(1.5rem - 1.5px);
+  height: 0.75rem;
+}
+
+.node + .key .step::before {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: calc(50% - 0.5px);
+  height: 0.75rem;
+  border-left: 1px solid var(--case-ink-2);
+  content: "";
+}
+
+.key:not(:last-child)::after {
+  top: 2.25rem;
+  left: calc(1.5rem - 1.5px);
+  border-color: var(--case-ink-2);
 }
 
 .verdict {

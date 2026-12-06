@@ -8,9 +8,10 @@ import styles from "./charts.module.css";
 // security policy (style-src 'self') holds; each mark's title is its hover tooltip.
 
 const WIDTH = 640;
-const HEIGHT = 340;
-const MARGIN = { left: 48, right: 30, top: 16, bottom: 44 };
+const HEIGHT = 346;
+const MARGIN = { left: 48, right: 30, top: 16, bottom: 54 };
 const LABEL_CHAR = 6.4;
+const LABEL_GAP = 12;
 const LABEL_LINE = 12;
 
 function round(value: number): number {
@@ -73,7 +74,6 @@ export function SystemLegend() {
 interface Label {
   key: string;
   text: string;
-  inApp: boolean;
   anchor: "start" | "end";
   x: number;
   y: number;
@@ -120,14 +120,18 @@ export function AccuracyCost({ setups, label }: { setups: readonly Setup[]; labe
 
   const labels = placeLabels(
     setups.map((setup) => {
-      const left = setup.system === "agent_no_metrics";
+      const cx = x(setup.cost_per_question_usd);
       const text = shortModel(setup.model) + (isInApp(setup) ? " · in the app" : "");
-      const at = x(setup.cost_per_question_usd) + (left ? -12 : 12);
       const width = text.length * LABEL_CHAR;
+      const fitsRight = cx + LABEL_GAP + width <= WIDTH;
+      const fitsLeft = cx - LABEL_GAP - width >= 0;
+      // A label sits right of its mark, the no-metrics agent's left of it (its marks share
+      // the agent's costs), unless that side would take it out of the chart.
+      const left = setup.system === "agent_no_metrics" ? fitsLeft || !fitsRight : fitsLeft && !fitsRight;
+      const at = cx + (left ? -LABEL_GAP : LABEL_GAP);
       return {
         key: `${setup.system}-${setup.model}`,
         text,
-        inApp: isInApp(setup),
         anchor: left ? "end" : "start",
         x: at,
         y: round(y(setup.share) + 3.5),
@@ -148,10 +152,14 @@ export function AccuracyCost({ setups, label }: { setups: readonly Setup[]; labe
           </text>
         </g>
       ))}
-      {ticks.map((tick) => (
+      {ticks.map((tick, index) => (
         <g key={tick}>
           <line className={styles.grid} x1={x(tick)} x2={x(tick)} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} />
-          <text x={x(tick)} y={HEIGHT - MARGIN.bottom + 16} textAnchor="middle">
+          <text
+            x={x(tick)}
+            y={HEIGHT - MARGIN.bottom + 18}
+            textAnchor={index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}
+          >
             {`$${tick}`}
           </text>
         </g>
@@ -187,7 +195,7 @@ export function AccuracyCost({ setups, label }: { setups: readonly Setup[]; labe
       {labels.map((placed) => (
         <text
           key={placed.key}
-          className={placed.inApp ? `${styles.label} ${styles.inAppLabel}` : styles.label}
+          className={styles.label}
           x={placed.x}
           y={placed.y}
           textAnchor={placed.anchor}

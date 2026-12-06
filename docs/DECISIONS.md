@@ -2567,7 +2567,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 - **Alternatives:**
   - every page behind the login, as before;
   - the figures in the README only, with the app a bare question box.
-- **Why:** a visitor should see what ClaimLens is and what it was measured to do before choosing a demo login. The owner found the bare question box empty and asked for a dashboard, and approved a mockup of these pages. The public pages hold nothing the public repository does not already hold, so a login would protect nothing. They also cost nothing to serve, since they never reach the model.
+- **Why:** a visitor should see what ClaimLens is and what it was measured to do before choosing a demo login. The owner found the bare question box empty and asked for a dashboard, and approved a mockup of these pages. The public pages hold nothing the public repository does not already hold, so a login would protect nothing. They also cost nothing to serve, since they never reach the model. Once the pages were built, the owner was asked whether to keep them public or put them behind the login, and chose to keep them public (2026-12-05).
 
 ### D319. The pages' figures come from a generated file, which a unit test holds to the results
 - **Choice:** `scripts/web_summary.py` reads seven files in `results/`:
@@ -2598,7 +2598,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - the interval bars in the evaluation table;
   - the trace timeline.
 
-  The server renders them, so they need no script. Every position and length is an SVG attribute. A bar is an SVG stretched to its cell, its length in hundredths. A mark's tooltip is its own `<title>`. On a phone, only the setup the app runs keeps its label on the scatter; the legend names the shapes, and the evaluation table lists every setup.
+  The server renders them, so they need no script. Every position and length is an SVG attribute. A bar is an SVG stretched to its cell, its length in hundredths. A mark's tooltip is its own `<title>`. On a phone the scatter's marks carry no labels: the legend names the shapes, the filled and ringed mark is the setup the app runs, and the evaluation table lists every setup. A label that would leave the chart sits on the other side of its mark.
 - **Alternatives:**
   - a chart library, such as Recharts, Chart.js or D3;
   - HTML bars sized by `style` attributes, as the mockup drew them;
