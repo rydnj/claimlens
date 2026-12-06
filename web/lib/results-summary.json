@@ -483,16 +483,16 @@
   },
   "tests": {
     "date": "2026-12-06",
-    "total": 3072,
+    "total": 3081,
     "python": {
-      "unit": 2272,
+      "unit": 2275,
       "db": 498,
       "integration": 66,
       "redteam": 72
     },
     "web": {
-      "unit": 154,
-      "e2e": 10
+      "unit": 158,
+      "e2e": 12
     }
   }
 }
