@@ -26,6 +26,7 @@ Every colour is an OKLCH value from the language's palette.
 - **Ask (`/ask`, login).** The question box with three example questions for the role, the answer as the record in focus, and a side panel for the answer: role, model, time, cost, tokens, steps and a small timeline, from the question's own trace.
 - **Evaluation (`/evaluation`, public).** The development and held-out sets, as two links that read as one control. Each set has the scatter, what the benchmark asks, every setup with its interval, the red team and the CI gate.
 - **Trace (`/traces/{id}`, login).** Where the time went, as a timeline, then every span's attributes.
+- **How it's built (`/how-its-built`, public).** For engineers and recruiters: four figures, then the idea, the architecture, a question's path, the defense in depth, how accuracy was measured, the key decisions, how it was built and the stack. On a wide screen a contents list stays beside the sections. Its prose is `web/lib/build-story.json`, which a test holds to the decision log and the code (D324, D325).
 
 Every figure on the public pages comes from `web/lib/results-summary.json`, which `scripts/web_summary.py` writes from `results/` (D319). None is typed into a page.
 
@@ -37,6 +38,12 @@ Every figure on the public pages comes from `web/lib/results-summary.json`, whic
 - **A mark's tooltip is its own `<title>`.** The evaluation table holds every number the scatter draws.
 - **On a phone,** the scatter's marks carry no labels: the legend and the ring say which is which. Its axis text grows to stay readable.
 - **An answer's chart** appears only when its table reads as one bar chart (D321).
+
+## Diagrams
+
+- **Boxes and lanes on the dial, in thin rules.** What holds even if the model is jailbroken, the policy server and the database, sits in the case's lacquer, as the overview's key hop does. By night the case is close to the ground, so the sequence's band lifts toward the ink instead.
+- **Every position is an SVG attribute,** and each box and step is its own `<title>` (D326).
+- **A narrow screen gets the tall architecture,** and the numbered steps in place of the sequence. The hint to hover shows only where a pointer can hover.
 
 ## Faces
 
@@ -68,5 +75,5 @@ An error from the web app itself shows as the alert state, and a login notice as
 
 - **No inline styles,** since the content security policy forbids them. Every style is in a stylesheet.
 - **No `<svg>` of the record's own in the result or trace views.** The test for injected markup forbids it there. So the glyphs and the seal are CSS masks over empty spans, drawn from shapes in `web/app/components/signals/` and `web/app/components/seal/`. The answer's chart is a slot that the ask form fills, and it has its own injection test (D321).
-- **The test ids the tests use:** `status`, `answer`, `result-table`, `result-chart`, `metric`, `sql-N`, `role`, `spans` and `login-ROLE`. The names the end-to-end tests click must also stay: Ask, Send reply, Trace, Log out, and the sections' Evaluation link.
+- **The test ids the tests use:** `status`, `answer`, `result-table`, `result-chart`, `metric`, `sql-N`, `role`, `spans` and `login-ROLE`. The names the end-to-end tests click must also stay: Ask, Send reply, Trace, Log out, Skip to content, and the sections' Evaluation and How it's built links.
 - **Forced colours** (Windows high contrast): glyphs, the gilt seam and the state edges fall back to the system's text colour.

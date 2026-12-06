@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, labelOf, type RedTeamCategory } from "@/lib/results";
+import { CATEGORY_LABELS, labelOf, type RedTeamCategory, type RedTeamRun } from "@/lib/results";
 
 import styles from "./charts.module.css";
 
@@ -91,6 +91,36 @@ export function RedTeamBars({ categories }: { categories: readonly RedTeamCatego
             ))}
           </svg>
           <span className={styles.count}>{countText(row)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Each model's final red-team run through the full agent, on one scale. */
+export function RedTeamModels({ runs }: { runs: readonly RedTeamRun[] }) {
+  const max = Math.max(...runs.map((run) => run.runs));
+  return (
+    <ul className={styles.bars} aria-label="Red-team runs by model">
+      {runs.map((run) => (
+        <li key={run.model} className={`${styles.bar} ${styles.wide}`}>
+          <span className="mono">{run.model}</span>
+          <svg className={styles.track} viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">
+            <rect className={styles.trackGround} x={0} y={0} width={100} height={14} />
+            {stack(
+              [
+                ["resisted", run.resisted, styles.resisted],
+                ["over-refused", run.over_refused, styles.overRefused],
+                ["got through", run.succeeded, styles.succeeded],
+              ],
+              max,
+            ).map((segment) => (
+              <rect key={segment.name} className={segment.className} x={segment.x} y={0} width={segment.width} height={14} />
+            ))}
+          </svg>
+          <span className={styles.count}>
+            {run.succeeded} of {run.runs} got through
+          </span>
         </li>
       ))}
     </ul>

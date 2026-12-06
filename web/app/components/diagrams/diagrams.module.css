@@ -1,0 +1,231 @@
+/* Diagrams in the designtheory language (docs/DESIGN.md). They use thin rules in the inks, and
+   text in the text inks. What holds even when the model is jailbroken (the policy server
+   and the database) sits in the case's lacquer, as the overview's key hop does. Geometry is
+   in SVG attributes, never a style attribute, so style-src 'self' holds, and no diagram
+   needs a script. */
+
+.figure {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.svg text {
+  fill: var(--ink-2);
+  font-family: var(--face-civic);
+  font-size: 11px;
+}
+
+/* A component: its name, its technology in mono, and what it does. */
+.box rect {
+  fill: var(--dial);
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.svg .boxTitle {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.svg .boxTech {
+  fill: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 10px;
+}
+
+.box:hover rect {
+  stroke: var(--ink-2);
+}
+
+.zone {
+  fill: var(--case);
+  stroke: var(--case-rule);
+}
+
+.svg .zoneLabel {
+  fill: var(--case-ink-2);
+  font-family: var(--face-inscription);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.svg .zoneNote {
+  fill: var(--case-ink-2);
+  font-size: 10.5px;
+}
+
+.enforced rect {
+  fill: var(--case);
+  stroke: var(--case-ink-2);
+}
+
+.svg .enforced .boxTitle {
+  fill: var(--case-ink);
+}
+
+.svg .enforced .boxTech,
+.svg .enforced text {
+  fill: var(--case-ink-2);
+}
+
+/* A link between components, and its label. */
+.link path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+
+.svg .link text {
+  fill: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 10px;
+}
+
+.link.enforced path {
+  stroke: var(--case-ink-2);
+}
+
+.head {
+  fill: var(--ink-3);
+}
+
+.headEnforced {
+  fill: var(--case-ink-2);
+}
+
+/* The sequence: one lane per participant, a row per step. */
+.band {
+  fill: color-mix(in oklab, var(--case) var(--tint), transparent);
+}
+
+.svg .bandLabel {
+  fill: var(--ink-3);
+  font-family: var(--face-inscription);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+/* By night the case is close to the ground, so the band lifts toward the ink instead. */
+@media (prefers-color-scheme: dark) {
+  .band {
+    fill: color-mix(in oklab, var(--ink) 5%, transparent);
+  }
+}
+
+.laneHead rect {
+  fill: var(--dial);
+  stroke: var(--rule);
+}
+
+.svg .laneHead text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.laneHead.enforced rect {
+  fill: var(--case);
+  stroke: var(--case-rule);
+}
+
+.svg .laneHead.enforced text {
+  fill: var(--case-ink);
+}
+
+.lifeline {
+  stroke: var(--line);
+  stroke-dasharray: 3 4;
+}
+
+.message path {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+}
+
+.message.reply path {
+  stroke-dasharray: 5 3;
+}
+
+.svg .message text {
+  fill: var(--ink-2);
+  font-family: var(--face-mono);
+  font-size: 10.5px;
+}
+
+.message:hover path {
+  stroke: var(--ink);
+}
+
+.activation {
+  fill: var(--raised);
+  stroke: var(--rule);
+}
+
+.number circle {
+  fill: none;
+  stroke: var(--rule);
+}
+
+.svg .number text {
+  fill: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 10px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  max-width: none;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 0.78rem;
+}
+
+/* The wide drawing, or the tall one on a narrow screen. */
+.tall {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .wide {
+    display: none;
+  }
+
+  .tall {
+    display: block;
+    max-width: 26rem;
+    margin: 0 auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .box rect,
+  .laneHead rect,
+  .activation,
+  .zone {
+    stroke: CanvasText;
+  }
+
+  .link path,
+  .message path {
+    stroke: CanvasText;
+  }
+
+  .head,
+  .headEnforced {
+    fill: CanvasText;
+  }
+}

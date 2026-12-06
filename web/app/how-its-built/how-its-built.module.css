@@ -1,0 +1,740 @@
+/* "How it's built": the project at a glance, for engineers and recruiters. It uses the cards,
+   inks and lacquer of the other pages (docs/DESIGN.md). Every figure comes from results/
+   through lib/results.ts. */
+
+.hero {
+  padding: 0.5rem 0 1.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+  line-height: 1.12;
+}
+
+.lede {
+  max-width: 72ch;
+  margin: 0.8rem 0 0;
+  color: var(--ink-2);
+  font-size: 1.02rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--dial);
+}
+
+.factValue {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.factLabel {
+  font-size: 0.82rem;
+}
+
+.factNote {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
+/* The contents beside the sections on a wide screen, above them on a narrow one. */
+.layout {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+
+.toc {
+  position: sticky;
+  top: 4.75rem;
+  font-size: 0.85rem;
+}
+
+.toc ol {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: block;
+  padding: 0.3rem 0.6rem;
+  border-left: 1px solid var(--line);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.toc a:hover {
+  border-left-color: var(--ink-2);
+  color: var(--ink);
+}
+
+.sections {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.section {
+  scroll-margin-top: 5rem;
+}
+
+.prose {
+  max-width: 72ch;
+  margin: 0.5rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+
+.note {
+  max-width: none;
+  margin: 0.6rem 0 0;
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+
+/* The idea: what is never trusted, and what holds anyway. */
+.trust {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.trust > div {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.trust .held {
+  border-color: var(--case-rule);
+  background: var(--case);
+  color: var(--case-ink);
+}
+
+.trust h3,
+.minor {
+  margin: 0;
+  color: var(--ink-2);
+  font-family: var(--face-inscription);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.trust .held h3 {
+  color: var(--case-ink-2);
+}
+
+/* A heading inside a section: space above, except at the top of a column. */
+.minor {
+  margin-top: 1.2rem;
+}
+
+.evidence .minor {
+  margin-top: 0;
+}
+
+.trust ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+}
+
+.claim {
+  max-width: none;
+  margin: 0.9rem 0 0;
+  font-size: 1.02rem;
+  font-weight: 500;
+}
+
+/* The components under the architecture diagram. */
+.components {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.components li {
+  display: grid;
+  align-content: start;
+  gap: 0.1rem;
+  font-size: 0.82rem;
+}
+
+.componentName {
+  font-weight: 600;
+}
+
+.tech {
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.72rem;
+}
+
+.componentNote {
+  color: var(--ink-2);
+}
+
+/* A question's steps, in words: two columns on a wide screen. */
+.steps {
+  columns: 2;
+  column-gap: 2rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 0.84rem;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.28rem 0;
+  break-inside: avoid;
+  counter-increment: step;
+}
+
+.steps li::before {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  content: counter(step);
+  font-family: var(--face-mono);
+  font-size: 0.68rem;
+}
+
+.hop {
+  display: block;
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.7rem;
+}
+
+/* The controls ledger. */
+.ledgerWrap {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.ledger th,
+.ledger td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ledger thead th {
+  border-bottom-color: var(--rule);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ledger tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ledger tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.ledger .proof {
+  font-family: var(--face-mono);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.evidence {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1rem 1.75rem;
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.evidence p {
+  margin: 0.45rem 0 0;
+  font-size: 0.86rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  max-width: none;
+  margin: 0.6rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  background: var(--ink-2);
+}
+
+.swatch[data-kind="over-refused"] {
+  background: var(--caution);
+}
+
+.swatch[data-kind="got-through"] {
+  background: var(--alert);
+}
+
+.proofs {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+
+.proofs li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+/* Only where a pointer can hover and the drawings, not their lists, are shown. */
+.hoverHint {
+  display: none;
+}
+
+@media (hover: hover) and (min-width: 861px) {
+  .hoverHint {
+    display: inline;
+  }
+}
+
+/* How accuracy was measured: a pipeline of stages. */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.stage + .stage::before {
+  position: absolute;
+  top: 0.85rem;
+  left: -0.5rem;
+  color: var(--ink-3);
+  content: "→" / "";
+  transform: translateX(-50%);
+}
+
+.stageValue {
+  font-family: var(--face-mono);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.stageLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.stageNote {
+  color: var(--ink-2);
+  font-size: 0.76rem;
+}
+
+.experiments {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.experiments li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.honest {
+  max-width: none;
+  margin: 1rem 0 0;
+  padding: 0.55rem 0.8rem;
+  border-left: 2px solid var(--rule);
+  color: var(--ink-2);
+  font-size: 0.84rem;
+}
+
+/* Key decisions: what was chosen, over what, and why. */
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.decision {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.decisionId {
+  margin: 0;
+  font-family: var(--face-mono);
+  font-size: 0.72rem;
+}
+
+.decision h3 {
+  margin: 0.2rem 0 0.55rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.decision dl {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.decision dt {
+  padding-top: 0.15rem;
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.decision dd {
+  margin: 0;
+}
+
+/* How it was built: the phases, then the practices. */
+.phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.phase[data-state="now"] {
+  box-shadow: inset 2px 0 0 var(--live);
+}
+
+.phase[data-state="next"] {
+  border-style: dashed;
+}
+
+.phaseHead {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+}
+
+.phaseNumber {
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.72rem;
+}
+
+.phaseName {
+  font-weight: 600;
+}
+
+.phaseState {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 0.74rem;
+}
+
+.phase p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.credit {
+  max-width: none;
+  margin: 1rem 0 0;
+  font-size: 0.88rem;
+}
+
+/* The stack, by group. */
+.stack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+  margin-top: 0.85rem;
+}
+
+.stack h3 {
+  margin: 0 0 0.4rem;
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+
+.links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.links small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .toc {
+    position: static;
+  }
+
+  .toc ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .toc a {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--line);
+  }
+
+  .toc a:hover {
+    border-color: var(--rule);
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stage:nth-child(3n + 1)::before {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .section {
+    scroll-margin-top: 1rem;
+  }
+
+  .trust,
+  .evidence,
+  .decisions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .components,
+  .phases,
+  .stack,
+  .links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps {
+    columns: 1;
+  }
+}
+
+/* On a phone the ledger's rows become cards, and the pipeline runs down the page. */
+@media (max-width: 600px) {
+  .components,
+  .phases,
+  .stack,
+  .links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pipeline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  .stage + .stage::before {
+    display: block;
+    top: -1.05rem;
+    left: 1rem;
+    content: "↓" / "";
+    transform: none;
+  }
+
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ledger tr {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ledger tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ledger th,
+  .ledger td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ledger td[data-label]::before {
+    display: block;
+    color: var(--ink-3);
+    content: attr(data-label);
+    font-family: var(--face-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .decision dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+
+  .decision dd + dt {
+    margin-top: 0.35rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .swatch {
+    background: CanvasText;
+  }
+
+  .phase[data-state="now"] {
+    outline: 2px solid CanvasText;
+  }
+}

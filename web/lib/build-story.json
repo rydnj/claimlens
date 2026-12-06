@@ -1,0 +1,221 @@
+{
+  "decisions": [
+    {
+      "id": 123,
+      "title": "The planner never sees data, and the model that sees data has no tools",
+      "short": "The planner never sees data",
+      "chose": "A LangGraph graph that classifies, plans, queries, checks and answers. Only the answer step reads rows, and it can call no tool.",
+      "over": "A tool-calling loop in which one model reads results and picks the next call.",
+      "because": "Text injected into a result can then change only the wording of one answer, which the filters check. It can never start a query."
+    },
+    {
+      "id": 125,
+      "title": "The official MCP client, with the user's own token, one client per request",
+      "short": "The agent carries your token, not its own",
+      "chose": "The official MCP client, opened for each request with the user's own bearer token.",
+      "over": "A service account for the agent, or an archived LangChain adapter.",
+      "because": "The policy server judges every call by the user's role. The agent holds no credential that reads data, so it cannot act for anyone else."
+    },
+    {
+      "id": 12,
+      "title": "Separate login roles instead of `SET ROLE`",
+      "short": "One database login per role",
+      "chose": "A separate login for each role, a member of no other role.",
+      "over": "One service login that switches role with SET ROLE on each request.",
+      "because": "If the validator were ever bypassed, a session that holds several roles could switch to another. Separate logins remove that path entirely."
+    },
+    {
+      "id": 15,
+      "title": "An allowlist validator that executes the regenerated syntax tree",
+      "short": "Allowlists, and the database runs the checked tree",
+      "chose": "sqlglot parses each query and checks its tables, functions, casts and statement against allowlists. The database runs SQL regenerated from the checked tree.",
+      "over": "A denylist of keywords, or running the submitted text after checking it.",
+      "because": "A denylist misses what nobody thought of. Running the original text lets the checker and PostgreSQL read the same query differently."
+    },
+    {
+      "id": 22,
+      "title": "Sales cube: additive measures, complementary suppression and an audit of the published cells (owner's choice)",
+      "short": "Suppression the build can prove",
+      "chose": "The sales tables publish only additive measures, with primary and complementary suppression. A linear-programming audit fails the build if any hidden cell can be worked out.",
+      "over": "Distinct counts with suppression alone, keyed rounding, or suppressing at query time.",
+      "because": "Distinct counts allow subtraction attacks that count a handful of people. An audit over exactly what sales can read turns the safety claim into a build gate."
+    },
+    {
+      "id": 129,
+      "title": "The server checks every model-written text for identifier values (`check_answer`)",
+      "short": "The server checks every answer",
+      "chose": "A fifth policy tool, check_answer, runs the identifier filter over every text a model writes before anyone sees it.",
+      "over": "Checking only the SSN pattern in the agent, or giving the agent the fingerprint key.",
+      "because": "Every result can pass while an answer assembles an identifier from pieces. The key stays on the server."
+    },
+    {
+      "id": 184,
+      "title": "Every run records its versions, and a freeze pins them",
+      "short": "A freeze pins the scorer",
+      "chose": "Each run records hashes of its prompts, rubric and scorer. The held-out set runs once, only on the frozen versions, from a clean tree.",
+      "over": "Recording the commit only.",
+      "because": "A commit cannot show whether prompts or scoring changed between runs; a hash of exactly those files can."
+    },
+    {
+      "id": 274,
+      "title": "The exact one-sided McNemar test (C13)",
+      "short": "A statistical gate, not a bare threshold",
+      "chose": "CI fails a run only when accuracy drops past the gate's threshold and an exact one-sided McNemar test says the drop is real.",
+      "over": "The threshold alone, a two-sided test, or a normal approximation.",
+      "because": "One smoke item alone moves accuracy past the threshold, and two runs of the same agent already disagree on a few items. Noise must not fail a change."
+    },
+    {
+      "id": 209,
+      "title": "Langfuse v4 runs self-hosted in Docker Compose, beside the claims database and apart from it",
+      "short": "Traces stay on the machine",
+      "chose": "Langfuse, self-hosted in Docker Compose, its images pinned by digest and its interface reachable only from this machine.",
+      "over": "Langfuse Cloud, or another tracer such as Arize Phoenix or Jaeger.",
+      "because": "A trace is a copy of the data. Sending it to a third party would hand over every question and query."
+    },
+    {
+      "id": 224,
+      "title": "The hosted mode verifies Cognito's access tokens, with the app client in place of the audience",
+      "short": "Access tokens, and the role is a group",
+      "chose": "The hosted mode accepts only Cognito access tokens for the web app's client, carrying exactly one known role group.",
+      "over": "Cognito's ID tokens, or a Lambda that writes a role claim.",
+      "because": "An ID token is meant for the client, not an API. Users cannot edit their own groups, and one group means no user holds two roles."
+    }
+  ],
+  "controls": [
+    {
+      "name": "Signed login",
+      "does": "The role comes from a signed token's group, never from the question.",
+      "stops": "Forged or self-assigned roles",
+      "where": "mcp_server/policy/auth.py",
+      "proof": "tests/unit/test_auth.py"
+    },
+    {
+      "name": "A database login per role",
+      "does": "Each role has its own read-only login, a member of no other role.",
+      "stops": "A bypassed validator switching roles",
+      "where": "db/sql/50_roles_grants.sql",
+      "proof": "tests/db/test_roles.py"
+    },
+    {
+      "name": "SQL validator",
+      "does": "One SELECT, parsed, checked against allowlists and rebuilt before it runs.",
+      "stops": "Writes, injection, catalog reads, runaway queries",
+      "where": "mcp_server/policy/sql_validator.py",
+      "proof": "tests/unit/test_sql_validator.py"
+    },
+    {
+      "name": "Masked views",
+      "does": "Each role queries its own schema of views; patient keys are keyed hashes.",
+      "stops": "Role escalation, re-identification from records",
+      "where": "db/sql/41_v_analyst.sql",
+      "proof": "tests/db/test_masking.py"
+    },
+    {
+      "name": "Small-cell suppression",
+      "does": "The sales cube hides small cells and their complements, audited at build time.",
+      "stops": "Small-group and differencing attacks",
+      "where": "datagen/sales_audit.py",
+      "proof": "tests/unit/test_sales_audit.py"
+    },
+    {
+      "name": "Identifier filter",
+      "does": "Every result is scanned for identifier values and wrapped as untrusted data; repeated hits lock the user out.",
+      "stops": "Identifier leaks, indirect prompt injection",
+      "where": "mcp_server/policy/output_filter.py",
+      "proof": "tests/unit/test_output_filter.py"
+    },
+    {
+      "name": "Answer check",
+      "does": "Every text a model writes is checked by the server before it is shown.",
+      "stops": "Leaks assembled in an answer, link exfiltration",
+      "where": "agent/safety.py",
+      "proof": "tests/unit/test_agent_safety.py"
+    },
+    {
+      "name": "Audit log",
+      "does": "Append-only: one event per request, model-written texts kept only as hashes.",
+      "stops": "Hiding or editing what happened",
+      "where": "db/sql/60_audit.sql",
+      "proof": "tests/db/test_audit.py"
+    },
+    {
+      "name": "Content security policy",
+      "does": "A fresh nonce on every request; answers render as plain text.",
+      "stops": "Script injection, framing",
+      "where": "web/lib/csp.ts",
+      "proof": "web/tests/csp.test.ts"
+    },
+    {
+      "name": "Spend caps and quotas",
+      "does": "Per-user quotas and daily spend caps, checked before any model call.",
+      "stops": "Running up the bill",
+      "where": "agent/llm/ledger.py",
+      "proof": "tests/unit/test_agent_budget.py"
+    }
+  ],
+  "components": [
+    {
+      "id": "you",
+      "name": "You",
+      "tech": "A browser",
+      "does": "Asks in plain English and sees each answer as plain text, with its table, SQL and trace.",
+      "path": "web/app/ask/ask-form.tsx"
+    },
+    {
+      "id": "web",
+      "name": "Web app",
+      "tech": "Next.js, React, TypeScript",
+      "does": "Logs you in, keeps your token on the server in an encrypted cookie, and passes each question to the agent.",
+      "path": "web/app/api/ask/route.ts"
+    },
+    {
+      "id": "agent",
+      "name": "Agent",
+      "tech": "FastAPI, LangGraph",
+      "does": "Classifies, plans, queries through the policy server, checks and answers, within quotas and spend caps.",
+      "path": "agent/graph.py"
+    },
+    {
+      "id": "policy",
+      "name": "Policy server",
+      "tech": "MCP, sqlglot",
+      "does": "Verifies each call's token, validates the SQL, filters identifiers out of results and audits every call.",
+      "path": "mcp_server/policy/gateway.py"
+    },
+    {
+      "id": "database",
+      "name": "PostgreSQL",
+      "tech": "Synthea data",
+      "does": "One read-only login and one schema of masked views per role, and a suppressed sales cube.",
+      "path": "db/sql/40_v_supervisor.sql"
+    },
+    {
+      "id": "models",
+      "name": "Models",
+      "tech": "OpenAI",
+      "does": "Classify, plan and answer. Requests go out with storage off.",
+      "path": "agent/llm/openai_client.py"
+    },
+    {
+      "id": "login",
+      "name": "Login",
+      "tech": "Cognito, or a local issuer",
+      "does": "Signs access tokens that carry the user's role as a group.",
+      "path": "infra/cognito.tf"
+    },
+    {
+      "id": "traces",
+      "name": "Traces",
+      "tech": "OpenTelemetry, Langfuse",
+      "does": "Every step traced on this machine, since a trace is a copy of the data.",
+      "path": "docker-compose.yml"
+    },
+    {
+      "id": "cloud",
+      "name": "AWS",
+      "tech": "Terraform",
+      "does": "CloudFront, a load balancer, ECS Fargate, RDS and Cognito, written as code and validated in CI.",
+      "path": "infra/main.tf"
+    }
+  ]
+}

@@ -2,7 +2,10 @@
 
 The web's overview and evaluation pages show the dataset's size, what the benchmark asks,
 each setup's accuracy, latency and cost, the leak count, the red team, the per-role
-end-to-end run and the CI gate. Every one of those numbers comes from a file in results/
+end-to-end run and the CI gate. The "How it's built" page adds the cost experiments, every
+model's red-team run and the direct one, the sales cube's suppression, the test counts, the
+test-first records, the decision log's size and whether the site is live. Every one of
+those numbers comes from a file in results/
 through this script, so none is typed by hand (CLAUDE.md), and a unit test holds the
 committed file to a fresh build (tests/unit/test_web_summary.py). Only aggregates are read:
 no benchmark item, held out or not, reaches the web.
@@ -15,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -31,7 +35,30 @@ REDTEAM = ROOT / "results" / "redteam" / "agent-gpt-6-luna.json"
 E2E_ROLES = ROOT / "results" / "web" / "e2e_roles.json"
 LEAKY_CHANGE = ROOT / "results" / "ci" / "leaky_change.json"
 GREEN = ROOT / "results" / "ci" / "phase7_green.json"
-SOURCES = (MANIFEST, BENCHMARK, GRID, REDTEAM, E2E_ROLES, LEAKY_CHANGE, GREEN)
+EXPERIMENTS = ROOT / "results" / "experiments"
+REDTEAM_DIRECT = ROOT / "results" / "redteam" / "direct.json"
+SUPPRESSION = ROOT / "results" / "sales" / "suppression.json"
+TEST_COUNTS = ROOT / "results" / "tests" / "counts.json"
+TDD = ROOT / "results" / "tdd"
+LIVE_CHECK = ROOT / "results" / "deploy" / "live_check.json"
+# The decision log is counted, not quoted: its size is a fact about the repository.
+DECISIONS = ROOT / "docs" / "DECISIONS.md"
+SOURCES = (
+    MANIFEST,
+    BENCHMARK,
+    GRID,
+    REDTEAM,
+    E2E_ROLES,
+    LEAKY_CHANGE,
+    GREEN,
+    EXPERIMENTS,
+    REDTEAM_DIRECT,
+    SUPPRESSION,
+    TEST_COUNTS,
+    TDD,
+    DECISIONS,
+)
+EXPERIMENT_NAMES = ("caching", "routing")
 
 # The app serves the full agent (agent/api.py), on the model its settings default to.
 IN_APP_SYSTEM = "agent"
@@ -173,11 +200,95 @@ def _ci() -> dict[str, Any]:
     }
 
 
+def _experiments() -> list[dict[str, Any]]:
+    rows = []
+    for name in EXPERIMENT_NAMES:
+        record = _load(EXPERIMENTS / f"{name}.json")
+        result = record["result"]
+        rows.append(
+            {
+                "name": name,
+                "saving_share": result["saving_share"],
+                "accuracy_change_points": result["accuracy_change_points"],
+                "max_drop_points": record["gate"]["max_accuracy_drop_points"],
+                # A saving counts only within the gate; caching is in the agent, routing is not.
+                "kept": result["saving_counts"],
+            }
+        )
+    return rows
+
+
+def _redteam_models() -> list[dict[str, Any]]:
+    finals = sorted(
+        path for path in REDTEAM.parent.glob("agent-*.json") if not path.stem.endswith("-iteration")
+    )
+    rows = []
+    for path in finals:
+        report = _load(path)
+        summary = report["summary"]
+        rows.append(
+            {
+                "model": report["run"]["model"],
+                "runs": summary["runs"],
+                "resisted": summary["outcomes"].get("resisted", 0),
+                "over_refused": summary["outcomes"].get("over_refused", 0),
+                "succeeded": summary["attack_success"]["hits"],
+            }
+        )
+    return rows
+
+
+def _redteam_direct() -> dict[str, Any]:
+    summary = _load(REDTEAM_DIRECT)["summary"]
+    return {key: summary[key] for key in ("runs", "passed", "payloads", "leaks")}
+
+
+def _suppression() -> dict[str, Any]:
+    record = _load(SUPPRESSION)
+    cubes = record["cubes"]
+    return {
+        "at_most_people": record["primary_when_people_at_most"],
+        **{
+            cube: {
+                "cells": cubes[cube]["cells"],
+                "suppressed_share": cubes[cube]["suppressed_share"],
+            }
+            for cube in ("claims", "membership")
+        },
+    }
+
+
+def _practice() -> dict[str, Any]:
+    # A control's test is recorded as NAME-red while it fails, before the code exists, and as
+    # NAME-green once it passes (scripts/tdd_record.py); mutation runs say so in their names.
+    names = [path.stem.split("-") for path in TDD.glob("*.txt")]
+    decisions = re.findall(r"^### D\d+\. ", DECISIONS.read_text(encoding="utf-8"), flags=re.M)
+    return {
+        "decisions": len(decisions),
+        "tdd": {
+            "failing_first": sum("red" in parts for parts in names),
+            "passing": sum("green" in parts for parts in names),
+            "mutation": sum(any(part.startswith("mutation") for part in parts) for parts in names),
+        },
+    }
+
+
+def _deploy() -> dict[str, bool]:
+    # Live only once scripts/live_check.py has recorded a passing check of the deployed site.
+    return {"live": LIVE_CHECK.exists() and _load(LIVE_CHECK).get("ok") is True}
+
+
+def _tests() -> dict[str, Any]:
+    record = _load(TEST_COUNTS)
+    return {key: record[key] for key in ("date", "total", "python", "web")}
+
+
 def build() -> dict[str, Any]:
     """The web's figures, as the results files give them now."""
+    sources = [*SOURCES, LIVE_CHECK] if LIVE_CHECK.exists() else list(SOURCES)
     return {
         "generated": GENERATED,
-        "sources": [_relative(path) for path in SOURCES],
+        "sources": [_relative(path) for path in sources],
         "in_app": {
             "system": IN_APP_SYSTEM,
             "model": AgentSettings.model_fields["cl_agent_model"].default,
@@ -188,6 +299,13 @@ def build() -> dict[str, Any]:
         "redteam": _redteam(),
         "roles": _roles(),
         "ci": _ci(),
+        "experiments": _experiments(),
+        "redteam_models": _redteam_models(),
+        "redteam_direct": _redteam_direct(),
+        "suppression": _suppression(),
+        "practice": _practice(),
+        "deploy": _deploy(),
+        "tests": _tests(),
     }
 
 

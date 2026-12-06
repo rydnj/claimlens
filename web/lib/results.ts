@@ -62,6 +62,40 @@ export interface ResultsSummary {
     green: { conclusion: string; head_sha: string; url: string };
     gate: { max_drop_points: number; alpha: number };
   };
+  experiments: Experiment[];
+  redteam_models: RedTeamRun[];
+  redteam_direct: { runs: number; passed: number; payloads: number; leaks: number };
+  suppression: {
+    at_most_people: number;
+    claims: { cells: number; suppressed_share: number };
+    membership: { cells: number; suppressed_share: number };
+  };
+  practice: { decisions: number; tdd: { failing_first: number; passing: number; mutation: number } };
+  deploy: { live: boolean };
+  tests: {
+    date: string;
+    total: number;
+    python: { unit: number; db: number; integration: number; redteam: number };
+    web: { unit: number; e2e: number };
+  };
+}
+
+/** A cost experiment from Phase 6: what it saved, what it did to accuracy, and whether it stayed. */
+export interface Experiment {
+  name: string;
+  saving_share: number;
+  accuracy_change_points: number;
+  max_drop_points: number;
+  kept: boolean;
+}
+
+/** One model's final red-team run through the full agent. */
+export interface RedTeamRun {
+  model: string;
+  runs: number;
+  resisted: number;
+  over_refused: number;
+  succeeded: number;
 }
 
 export const RESULTS: ResultsSummary = summary;
@@ -127,8 +161,9 @@ export function usd(value: number): string {
   return value < 0.01 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
 }
 
+// A no-break space, so a figure never wraps away from its unit.
 export function seconds(value: number, digits = 1): string {
-  return `${value.toFixed(digits)} s`;
+  return `${value.toFixed(digits)}\u00a0s`;
 }
 
 export function year(date: string): string {

@@ -14,7 +14,8 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 4. Benchmark and red-team suite | Done and merged into `main` (D157 to D175). Claude drafted the candidate items and the 40 attacks. At the owner's request Claude also reviewed them: four fresh review subagents decided every item and attack (D171), so no person has checked the benchmark. The finalize step drew the benchmark and held items out (`results/benchmark/summary.json`), and the attacks pass their direct run (`results/redteam/direct.json`) |
 | 5. Evaluation runs | Done and merged into `main` (D176 to D208). The nine dev runs and the nine held-out runs are saved, the judges were calibrated on 50 labels made by a Claude subagent rather than by you (D193), and the accuracy-versus-cost plot is generated (`results/eval/`). The numbers are in the README's Evaluation section |
 | 6. Observability and cost | Done and merged into `main` (D209 to D223). Traces appear in a self-hosted Langfuse (`results/observability/langfuse_check.json`), and caching and routing each have a measured before-and-after (`results/experiments/`). The numbers are in the README's "Observability and cost" section |
-| 7 and 8 | Not started |
+| 7. Web app, pipeline and deployment | Built on the `phase-7` branch, not yet merged: the web app, CI and the Terraform stack. CI is green (`results/ci/phase7_green.json`), and a deliberately leaky change failed it (`results/ci/leaky_change.json`). The smoke in CI waits on the GitHub secret, and the deploy, demo and destroy are left |
+| 8. README, video and defense | Not started |
 
 Phases 0 to 6 are on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03, and Phases 4 to 6 on 2026-12-04. `main` was first pushed to GitHub (`rydnj/claimlens`) on 2026-12-04, with the owner's go-ahead, and again after Phase 6. Before each push, every new commit was searched for the `.env`'s secret values and for this machine's user paths, and none was found.
 
@@ -174,7 +175,8 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - the web app restyled in the owner's design language, with bundled fonts (docs/DESIGN.md, D314 to D316);
   - the web checked end to end against the real stack, each role seeing its own columns (`results/web/e2e_roles.json`, D317);
   - the web's dashboard, built from the owner's approved mockup: a public overview and evaluation, whose figures come from `results/` through `scripts/web_summary.py`. Each answer has a chart, the policy's checks and a side panel from its trace, and each trace has a timeline (docs/DESIGN.md, D318 to D323);
-  - the decisions, D224 to D323.
+  - the How it's built page for engineers and recruiters, with its drawings, a link preview and a skip link on every page; the README's screenshots, taken from the mock; and a record of the test counts (`results/tests/counts.json`) (docs/DESIGN.md, D324 to D331);
+  - the decisions, D224 to D331.
 - **Left:** the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; the pull requests; then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense

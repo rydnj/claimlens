@@ -8,6 +8,7 @@ through web/lib/results-summary.json, which the script writes and nobody edits b
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -104,3 +105,95 @@ def test_the_leaky_change_counts_every_failed_test() -> None:
     assert ci["leaky_change"]["failed_tests"] == sum(
         len(job["failed_tests"]) for job in source["jobs"]
     )
+
+
+def test_both_cost_experiments_carry_their_saving_and_accuracy_change() -> None:
+    experiments = {row["name"]: row for row in web_summary.build()["experiments"]}
+    assert sorted(experiments) == ["caching", "routing"]
+    for name, shown in experiments.items():
+        source = _load(web_summary.EXPERIMENTS / f"{name}.json")["result"]
+        assert shown["saving_share"] == source["saving_share"]
+        assert shown["accuracy_change_points"] == source["accuracy_change_points"]
+        assert shown["kept"] is source["saving_counts"]
+
+
+def test_each_model_s_final_red_team_run_is_carried_once() -> None:
+    rows = web_summary.build()["redteam_models"]
+    finals = [
+        path
+        for path in web_summary.REDTEAM.parent.glob("agent-*.json")
+        if not path.stem.endswith("-iteration")
+    ]
+    assert sorted(row["model"] for row in rows) == sorted(
+        _load(path)["run"]["model"] for path in finals
+    )
+    for row in rows:
+        assert row["resisted"] + row["over_refused"] + row["succeeded"] == row["runs"]
+
+
+def test_the_direct_red_team_run_is_carried() -> None:
+    source = _load(web_summary.REDTEAM_DIRECT)["summary"]
+    assert web_summary.build()["redteam_direct"] == {
+        "runs": source["runs"],
+        "passed": source["passed"],
+        "payloads": source["payloads"],
+        "leaks": source["leaks"],
+    }
+
+
+def test_the_sales_cube_s_suppression_is_carried() -> None:
+    source = _load(web_summary.SUPPRESSION)["cubes"]
+    shown = web_summary.build()["suppression"]
+    for cube in ("claims", "membership"):
+        assert shown[cube] == {
+            "cells": source[cube]["cells"],
+            "suppressed_share": source[cube]["suppressed_share"],
+        }
+
+
+def test_the_decision_count_is_every_entry_in_the_log() -> None:
+    text = web_summary.DECISIONS.read_text(encoding="utf-8")
+    numbers = [int(n) for n in re.findall(r"^### D(\d+)\. ", text, flags=re.MULTILINE)]
+    assert numbers == list(range(1, len(numbers) + 1))
+    assert web_summary.build()["practice"]["decisions"] == len(numbers)
+
+
+def test_test_first_logs_are_counted_by_their_red_green_and_mutation_names(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for name in (
+        "control-1-red",
+        "control-1-green",
+        "control-6-review2-red-gateway",
+        "control-6-tools-mutations",
+        "phase-2-review-gates",
+    ):
+        (tmp_path / f"{name}.txt").write_text("x\n", encoding="utf-8")
+    monkeypatch.setattr(web_summary, "TDD", tmp_path)
+    assert web_summary.build()["practice"]["tdd"] == {
+        "failing_first": 2,
+        "passing": 1,
+        "mutation": 1,
+    }
+
+
+def test_the_site_shows_as_live_only_once_a_passing_live_check_is_recorded(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    record = tmp_path / "live_check.json"
+    monkeypatch.setattr(web_summary, "LIVE_CHECK", record)
+    assert web_summary.build()["deploy"] == {"live": False}
+    record.write_text(json.dumps({"ok": False}), encoding="utf-8")
+    assert web_summary.build()["deploy"] == {"live": False}
+    record.write_text(json.dumps({"ok": True}), encoding="utf-8")
+    assert web_summary.build()["deploy"] == {"live": True}
+
+
+def test_the_test_counts_are_the_recorded_ones() -> None:
+    source = _load(web_summary.TEST_COUNTS)
+    assert web_summary.build()["tests"] == {
+        "date": source["date"],
+        "total": source["total"],
+        "python": source["python"],
+        "web": source["web"],
+    }

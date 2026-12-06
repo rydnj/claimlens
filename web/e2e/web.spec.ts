@@ -50,6 +50,38 @@ test("the overview and the evaluation are public, from committed results, with n
   expect(await csp.violations()).toEqual([]);
 });
 
+test("how it's built is public, linked from the nav, with its drawings, and no CSP violation", async ({ page, request }) => {
+  const csp = await watchCsp(page);
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "How it's built" }).click();
+  await expect(page).toHaveURL(/\/how-its-built$/);
+  await expect(page.getByTestId("role")).toHaveText("Not logged in");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/how claimlens is built/i);
+  const sections = page.getByRole("navigation", { name: "On this page" }).getByRole("link");
+  await expect(sections).toHaveCount(8);
+  for (const name of await sections.allTextContents()) {
+    await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  }
+  // One drawing of each, the wide one at this width; the tall one is hidden, so not counted.
+  await expect(page.getByRole("img", { name: /^Architecture:/ })).toHaveCount(1);
+  await expect(page.getByRole("img", { name: /^The life of a question/ })).toBeVisible();
+  expect(await page.locator("main img").count()).toBe(0);
+  expect(await csp.violations()).toEqual([]);
+
+  const preview = await page.locator('meta[property="og:image"]').getAttribute("content");
+  const image = await request.get(new URL(preview ?? "", page.url()).pathname);
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toBe("image/png");
+});
+
+test("the first Tab lands on a skip link, which moves focus to the content", async ({ page }) => {
+  await page.goto("/how-its-built");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main#main")).toBeFocused();
+});
+
 test("without a login, asking sends you to log in and the API answers 401", async ({ page, request }) => {
   await page.goto("/ask");
   await expect(page).toHaveURL(/\/login$/);

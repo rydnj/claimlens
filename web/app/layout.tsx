@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 
-import { ConfigError } from "@/lib/config";
+import { REPO_URL, repoUrl } from "@/lib/build-story";
+import { ConfigError, loadConfig } from "@/lib/config";
 import { devLoginAllowed } from "@/lib/dev-login";
 import { pageSession } from "@/lib/page-session";
 import { ROLES, type Role } from "@/lib/roles";
@@ -12,11 +13,29 @@ import { NavLinks } from "./components/NavLinks";
 import "./fonts";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "ClaimLens", template: "%s · ClaimLens" },
-  description: "Questions about synthetic claims data, answered with SQL, per role.",
-  robots: { index: false, follow: false },
-};
+const DESCRIPTION =
+  "A governed text-to-SQL agent for synthetic health-insurance claims: the model writes the SQL, and the database decides what each role may see.";
+
+// A shared link needs absolute URLs for its preview, so the base is the app's own origin
+// (APP_URL); the image is app/opengraph-image.tsx. The pages stay out of search indexes.
+export async function generateMetadata(): Promise<Metadata> {
+  let metadataBase: URL | undefined;
+  try {
+    metadataBase = loadConfig().appUrl;
+  } catch (error) {
+    if (!(error instanceof ConfigError)) {
+      throw error;
+    }
+  }
+  return {
+    metadataBase,
+    title: { default: "ClaimLens", template: "%s · ClaimLens" },
+    description: DESCRIPTION,
+    robots: { index: false, follow: false },
+    openGraph: { type: "website", siteName: "ClaimLens", title: "ClaimLens", description: DESCRIPTION },
+    twitter: { card: "summary_large_image", title: "ClaimLens", description: DESCRIPTION },
+  };
+}
 
 // Every page renders per request: the proxy's nonce must reach Next.js's inline scripts
 // (node_modules/next/dist/docs/app/guides/content-security-policy.md), and the header shows
@@ -40,6 +59,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
         <header className="site-header">
           <Link href="/" className="brand">
             <svg className="mark" viewBox="0 0 24 24" aria-hidden="true">
@@ -84,12 +106,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             )}
           </nav>
         </header>
-        <main className="page">
+        <main id="main" className="page" tabIndex={-1}>
           {configured ? children : <p role="alert">The web app is not configured. The owner can see why in its logs.</p>}
         </main>
         <footer className="site-footer">
-          Synthetic data from Synthea. Answers come from SQL the agent writes and the policy server checks for your role;
-          every figure on the overview and evaluation pages is read from the project&apos;s committed results.
+          <p>
+            Synthetic data from Synthea. Answers come from SQL the agent writes and the policy server checks for your role;
+            every figure on these pages is read from the project&apos;s committed results.
+          </p>
+          <nav className="footer-links" aria-label="Project">
+            <a href={REPO_URL}>Source on GitHub</a>
+            <Link href="/how-its-built">How it&apos;s built</Link>
+            <a href={repoUrl("docs/DECISIONS.md")}>Decision log</a>
+            <a href={repoUrl("docs/POLICY.md")}>Policy</a>
+          </nav>
         </footer>
       </body>
     </html>

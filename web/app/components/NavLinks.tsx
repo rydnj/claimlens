@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "/", label: "Overview" },
   { href: "/ask", label: "Ask" },
   { href: "/evaluation", label: "Evaluation" },
+  { href: "/how-its-built", label: "How it's built" },
 ] as const;
 
 export function NavLinks() {

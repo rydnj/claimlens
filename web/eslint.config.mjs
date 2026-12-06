@@ -23,6 +23,14 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // The link-preview image only: ImageResponse lays out with inline styles, which become
+    // pixels in a PNG at build time, never markup a browser runs, so the CSP is not involved.
+    files: ["app/opengraph-image.tsx"],
+    rules: {
+      "react/forbid-dom-props": "off",
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",

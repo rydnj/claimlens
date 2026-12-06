@@ -2,7 +2,45 @@
 
 A governed AI analyst for insurance claims data. Non-technical users ask questions in plain English, an agent answers through an MCP server of read-only SQL tools, and patient data is masked by role inside the database. Synthetic data only, generated with [Synthea](https://github.com/synthetichealth/synthea).
 
-> **Status:** under construction. Phase 1 (the data and metrics layer), Phase 2 (the MCP server and policy layer), Phase 3 (the agent and its API), Phase 4 (the benchmark and red-team suite), Phase 5 (the evaluation) and Phase 6 (observability and cost) are built; the web app and the deployment come next. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+> **Status:** Phases 1 to 6 are built and on `main`: the data and metrics layer, the MCP server and policy layer, the agent and its API, the benchmark and red-team suite, the evaluation, and observability and cost. Phase 7 is on the `phase-7` branch: the web app, CI and the Terraform stack for AWS are built and CI is green, while the deploy, demo and destroy are left. Phase 8, the write-up, comes last. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+
+## At a glance
+
+The model writes the SQL, but it is never trusted with the data: a policy server checks every query, and the database itself masks what each role can see. The web app's public **How it's built** page (`/how-its-built`) explains the design for engineers and recruiters: the architecture, a question's path, the defense in depth, how accuracy was measured, the key decisions with their alternatives, and how it was built. Run the stack as [Running locally](#running-locally) says and open it, or read its source in [web/app/how-its-built/](web/app/how-its-built/).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/overview.png" alt="The overview: what ClaimLens is, its headline figures, and the same question asked as each role"></td>
+    <td width="50%"><img src="docs/images/answer.png" alt="An answer as the supervisor role: a chart, the table, what the policy checked, the SQL, and a timeline from the trace"></td>
+  </tr>
+  <tr>
+    <td><b>The overview.</b> Every figure is read from <code>results/</code>.</td>
+    <td><b>An answer</b>, from the mock agent the browser tests use, so its rows are made up. The real stack's answers per role are recorded in <code>results/web/e2e_roles.json</code>.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/evaluation.png" alt="The evaluation: accuracy against cost for every setup, with intervals, and what the benchmark asks"></td>
+    <td><img src="docs/images/how-its-built.png" alt="How it's built: the architecture, with the policy server and the database in the enforced zone"></td>
+  </tr>
+  <tr>
+    <td><b>The evaluation.</b> Every setup, with its interval.</td>
+    <td><b>How it's built.</b> The enforced zone holds even if the model is jailbroken.</td>
+  </tr>
+</table>
+
+```mermaid
+flowchart LR
+  you(["You, in a browser"]) -->|HTTPS| web["Web app<br/>Next.js"]
+  login["Login<br/>Cognito or a local issuer"] -->|"role as a group"| web
+  web -->|"your token"| agent["Agent<br/>FastAPI and LangGraph"]
+  agent <-->|"classify, plan, answer"| models["OpenAI models"]
+  agent -->|spans| traces["Traces<br/>Langfuse, local only"]
+  agent -->|"MCP, as you"| policy
+  subgraph enforced ["Enforced, even if the model is jailbroken"]
+    policy["Policy server<br/>MCP and sqlglot"] -->|"SQL, as the role's login"| db[("PostgreSQL<br/>a login and masked views per role")]
+  end
+```
+
+The screenshots come from the mock, which spends nothing: `npm run build`, then `npm run shots`, in `web/`.
 
 ## Dataset
 
@@ -332,6 +370,8 @@ npm run typecheck
 npm test
 ```
 
+After `npm run build`, `npm run e2e` runs the browser tests against a mock agent that spends nothing.
+
 Run the checks. `tests/db` and `tests/integration` need the loaded database.
 
 ```powershell
@@ -341,7 +381,7 @@ uv run pytest tests/unit tests/integration
 uv run pytest tests/db
 ```
 
-CI runs these on every push and pull request, with the evaluation gate and the image builds (`.github/workflows/ci.yml`, [docs/plans/phase-7-ci.md](docs/plans/phase-7-ci.md)). [docs/DEPLOY.md](docs/DEPLOY.md) is the runbook for the AWS deployment: the Terraform stack, the images, the secrets, the database load and the hosted login.
+CI runs these on every push and pull request, with the red team and the image builds. The evaluation gate's smoke questions call the model, so they run only where the API key is set, on pull requests and pushes to `main` (`.github/workflows/ci.yml`, [docs/plans/phase-7-ci.md](docs/plans/phase-7-ci.md)). [docs/DEPLOY.md](docs/DEPLOY.md) is the runbook for the AWS deployment: the Terraform stack, the images, the secrets, the database load and the hosted login.
 
 [docs/INSPECTOR_RUN.md](docs/INSPECTOR_RUN.md) records a run of MCP Inspector against the server for every role.
 

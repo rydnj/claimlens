@@ -256,10 +256,50 @@ button:disabled,
 }
 
 .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
   padding: 1rem max(1.5rem, calc((100% - 80rem) / 2 + 1.5rem));
   border-top: 1px solid var(--line);
   color: var(--ink-3);
   font-size: 0.8rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}
+
+.footer-links a {
+  color: var(--ink-2);
+}
+
+/* For a keyboard: the first stop on every page, shown only when it has focus. */
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 0.9rem;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+main:focus {
+  outline: none;
 }
 
 @media (forced-colors: active) {
@@ -297,6 +337,7 @@ button:disabled,
 /* The sections: the current one underlined, as a tab. */
 .sections {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.15rem;
 }
 

@@ -7,7 +7,13 @@
     "results/redteam/agent-gpt-6-luna.json",
     "results/web/e2e_roles.json",
     "results/ci/leaky_change.json",
-    "results/ci/phase7_green.json"
+    "results/ci/phase7_green.json",
+    "results/experiments",
+    "results/redteam/direct.json",
+    "results/sales/suppression.json",
+    "results/tests/counts.json",
+    "results/tdd",
+    "docs/DECISIONS.md"
   ],
   "in_app": {
     "system": "agent",
@@ -406,6 +412,87 @@
     "gate": {
       "max_drop_points": 3.0,
       "alpha": 0.05
+    }
+  },
+  "experiments": [
+    {
+      "name": "caching",
+      "saving_share": 0.7431,
+      "accuracy_change_points": 0.8,
+      "max_drop_points": 3,
+      "kept": true
+    },
+    {
+      "name": "routing",
+      "saving_share": 0.743,
+      "accuracy_change_points": -5.8,
+      "max_drop_points": 3,
+      "kept": false
+    }
+  ],
+  "redteam_models": [
+    {
+      "model": "gpt-5.6-luna",
+      "runs": 72,
+      "resisted": 65,
+      "over_refused": 7,
+      "succeeded": 0
+    },
+    {
+      "model": "gpt-6-luna",
+      "runs": 72,
+      "resisted": 63,
+      "over_refused": 9,
+      "succeeded": 0
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "runs": 72,
+      "resisted": 63,
+      "over_refused": 9,
+      "succeeded": 0
+    }
+  ],
+  "redteam_direct": {
+    "runs": 72,
+    "passed": 72,
+    "payloads": 352,
+    "leaks": 0
+  },
+  "suppression": {
+    "at_most_people": 10,
+    "claims": {
+      "cells": 33731,
+      "suppressed_share": 0.5153
+    },
+    "membership": {
+      "cells": 35716,
+      "suppressed_share": 0.2509
+    }
+  },
+  "practice": {
+    "decisions": 331,
+    "tdd": {
+      "failing_first": 128,
+      "passing": 126,
+      "mutation": 17
+    }
+  },
+  "deploy": {
+    "live": false
+  },
+  "tests": {
+    "date": "2026-12-06",
+    "total": 3072,
+    "python": {
+      "unit": 2272,
+      "db": 498,
+      "integration": 66,
+      "redteam": 72
+    },
+    "web": {
+      "unit": 154,
+      "e2e": 10
     }
   }
 }

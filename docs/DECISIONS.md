@@ -2651,3 +2651,122 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - A question asked from the address would let any link ask, and spend, on a user's behalf.
   - Benchmark items stay out of the app, so the app cannot become a copy of the benchmark.
   - Deployed, each demo login has one role (D310), so a switch there would mean logging out and in.
+
+## Phase 7: the How it's built page (2026-12-06)
+
+### D324. A public page explains how ClaimLens is built, inside the app
+- **Choice:** a public page at `/how-its-built`, linked from the header, the footer and the overview's flow. It covers, in order:
+  - the idea: what is never trusted, and what holds anyway;
+  - the architecture;
+  - a question's path, step by step;
+  - the defense in depth, as a ledger of controls with the test that proves each, beside each model's red-team run and the proofs that the controls bite;
+  - how accuracy was measured, with the caching and routing experiments;
+  - key decisions, each with what it was chosen over and why;
+  - how it was built: the phases, the practices, and a line saying it was built with Claude Code as an AI pair programmer, under written rules;
+  - the stack.
+
+  Like the overview, it needs no login, reads no database and calls no agent (D318).
+- **Alternatives:**
+  - the write-up in the README only;
+  - a separate site or a slide deck;
+  - the page behind the login.
+- **Why:** the owner asked for one page inside the website where an engineer or a recruiter can see the basics: the design, the choices and their alternatives, and how it was made. The deployed site lives only for a demo, so the README carries the same story in screenshots and a drawing (D330). The page holds nothing the public repository does not, so a login would protect nothing. The owner chose to credit Claude Code plainly (2026-12-06). The page also says, as the README does, that Claude subagents reviewed the benchmark and labelled the judge's answers.
+
+### D325. The page's prose is a checked file with no digits, and its figures come from the results summary
+- **Choice:** the page's prose lives in `web/lib/build-story.json`, typed by `web/lib/build-story.ts`. It holds the decisions the page cites, the controls in its ledger and the components in its drawings. `tests/unit/test_build_story.py` checks three things:
+  - each cited decision's title matches its heading in this file;
+  - each linked file exists;
+  - the prose holds no digit.
+
+  Every figure on the page comes from `web/lib/results-summary.json` (D319), which gains:
+  - the caching and routing experiments;
+  - each model's final red-team run, and the direct run;
+  - small-cell suppression's shares;
+  - the number of decisions in this file;
+  - the test-first records in `results/tdd/`: failing first, passing, and mutation runs;
+  - whether a live check of the deploy passed;
+  - the test counts (D327).
+- **Alternatives:**
+  - the text typed into the page;
+  - the page reading DECISIONS.md and the code at build time.
+- **Why:**
+  - A renamed decision or a moved file now fails a test, instead of leaving a stale card or a dead link.
+  - With no digit allowed in the prose, a number can reach the page only through the results summary, so CLAUDE.md's rule holds here as on the other pages.
+  - Parsing DECISIONS.md at build time would tie the web's build to the markdown's shape, and the web image is built from `web/` alone (D319).
+  - The deploy's state is read, never assumed. The page says the AWS stack is written and not deployed until `results/deploy/live_check.json` records a passing live check.
+
+### D326. The page's drawings are SVG components, with a tall drawing for phones and a list beside the sequence
+- **Choice:** `web/app/components/diagrams/` draws the architecture and a question's path in SVG, with every position in an attribute, as the charts do (D320).
+  - The policy server and the database sit in the case's lacquer: the zone that holds even if the model is jailbroken.
+  - Each box and step carries its own `<title>`. The hint to hover shows only where a pointer can hover and the drawing is shown.
+  - The architecture has a wide drawing, and a tall one for narrow screens.
+  - The sequence shows on wide screens only. The numbered list below it holds the same steps, for phones and screen readers.
+- **Alternatives:**
+  - Mermaid rendered in the browser;
+  - images exported from a drawing tool;
+  - a diagram library.
+- **Why:**
+  - Mermaid in the browser needs a script and writes style attributes, which the content security policy forbids (`style-src 'self'`).
+  - Exported images drift from the code and cannot follow the light and dark climates. Their text is also lost to screen readers and to search.
+  - A library adds dependencies to audit.
+
+  The README, which GitHub renders, does use Mermaid (D330).
+
+### D327. The test counts are a record in `results/`, made by collecting the suites
+- **Choice:** `scripts/count_tests.py` writes `results/tests/counts.json`:
+  - pytest's suites by marker (unit, database, integration and red team) are collected, never run;
+  - so are Playwright's browser tests;
+  - Vitest's tests are counted from a run's JSON report, since its listing leaves out the cases of a `test.each`.
+
+  The record names its date, its commit and whether the tree was clean. A count is refused when collection reports an error or a Vitest test fails. `tests/unit/test_count_tests.py` checks the parsers, and that the record adds up.
+- **Alternatives:**
+  - counting in CI;
+  - typing the total;
+  - running every suite to count it.
+- **Why:**
+  - Collecting costs nothing, needs no database and spends nothing. Running the database and integration suites would need the loaded database.
+  - Counting in CI would leave the number outside `results/`.
+  - A typed total would break CLAUDE.md's rule.
+
+### D328. A shared link shows a preview image built from the results
+- **Choice:** `web/app/opengraph-image.tsx` draws the picture a shared link shows: the name, what ClaimLens is, and three figures from the results summary. Next renders it once, at build time, into a static PNG with the bundled fonts. The root layout sets the Open Graph and Twitter metadata, with `metadataBase` from `APP_URL`. ESLint's ban on style attributes is lifted for that one file.
+- **Alternatives:**
+  - a PNG made by hand and committed;
+  - no preview;
+  - an image service on the internet.
+- **Why:**
+  - A committed PNG would carry typed numbers that drift from `results/`.
+  - The renderer lays out with inline styles, but they become pixels in a PNG at build time, never markup a browser runs, so the content security policy is not involved.
+  - An outside service would be one more party to trust, for an image that changes only when the results do.
+
+### D329. Every page has a skip link, and the footer links to the source and the docs
+- **Choice:**
+  - Every page starts with a "Skip to content" link, hidden until it has focus, which moves focus to the page's `main`.
+  - The footer links to the source on GitHub, How it's built, the decision log and the policy.
+  - The header's sections gain How it's built.
+- **Alternatives:**
+  - no skip link;
+  - the links on How it's built only.
+- **Why:** without a skip link, a keyboard user tabs through the header's links on every page. A visitor who lands on any page, from a shared link for instance, should reach the source and the design in one step. An end-to-end test checks that the first Tab lands on the skip link, and that the link moves focus.
+
+### D330. The README's screenshots come from the mock, through their own Playwright config
+- **Choice:** the README opens with four screenshots and a Mermaid drawing of the architecture. `web/e2e/readme-shots.ts` takes the screenshots. It runs only through `web/playwright.shots.config.ts` (`npm run shots`), against the mock agent, and that config refuses to run with `E2E_BASE_URL` set. The answer is the mock's canned one, and the README says its rows are made up and where the real stack's answers are recorded.
+- **Alternatives:**
+  - screenshots from the real stack;
+  - screenshots taken by hand;
+  - no screenshots, with the live site as the showcase.
+- **Why:**
+  - The deployed site lives only for a demo, so the README must show the app on its own.
+  - The real stack would spend on every retake, and a shot taken by hand cannot be taken again the same way.
+  - The file's name matches no test pattern, so the browser tests and their count leave it out.
+
+### D331. The pages claim only what ran: the smoke, and the leaky change's catch
+- **Choice:**
+  - The evaluation page no longer says that every push runs the smoke. It now says the smoke runs where the API key is set, on `main` and its pull requests.
+  - The README's commands section says the same.
+  - How it's built credits the leaky change's catch to CI's tests, not to the evaluation gate.
+- **Alternatives:** leaving the wording as it was.
+- **Why:**
+  - CI's green run skipped the smoke, having no API secret.
+  - The leaky change failed in the unit, database, integration and red-team suites (`results/ci/leaky_change.json`), not at the evaluation gate.
+  - A page built to show the project to recruiters must claim no more than ran.

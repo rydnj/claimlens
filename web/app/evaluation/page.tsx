@@ -97,7 +97,7 @@ export default async function EvaluationPage({ searchParams }: PageProps<"/evalu
           <h2>What the benchmark asks</h2>
           <p className="sub">
             {benchmark.items} questions by kind: {benchmark.split.dev} for development and {benchmark.split.holdout} held
-            out until the end, with a {benchmark.split.smoke}-question smoke subset that CI runs.
+            out until the end, with a {benchmark.split.smoke}-question smoke subset for CI&apos;s gate.
           </p>
           <ValueBars
             label="Questions by kind"
@@ -213,7 +213,10 @@ export default async function EvaluationPage({ searchParams }: PageProps<"/evalu
         </article>
         <article className="card">
           <h2>The CI gate</h2>
-          <p className="sub">Every push runs the policy tests, the red team and a {benchmark.split.smoke}-question smoke.</p>
+          <p className="sub">
+            Every push runs the policy tests and the red team. Where the API key is set, main and its pull requests also run
+            a {benchmark.split.smoke}-question smoke against a baseline.
+          </p>
           <ol className={styles.steps}>
             <li>
               <span className={styles.stepName}>
