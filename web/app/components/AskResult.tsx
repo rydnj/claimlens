@@ -50,11 +50,11 @@ function sqlOf(query: Query): string {
   return query.executed_sql ?? query.submitted;
 }
 
-/** Figures align on the right; identifiers are set in the mono face. */
-function columnClass(column: Column): string | undefined {
-  if (NUMERIC_TYPES.has(column.type)) return styles.figure;
-  if (IDENTIFIER_NAME.test(column.name)) return styles.identifier;
-  return undefined;
+/** Identifiers are set in the mono face, even when numbered; other numbers are figures, on the right. */
+export function columnClass(column: Column): "identifier" | "figure" | null {
+  if (IDENTIFIER_NAME.test(column.name)) return "identifier";
+  if (NUMERIC_TYPES.has(column.type)) return "figure";
+  return null;
 }
 
 /**
@@ -84,7 +84,10 @@ export function AskResult({
 }) {
   const traceId = TRACE_ID.test(result.trace_id) ? result.trace_id : null;
   const table = result.table;
-  const classes = table?.columns.map(columnClass) ?? [];
+  const classes = table?.columns.map((column) => {
+    const kind = columnClass(column);
+    return kind === null ? undefined : styles[kind];
+  }) ?? [];
   return (
     <section className={styles.result} aria-label="Answer" data-status={result.status}>
       <div className={styles.head}>
