@@ -2750,7 +2750,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 - **Why:** without a skip link, a keyboard user tabs through the header's links on every page. A visitor who lands on any page, from a shared link for instance, should reach the source and the design in one step. An end-to-end test checks that the first Tab lands on the skip link, and that the link moves focus.
 
 ### D330. The README's screenshots come from the mock, through their own Playwright config
-- **Choice:** the README opens with four screenshots and a Mermaid drawing of the architecture. `web/e2e/readme-shots.ts` takes the screenshots. It runs only through `web/playwright.shots.config.ts` (`npm run shots`), against the mock agent, and that config refuses to run with `E2E_BASE_URL` set. The answer is the mock's canned one, and the README says its rows are made up and where the real stack's answers are recorded.
+- **Choice:** the README opens with four screenshots and a Mermaid drawing of the architecture. `web/e2e/readme-shots.ts` takes the screenshots. It runs only through `web/playwright.shots.config.ts` (`npm run shots`), against the mock agent, and that config refuses to run with `E2E_BASE_URL` set. The web image's build context leaves out every Playwright config (`web/.dockerignore`): the screenshots' config imports the end-to-end one, which the image never holds, so `next build`'s type check failed in CI's image build until both were left out. The answer is the mock's canned one, and the README says its rows are made up and where the real stack's answers are recorded.
 - **Alternatives:**
   - screenshots from the real stack;
   - screenshots taken by hand;
