@@ -1,7 +1,7 @@
 {
   "generated": "by uv run python -m scripts.count_tests; do not edit by hand",
   "date": "2026-12-07",
-  "commit": "5c377c7a974515971b29cbd7e16e7dc7be0c6d68",
+  "commit": "4f74be18aa68b74ccaf3528b3abd97379a3466ab",
   "dirty": false,
   "method": {
     "python": "pytest --collect-only -m MARKER, each suite as CI runs it; no test runs",
@@ -9,14 +9,14 @@
     "e2e": "playwright test --list in mock mode; no server starts"
   },
   "python": {
-    "unit": 2275,
+    "unit": 2276,
     "db": 498,
     "integration": 66,
     "redteam": 72
   },
   "web": {
-    "unit": 158,
-    "e2e": 13
+    "unit": 165,
+    "e2e": 15
   },
-  "total": 3082
+  "total": 3092
 }
