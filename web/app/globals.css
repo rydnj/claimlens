@@ -4,75 +4,76 @@
    civic text; JetBrains Mono identifiers, SQL and figures. The fonts are bundled with the
    app, so the content security policy's default-src 'self' covers them. */
 
+/* The climate follows the visitor's system, unless the header's switch has chosen one: then
+   <html> carries data-climate, which the root layout draws from a cookie (lib/climate.ts).
+   Either way, color-scheme decides, and each colour token gives its Daylight value first and
+   its Nocturne value second, so the two climates are read side by side. */
 :root {
   color-scheme: light dark;
 
-  /* Daylight: paper */
-  --ground: oklch(0.962 0.01 85);
-  --dial: oklch(0.99 0.005 85);
-  --raised: oklch(0.998 0.002 85);
-  --line: oklch(0.875 0.012 80);
-  --rule: oklch(0.77 0.016 75);
-  --ink: oklch(0.2 0.012 60);
-  --ink-2: oklch(0.4 0.014 65);
-  --ink-3: oklch(0.5 0.014 70);
+  /* The ground: paper by day, slate by night. */
+  --ground: light-dark(oklch(0.962 0.01 85), oklch(0.17 0.014 255));
+  --dial: light-dark(oklch(0.99 0.005 85), oklch(0.145 0.013 255));
+  --raised: light-dark(oklch(0.998 0.002 85), oklch(0.25 0.016 255));
+  --line: light-dark(oklch(0.875 0.012 80), oklch(0.305 0.016 255));
+  --rule: light-dark(oklch(0.77 0.016 75), oklch(0.405 0.018 255));
+  --ink: light-dark(oklch(0.2 0.012 60), oklch(0.945 0.008 250));
+  --ink-2: light-dark(oklch(0.4 0.014 65), oklch(0.785 0.014 250));
+  --ink-3: light-dark(oklch(0.5 0.014 70), oklch(0.655 0.016 250));
 
-  /* The lacquer case: dark, so it borrows Nocturne's signals and gold (below). */
-  --case: oklch(0.24 0.012 60);
-  --case-ink: oklch(0.955 0.01 85);
-  --case-ink-2: oklch(0.78 0.014 80);
-  --case-rule: var(--case);
+  /* The case: a dark lacquer by day, so it borrows Nocturne's signals and gold (below). */
+  --case: light-dark(oklch(0.24 0.012 60), oklch(0.22 0.016 255));
+  --case-ink: light-dark(oklch(0.955 0.01 85), oklch(0.945 0.008 250));
+  --case-ink-2: light-dark(oklch(0.78 0.014 80), oklch(0.785 0.014 250));
+  --case-rule: light-dark(oklch(0.24 0.012 60), oklch(0.405 0.018 255));
 
   --alert: oklch(0.58 0.21 12);
-  --caution: oklch(0.635 0.147 60);
-  --live: oklch(0.5 0.14 250);
-  --done: oklch(0.6 0.1 195);
-  --gold-line: oklch(0.45 0.09 82);
-  --gold-leaf: oklch(0.84 0.11 90);
+  --caution: light-dark(oklch(0.635 0.147 60), oklch(0.68 0.144 72));
+  --live: light-dark(oklch(0.5 0.14 250), oklch(0.74 0.13 235));
+  --done: light-dark(oklch(0.6 0.1 195), oklch(0.92 0.09 170));
+  --gold-line: light-dark(oklch(0.45 0.09 82), oklch(0.8 0.11 88));
+  --gold-leaf: light-dark(oklch(0.84 0.11 90), oklch(0.3 0.05 85));
   --tint: 12%;
+
+  /* The rubric: Tyrian purple, the one colour that is neither a signal nor gold. Like the red
+     of a manuscript's rubrics, it marks the way through a page: the line above its title, the
+     numbers of steps, the decisions cited, and links. It is never a state and never a fill. */
+  --rubric: light-dark(oklch(0.46 0.15 340), oklch(0.72 0.14 350));
+
+  /* The wallpaper's ink: the ground's tone at the quiet step, 0.024 darker by day and
+     lighter by night, its chroma up 0.004 (the designtheory wallpaper study). */
+  --pattern-ink: light-dark(oklch(0.938 0.014 85), oklch(0.194 0.018 255));
 
   --face-inscription: "Cinzel", Georgia, serif;
   --face-civic: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --face-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
+:root[data-climate="daylight"] {
+  color-scheme: light;
+}
+
+/* The tint is a share, not a colour, so it follows the climate by selector. */
+:root[data-climate="nocturne"] {
+  color-scheme: dark;
+  --tint: 16%;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    /* Nocturne: slate */
-    --ground: oklch(0.17 0.014 255);
-    --dial: oklch(0.145 0.013 255);
-    --raised: oklch(0.25 0.016 255);
-    --line: oklch(0.305 0.016 255);
-    --rule: oklch(0.405 0.018 255);
-    --ink: oklch(0.945 0.008 250);
-    --ink-2: oklch(0.785 0.014 250);
-    --ink-3: oklch(0.655 0.016 250);
-
-    --case: oklch(0.22 0.016 255);
-    --case-ink: var(--ink);
-    --case-ink-2: var(--ink-2);
-    --case-rule: var(--rule);
-
-    --alert: oklch(0.58 0.21 12);
-    --caution: oklch(0.68 0.144 72);
-    --live: oklch(0.74 0.13 235);
-    --done: oklch(0.92 0.09 170);
-    --gold-line: oklch(0.8 0.11 88);
-    --gold-leaf: oklch(0.3 0.05 85);
+  :root:not([data-climate="daylight"]) {
     --tint: 16%;
   }
 }
 
-/* A signal follows its local ground: in the dark lacquer case, signals and gold take their
-   Nocturne values. */
-@media (prefers-color-scheme: light) {
-  .site-header {
-    --caution: oklch(0.68 0.144 72);
-    --live: oklch(0.74 0.13 235);
-    --done: oklch(0.92 0.09 170);
-    --gold-line: oklch(0.8 0.11 88);
-    --gold-leaf: oklch(0.3 0.05 85);
-  }
+/* A signal follows its local ground. The case is dark in both climates, so in it signals and
+   gold always take their Nocturne values. */
+.site-header {
+  --caution: oklch(0.68 0.144 72);
+  --live: oklch(0.74 0.13 235);
+  --done: oklch(0.92 0.09 170);
+  --gold-line: oklch(0.8 0.11 88);
+  --gold-leaf: oklch(0.3 0.05 85);
+  --rubric: oklch(0.72 0.14 350);
 }
 
 *,
@@ -88,6 +89,7 @@ body {
 }
 
 body {
+  position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -95,6 +97,36 @@ body {
   color: var(--ink);
   font: 16px/1.55 var(--face-civic);
   -webkit-font-smoothing: antialiased;
+}
+
+/* The wallpaper (docs/DESIGN.md): the designtheory damask, tone on tone at the quiet step and
+   at half its small size, on the ground and in the case, with gold dust in the case and no
+   moulding at the seam. The tile is drawn in black on transparent and masks a layer of the
+   pattern's ink, so its colour comes from the tokens. Cards, records and signals keep their
+   own opaque surfaces, so it never shows on them. */
+body::before,
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pattern-ink);
+  mask-image: url("./damask.svg");
+  mask-size: 60px 80px;
+  pointer-events: none;
+}
+
+/* Gold dust: Nocturne's gold line mixed 15% into the case colour, as the study mixes it at
+   the quiet step. */
+.site-header::before {
+  background: color-mix(in oklab, var(--gold-line) 15%, var(--case));
+}
+
+@media (forced-colors: active), (prefers-contrast: more), print {
+  body::before,
+  .site-header::before {
+    display: none;
+  }
 }
 
 h1,
@@ -125,12 +157,12 @@ p {
 
 a {
   color: inherit;
-  text-decoration-color: var(--rule);
+  text-decoration-color: color-mix(in oklab, var(--rubric) 50%, transparent);
   text-underline-offset: 3px;
 }
 
 a:hover {
-  text-decoration-color: currentColor;
+  text-decoration-color: var(--rubric);
 }
 
 code,
@@ -354,7 +386,7 @@ main:focus {
 
 .sections a[aria-current="page"] {
   color: var(--case-ink);
-  text-decoration: underline 1px;
+  text-decoration: underline 2px var(--rubric);
   text-underline-offset: 0.55rem;
 }
 
@@ -384,6 +416,72 @@ main:focus {
   background: var(--case-ink);
   color: var(--case);
   font-weight: 600;
+}
+
+/* The climate switch (components/ClimateSwitch.tsx): it shows the climate it switches to.
+   Which that is follows the same rule as the tokens, so it needs no script to be drawn. */
+.climate {
+  justify-content: center;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border-color: color-mix(in oklab, var(--case-ink-2) 40%, transparent);
+  color: var(--case-ink-2);
+}
+
+.climate:hover {
+  border-color: var(--case-ink-2);
+  color: var(--case-ink);
+}
+
+.climate svg {
+  width: 18px;
+  height: 18px;
+}
+
+.climate .moon {
+  fill: currentColor;
+}
+
+.climate .sun {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.climate .to-nocturne,
+.climate .to-daylight {
+  display: inline-flex;
+}
+
+.climate .to-daylight,
+:root[data-climate="nocturne"] .climate .to-nocturne {
+  display: none;
+}
+
+:root[data-climate="nocturne"] .climate .to-daylight {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-climate="daylight"]) .climate .to-nocturne {
+    display: none;
+  }
+
+  :root:not([data-climate="daylight"]) .climate .to-daylight {
+    display: inline-flex;
+  }
+}
+
+/* Read by assistive technology, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Cards on the dial, and the small type around them. */
@@ -423,7 +521,7 @@ main:focus {
 .eyebrow {
   max-width: none;
   margin: 0 0 0.6rem;
-  color: var(--ink-3);
+  color: var(--rubric);
   font-family: var(--face-mono);
   font-size: 0.7rem;
   letter-spacing: 0.12em;
@@ -460,8 +558,9 @@ main:focus {
     margin-left: 0;
   }
 
+  /* Not sticky on a phone, but still the wallpaper's frame. */
   .site-header {
-    position: static;
+    position: relative;
     gap: 0.15rem 1rem;
   }
 

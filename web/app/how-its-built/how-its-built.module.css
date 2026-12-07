@@ -1,4 +1,4 @@
-/* "How it's built": the project at a glance, for engineers and recruiters. It uses the cards,
+/* "How it's built": the project at a glance. It uses the cards,
    inks and lacquer of the other pages (docs/DESIGN.md). Every figure comes from results/
    through lib/results.ts. */
 
@@ -243,8 +243,8 @@
   place-items: center;
   width: 1.35rem;
   height: 1.35rem;
-  border: 1px solid var(--line);
-  color: var(--ink-3);
+  border: 1px solid color-mix(in oklab, var(--rubric) 40%, var(--line));
+  color: var(--rubric);
   content: counter(step);
   font-family: var(--face-mono);
   font-size: 0.68rem;
@@ -508,6 +508,11 @@
   background: var(--ground);
 }
 
+/* A phase's state is a signal: done, or in progress. */
+.phase[data-state="done"] {
+  box-shadow: inset 2px 0 0 var(--done);
+}
+
 .phase[data-state="now"] {
   box-shadow: inset 2px 0 0 var(--live);
 }
@@ -524,7 +529,7 @@
 }
 
 .phaseNumber {
-  color: var(--ink-3);
+  color: var(--rubric);
   font-family: var(--face-mono);
   font-size: 0.72rem;
 }
@@ -549,6 +554,76 @@
   max-width: none;
   margin: 1rem 0 0;
   font-size: 0.88rem;
+}
+
+/* Why this stack: a row per layer, with its choice, what it was weighed against and why, and
+   the decisions behind it. */
+.choices {
+  margin: 0.85rem 0 1.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 0.35rem 1.25rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.choice:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.choice h3 {
+  margin: 0.05rem 0 0;
+  font-family: var(--face-inscription);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.choice dl {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  gap: 0.3rem 0.75rem;
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.choice dt {
+  padding-top: 0.17rem;
+  color: var(--ink-3);
+  font-family: var(--face-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.choice dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.choice .chose {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.decisionId a,
+.records a {
+  color: var(--rubric);
+}
+
+.records {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.8rem;
+  font-family: var(--face-mono);
+  font-size: 0.78rem;
 }
 
 /* The stack, by group. */
@@ -663,6 +738,19 @@
 
 /* On a phone the ledger's rows become cards, and the pipeline runs down the page. */
 @media (max-width: 600px) {
+  .choice,
+  .choice dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .choice dl {
+    gap: 0.1rem;
+  }
+
+  .choice dd + dt {
+    margin-top: 0.35rem;
+  }
+
   .components,
   .phases,
   .stack,

@@ -217,5 +217,187 @@
       "does": "CloudFront, a load balancer, ECS Fargate, RDS and Cognito, written as code and validated in CI.",
       "path": "infra/main.tf"
     }
+  ],
+  "stack": [
+    {
+      "layer": "Database",
+      "chose": "PostgreSQL, the same major version in Docker locally and on Amazon RDS",
+      "over": "A document store, or a different engine in the cloud",
+      "because": "Text-to-SQL is the product, and SQL parses into a tree that can be checked against an allowlist before it runs. The guarantees then live in the database itself: each role logs in as its own user, granted only its masked views, so no prompt can switch masking off.",
+      "records": [
+        {
+          "id": 4,
+          "title": "PostgreSQL 17.12, pinned by digest and bound to localhost"
+        },
+        {
+          "id": 12,
+          "title": "Separate login roles instead of `SET ROLE`"
+        },
+        {
+          "id": 41,
+          "title": "Twelve role views over the mart, with keys swapped in by primary-key joins"
+        }
+      ]
+    },
+    {
+      "layer": "Agent",
+      "chose": "A LangGraph state graph, served by FastAPI",
+      "over": "A tool-calling loop, in which the model that reads results also picks the next call",
+      "because": "Each step is a node with its own tests, and the planner never sees data. Text injected into a result can change only the wording of one answer, which the filters check; it can never start a query.",
+      "records": [
+        {
+          "id": 123,
+          "title": "The planner never sees data, and the model that sees data has no tools"
+        }
+      ]
+    },
+    {
+      "layer": "Tool boundary",
+      "chose": "An MCP server on the official Python SDK, called with the user's own token",
+      "over": "Tools as functions inside the agent, or an archived adapter pinned to the old SDK",
+      "because": "The same governed tools serve any MCP client, and the policy stays outside the agent. The agent holds no credential that reads data, so the server judges every call by the user's role.",
+      "records": [
+        {
+          "id": 19,
+          "title": "MCP Python SDK 2.3.0, and a correction to the spec"
+        },
+        {
+          "id": 125,
+          "title": "The official MCP client, with the user's own token, one client per request"
+        }
+      ]
+    },
+    {
+      "layer": "SQL checks",
+      "chose": "sqlglot, pinned exactly: each query is parsed, checked against an allowlist, and its regenerated tree is what runs",
+      "over": "A keyword denylist, or running the text the model wrote",
+      "because": "A denylist misses what nobody thought of. Running the submitted text risks a parser differential, where what was checked is not what runs. The exact pin keeps the tests true of the parser that ships.",
+      "records": [
+        {
+          "id": 15,
+          "title": "An allowlist validator that executes the regenerated syntax tree"
+        },
+        {
+          "id": 117,
+          "title": "Exact pins for the policy's libraries, declared direct dependencies, and a hook inside its time budget"
+        }
+      ]
+    },
+    {
+      "layer": "Models",
+      "chose": "OpenAI models at a low, a middle and a high price point",
+      "over": "A further model from another provider",
+      "because": "Different price points are what routing and the accuracy-against-cost comparison measure. One provider keeps one client, one price table and one spend ledger, and Claude, which labelled the benchmark's answers, would have been scored by its own labeller.",
+      "records": [
+        {
+          "id": 201,
+          "title": "OpenAI only: no fourth model"
+        }
+      ]
+    },
+    {
+      "layer": "Web",
+      "chose": "Next.js with React and strict TypeScript, every page rendered on the server, the session sealed in an encrypted cookie",
+      "over": "A server-side session store, or a signed cookie the browser could read",
+      "because": "The user's token never reaches the browser in a readable form, and no shared store is needed beside one container per service. Rendering per request gives each page a fresh nonce for its scripts.",
+      "records": [
+        {
+          "id": 247,
+          "title": "The session: a sealed cookie, nothing in clear (W4)"
+        },
+        {
+          "id": 246,
+          "title": "Every page renders per request (W3)"
+        }
+      ]
+    },
+    {
+      "layer": "Charts and drawings",
+      "chose": "SVG drawn by the app's own code, with every length in an attribute",
+      "over": "A charting library such as Recharts or Chart.js, or Mermaid in the browser",
+      "because": "The content security policy forbids style attributes, which those write, and each library is more code to audit. Drawn from the results as the page renders, the charts cannot drift from them, and they follow both climates.",
+      "records": [
+        {
+          "id": 320,
+          "title": "The charts are SVG drawn by the app's own code, with every length in an attribute"
+        },
+        {
+          "id": 326,
+          "title": "The page's drawings are SVG components, with a tall drawing for phones and a list beside the sequence"
+        }
+      ]
+    },
+    {
+      "layer": "Data",
+      "chose": "Synthea's synthetic patients and claims, generated in a pinned container",
+      "over": "Real patient data",
+      "because": "Its made-up names, social security numbers and addresses give the masking real identifiers to hide, and no real patient is ever at risk.",
+      "records": [
+        {
+          "id": 3,
+          "title": "Synthea runs in a pinned container"
+        }
+      ]
+    },
+    {
+      "layer": "Observability",
+      "chose": "OpenTelemetry traces in Langfuse, self-hosted beside the database and apart from it",
+      "over": "Langfuse Cloud, or another tracer such as Arize Phoenix or Jaeger",
+      "because": "A trace is a copy of the data, so it stays on the machine that holds the data; the cloud service would send every question and query to a third party. Langfuse reads OpenTelemetry's attributes, so one tracing system covers every step.",
+      "records": [
+        {
+          "id": 209,
+          "title": "Langfuse v4 runs self-hosted in Docker Compose, beside the claims database and apart from it"
+        },
+        {
+          "id": 211,
+          "title": "Langfuse reads OpenTelemetry attributes, copied onto every span"
+        }
+      ]
+    },
+    {
+      "layer": "Cloud",
+      "chose": "AWS, all in Terraform: ECS Fargate for the services, RDS for PostgreSQL, Cognito for the login",
+      "over": "Aurora Serverless, a NAT gateway, or an outside login provider",
+      "because": "The stack is created for a demo and destroyed after, so it is code from the start, and nothing in it bills by the hour without need. RDS runs the same PostgreSQL major as the local stack, and Cognito needs no second account or hand-registered app.",
+      "records": [
+        {
+          "id": 284,
+          "title": "Tasks in public subnets, the database in private ones with no route out, and no NAT gateway (I5)"
+        },
+        {
+          "id": 288,
+          "title": "RDS: the smallest instance, PostgreSQL 17, its own password, and nothing left after destroy (I9)"
+        },
+        {
+          "id": 202,
+          "title": "Amazon Cognito for the login (Phase 7)"
+        }
+      ]
+    },
+    {
+      "layer": "Shared state",
+      "chose": "Quotas and the flood limit kept in each process's memory",
+      "over": "Redis or the database as a shared store",
+      "because": "One process serves each service, and the spend ledger's caps hold across processes anyway. If a service ever runs more than one process, the quotas move to a shared store.",
+      "records": [
+        {
+          "id": 135,
+          "title": "Quotas live in each process's memory"
+        }
+      ]
+    },
+    {
+      "layer": "Tooling",
+      "chose": "One uv project with ruff, strict mypy and pytest; Vitest and Playwright for the web",
+      "over": "A uv workspace with one package per service",
+      "because": "One lockfile and one set of quality gates. At this size a workspace adds ceremony without benefit.",
+      "records": [
+        {
+          "id": 1,
+          "title": "One flat uv project"
+        }
+      ]
+    }
   ]
 }

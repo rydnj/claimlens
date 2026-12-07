@@ -175,9 +175,11 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - the web app restyled in the owner's design language, with bundled fonts (docs/DESIGN.md, D314 to D316);
   - the web checked end to end against the real stack, each role seeing its own columns (`results/web/e2e_roles.json`, D317);
   - the web's dashboard, built from the owner's approved mockup: a public overview and evaluation, whose figures come from `results/` through `scripts/web_summary.py`. Each answer has a chart, the policy's checks and a side panel from its trace, and each trace has a timeline (docs/DESIGN.md, D318 to D323);
-  - the How it's built page for engineers and recruiters, with its drawings, a link preview and a skip link on every page; the README's screenshots, taken from the mock; and a record of the test counts (`results/tests/counts.json`) (docs/DESIGN.md, D324 to D331);
+  - the How it's built page, with its drawings, a link preview and a skip link on every page; the README's screenshots, taken from the mock; and a record of the test counts (`results/tests/counts.json`) (docs/DESIGN.md, D324 to D331);
   - a sweep of every page on the mock: an answer's trace now opens in a new tab, so the answer stays (D332), the 404 page has its own title and links, and the phone's architecture drawing has larger text;
-  - the decisions, D224 to D332.
+  - on How it's built, why each part of the stack was chosen, and an opening line that names no audience (D333);
+  - a switch between the two climates, kept in a cookie and drawn by the server; the owner's damask on the ground and in the case; and a rubric colour beside the signals and gold (docs/DESIGN.md, D334 to D336);
+  - the decisions, D224 to D336.
 - **Left:** the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; the pull requests; then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense

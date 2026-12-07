@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
 
 import { REPO_URL, repoUrl } from "@/lib/build-story";
+import { CLIMATE_COOKIE, climateFrom } from "@/lib/climate";
 import { ConfigError, loadConfig } from "@/lib/config";
 import { devLoginAllowed } from "@/lib/dev-login";
 import { pageSession } from "@/lib/page-session";
 import { ROLES, type Role } from "@/lib/roles";
 
+import { ClimateSwitch } from "./components/ClimateSwitch";
 import { NavLinks } from "./components/NavLinks";
 
 import "./fonts";
@@ -39,9 +42,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Every page renders per request: the proxy's nonce must reach Next.js's inline scripts
 // (node_modules/next/dist/docs/app/guides/content-security-policy.md), and the header shows
-// the user's role on every page.
+// the user's role on every page. A climate chosen with the header's switch comes from its
+// cookie, so the page is drawn in it from the first byte (lib/climate.ts).
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
+  const climate = climateFrom((await cookies()).get(CLIMATE_COOKIE)?.value);
   let role: Role | null = null;
   let switchable = false;
   let configured = true;
@@ -57,7 +62,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     configured = false;
   }
   return (
-    <html lang="en">
+    <html lang="en" data-climate={climate}>
       <body>
         <a className="skip" href="#main">
           Skip to content
@@ -105,6 +110,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </span>
             )}
           </nav>
+          <ClimateSwitch />
         </header>
         <main id="main" className="page" tabIndex={-1}>
           {configured ? children : <p role="alert">The web app is not configured. The owner can see why in its logs.</p>}

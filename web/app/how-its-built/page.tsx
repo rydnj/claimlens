@@ -10,7 +10,7 @@ import { QuestionSequence, STEPS } from "../components/diagrams/QuestionSequence
 import { Signal } from "../components/Signal";
 import styles from "./how-its-built.module.css";
 
-// How ClaimLens is built, for engineers and recruiters: the idea, the architecture, a
+// How ClaimLens is built: the idea, the architecture, a
 // question's path, the security model, how accuracy was measured, the key decisions, and how
 // the project was made. It is public and serves only committed aggregates. Every figure
 // comes from results/ through lib/results.ts, and the curated text from lib/build-story.json,
@@ -30,7 +30,7 @@ const SECTIONS = [
   { id: "accuracy", label: "Measuring accuracy" },
   { id: "decisions", label: "Key decisions" },
   { id: "built", label: "How it was built" },
-  { id: "stack", label: "Stack" },
+  { id: "stack", label: "Why this stack" },
 ] as const;
 
 const LANE_NAMES: Record<string, string> = {
@@ -107,7 +107,7 @@ export default function HowItsBuiltPage() {
   return (
     <>
       <div className={styles.hero}>
-        <p className="eyebrow">For engineers and recruiters · every figure read from the project&apos;s results</p>
+        <p className="eyebrow">Every figure on this page is read from the project&apos;s results</p>
         <h1 className={styles.title}>How ClaimLens is built</h1>
         <p className={styles.lede}>
           ClaimLens answers plain-English questions about synthetic health-insurance claims with SQL. A model writes the SQL,
@@ -469,7 +469,34 @@ export default function HowItsBuiltPage() {
           </section>
 
           <section id="stack" className={`card ${styles.section}`} aria-labelledby="stack-title">
-            <h2 id="stack-title">Stack</h2>
+            <h2 id="stack-title">Why this stack</h2>
+            <p className="sub">
+              Each choice, what it was weighed against and why, with the logged decisions behind it.
+            </p>
+            <ul className={styles.choices}>
+              {STORY.stack.map((choice) => (
+                <li key={choice.layer} className={styles.choice}>
+                  <h3>{choice.layer}</h3>
+                  <dl>
+                    <dt>Chose</dt>
+                    <dd className={styles.chose}>{choice.chose}</dd>
+                    <dt>Over</dt>
+                    <dd>{choice.over}</dd>
+                    <dt>Because</dt>
+                    <dd>{choice.because}</dd>
+                    <dt>Decisions</dt>
+                    <dd className={styles.records}>
+                      {choice.records.map((record) => (
+                        <a key={record.id} href={decisionUrl(record)} title={record.title}>
+                          D{record.id}
+                        </a>
+                      ))}
+                    </dd>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <h3 className={styles.minor}>Everything it runs on</h3>
             <div className={styles.stack}>
               {STACK.map((group) => (
                 <div key={group.group}>

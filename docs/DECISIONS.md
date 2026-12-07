@@ -2516,6 +2516,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 ## Phase 7: the web app's design language (2026-12-05; [docs/DESIGN.md](DESIGN.md))
 
 ### D314. The web app wears the owner's design language, and follows the visitor's light or dark setting
+- **Revised (2026-12-07):** the owner asked for a switch, so the header now has one, and the system's setting stays the default (D334). The ground and the case carry the owner's damask (D335), and a rubric colour joins the signals and gold (D336).
 - **Choice:** the first direction of the owner's design language, *designtheory*, as the owner chose it. By night it is Nocturne, a slate ground; by day, Daylight, paper in a dark lacquer case. The app follows `prefers-color-scheme`. Every value is a custom property at the top of `web/app/globals.css`, and `docs/DESIGN.md` says how the app applies them. Its rules, as the app keeps them:
   - light marks state only, through four signals beside words in ink;
   - gold marks the record in focus only: a gilt seam under an answer, and a plain line under a refusal, an error or a question back;
@@ -2670,7 +2671,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - the write-up in the README only;
   - a separate site or a slide deck;
   - the page behind the login.
-- **Why:** the owner asked for one page inside the website where an engineer or a recruiter can see the basics: the design, the choices and their alternatives, and how it was made. The deployed site lives only for a demo, so the README carries the same story in screenshots and a drawing (D330). The page holds nothing the public repository does not, so a login would protect nothing. The owner chose to credit Claude Code plainly (2026-12-06). The page also says, as the README does, that Claude subagents reviewed the benchmark and labelled the judge's answers.
+- **Why:** the owner asked for one page inside the website where a visitor can see the basics: the design, the choices and their alternatives, and how it was made. The deployed site lives only for a demo, so the README carries the same story in screenshots and a drawing (D330). The page holds nothing the public repository does not, so a login would protect nothing. The owner chose to credit Claude Code plainly (2026-12-06). The page also says, as the README does, that Claude subagents reviewed the benchmark and labelled the judge's answers.
 
 ### D325. The page's prose is a checked file with no digits, and its figures come from the results summary
 - **Choice:** the page's prose lives in `web/lib/build-story.json`, typed by `web/lib/build-story.ts`. It holds the decisions the page cites, the controls in its ledger and the components in its drawings. `tests/unit/test_build_story.py` checks three things:
@@ -2769,7 +2770,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 - **Why:**
   - CI's green run skipped the smoke, having no API secret.
   - The leaky change failed in the unit, database, integration and red-team suites (`results/ci/leaky_change.json`), not at the evaluation gate.
-  - A page built to show the project to recruiters must claim no more than ran.
+  - A page that presents the project must claim no more than ran.
 
 ### D332. An answer's trace opens in a new tab, so the answer stays on its page
 - **Choice:** the answer's "Trace" link and the side panel's "Open the full trace" open the trace page in a new tab, marked with an arrow and the note "Opens in a new tab", as the Langfuse links already did. The trace page's link reads "Ask another question". A unit test checks the link's target, and an end-to-end test against the mock opens both links and finds the answer still on its page.
@@ -2781,3 +2782,93 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - As they were, opening a trace and coming back, by the link or the browser's Back button, showed an empty Ask page. The answer existed only in the page's memory, and the trace was a full page load. Getting it back meant asking again, which on the real stack spends again.
   - Session storage would keep an answer's rows in the browser after logout. A role switch or the next user of the tab could then see them, so it would need its own policy.
   - The full trace inside the Ask page would duplicate the trace page. The side panel already shows its summary (D322).
+
+## Phase 7: the stack's reasons, the climate switch, the wallpaper and the rubric (2026-12-07)
+
+### D333. How it's built names no audience, and says why each part of the stack was chosen
+- **Choice:**
+  - The page's opening line no longer says who the page is for. It says that every figure on the page is read from the project's results.
+  - Its last section, "Why this stack", gives a row per layer: what was chosen, what it was weighed against, why, and links to the decisions behind it. The chips that list the whole stack stay below it, under "Everything it runs on".
+  - The rows live in `web/lib/build-story.json` with the page's other prose. `tests/unit/test_build_story.py` checks three things: each row names an alternative and a reason, each decision a row cites is in this log under the same title, and no row carries a digit.
+- **Alternatives:**
+  - keeping the audience line;
+  - listing the stack without reasons;
+  - a separate page of answers to interview questions.
+- **Why:**
+  - The owner found that naming engineers and recruiters made the project read as if it were made for them (2026-12-07). The README, DESIGN.md, ROADMAP.md and D324 drop the phrase too.
+  - The owner asked for the stack's reasons, since a recruiter asks why this database, why SQL and not NoSQL, and why this stack. Most rows restate a reason this log already records.
+  - This log never weighed a document store against PostgreSQL. The row gives the reason the design itself gives:
+    - text-to-SQL needs a query language that the validator can parse into a tree and check before the query runs (D15);
+    - the access rules live in the database's own logins and views (D12, D41).
+  - The log records no reason for FastAPI, or for Next.js over other web frameworks, so the page claims none. They appear only inside rows whose reasons are recorded: the agent's graph, and the session.
+
+### D334. A switch in the header chooses the climate, and a cookie keeps the choice
+- **Choice:**
+  - **Default.** With no choice made, the page follows the visitor's system, as before (D314).
+  - **The switch.** It shows the climate it switches to. When pressed:
+    - it sets `data-climate` on `<html>`;
+    - it keeps the choice for a year in a cookie, `cl_climate`. The cookie is `SameSite=Lax` and `Secure` on https. It is not `HttpOnly`, because the script sets it.
+    - if the chosen climate is the system's own, it deletes the cookie, so the page follows the system again.
+  - **The server.** The root layout reads the cookie and draws `data-climate` itself, so a chosen climate shows from the first byte, with no flash and no inline script. A value that names no climate is ignored.
+  - **The CSS.** `color-scheme` decides: `light dark` by default, and `light` or `dark` once a climate is chosen. Every colour token is a `light-dark()` pair, Daylight's value first. Two things are not colours, so they follow the climate by selector: the tint, which is a share, and the switch's own icon and name. The server therefore never has to guess the system's setting.
+  - **The case.** It is dark in both climates, so it always takes Nocturne's signals and gold. That retires the rule that applied them by day only.
+  - **The tests.** `lib/climate.ts` holds the logic. `tests/climate.test.tsx` checks the cookie's values, what the switch does and its markup. An end-to-end test checks that a choice survives a reload and that matching the system clears it, with no CSP violation.
+- **Alternatives:**
+  - no switch, as D314 decided;
+  - the choice kept in `localStorage`, and applied by an inline script in the head before the page paints;
+  - a form that posts the choice to a route and reloads the page;
+  - a three-way control: system, light and dark.
+- **Why:**
+  - The owner asked for a switch (2026-12-07). D314 turned one down because it needed a script and stored state. Here the cookie keeps the state, and the server draws it.
+  - An inline script would need the nonce on every page, and could still flash on a slow device.
+  - A form post would reload the page, and the Ask page would lose its answer.
+  - Deleting the cookie when the choice matches the system gives the three-way control's third state without a third control.
+  - `light-dark()` keeps one definition per token, with the two climates side by side. A second block of overrides would have to be kept in step by hand.
+
+### D335. The owner's damask lines the ground and the case, quiet and very small, with gold dust in the case
+- **Choice:**
+  - **The owner's settings.** The wallpaper from the designtheory wallpaper study (study 5a):
+    - the damask pattern;
+    - the quiet step;
+    - very small;
+    - on the ground and in the header's case;
+    - gold dust in the case;
+    - no moulding at the seam.
+  - **The tile.** It is the study's own, drawn by the study's generator in black on transparent: `web/app/damask.svg`. The build serves it from this site, so `img-src 'self'` covers it.
+  - **Its colour.** The tile masks a layer under the content, coloured by a token:
+    - on the ground, the ground's tone moved by the quiet step: darker by day, lighter by night, with a little more chroma;
+    - in the case, Nocturne's gold line mixed into the case colour, at the share the study gives the quiet step.
+  - **Very small.** It is not one of the study's scales (small, medium and large). It means the tile at half its drawn size, below small.
+  - **Where it never shows.** Cards, records and signals keep their own opaque surfaces, so the pattern never shows on them.
+  - **Where it is off.** In forced colours, when the system asks for more contrast, and in print.
+- **Alternatives:**
+  - the study's own lean: tone only, at the quiet step, on the ground and the sidebar;
+  - the study's trellis or komon pattern;
+  - the tile inlined in the stylesheet as a data URL.
+- **Why:**
+  - The owner chose each setting (2026-12-07). The study warns that gold dust puts the significance metal where it means nothing. The owner chose it for the bar anyway, and the case is the only place it goes.
+  - The app has no sidebar. The frame the study means is the header's case.
+  - A data URL would need `img-src data:`, which the content security policy does not allow.
+  - At the quiet step the pattern stays a small step from its surface, so text over it keeps its contrast.
+
+### D336. A rubric colour marks the way through a page, and the phases show their state
+- **Choice:**
+  - **The rubric.** A third colour beside the signals and gold: a Tyrian purple, darker by day and lighter by night, with Nocturne's value in the case. It marks the way through a page:
+    - the line above each page's title;
+    - the numbers of steps in the overview's flow, in a question's path and in the phases;
+    - the decisions cited on How it's built;
+    - link underlines;
+    - the current section in the header.
+
+    It is never a state, never a fill and never body text.
+  - **The phases.** The phases on How it's built show their state with the signals. A done phase now carries the done signal's rule, as the phase in progress already carried the live signal's.
+  - **The checks.** Its two values were checked on every surface for contrast, and against the signals and gold for colour-blind separation with the dataviz palette validator. On every surface its contrast is at least that of the quietest text ink.
+- **Alternatives:**
+  - the pages in ink, gold and the signals only, as D314 had them;
+  - a hue of its own for each part of the stack or each section;
+  - a red rubric, as manuscripts used.
+- **Why:**
+  - The owner found the pages monotonous, and asked for tasteful touches of colour within the design language (2026-12-07).
+  - The language's research names a precedent: one accent per application, used as a rationed resource (its notes on Hollywood Regency and on corporate identity colour).
+  - Red would read as the alert signal, and the signals and gold take the other hues. Purple stays clear of all of them. Its lineage matches Cinzel's Roman capitals, since Tyrian purple was Rome's imperial dye.
+  - A hue per section would be a rainbow: colour that means nothing.

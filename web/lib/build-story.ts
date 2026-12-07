@@ -1,7 +1,8 @@
 import story from "./build-story.json";
 
 // The "How it's built" page's curated text: decisions condensed from docs/DECISIONS.md, the
-// policy controls with the code and the test behind each, and the system's components.
+// policy controls with the code and the test behind each, the system's components, and the
+// stack's choices with what each was weighed against.
 // Every figure the page shows comes from RESULTS (lib/results.ts), never from this text;
 // tests/unit/test_build_story.py checks the titles against the log, that every linked file
 // exists, and that this text carries no number of its own.
@@ -34,7 +35,16 @@ export interface Component {
   path: string;
 }
 
-export const STORY: { decisions: Decision[]; controls: Control[]; components: Component[] } = story;
+/** A stack choice: what was chosen, what it was weighed against, why, and the entries behind it. */
+export interface StackChoice {
+  layer: string;
+  chose: string;
+  over: string;
+  because: string;
+  records: Pick<Decision, "id" | "title">[];
+}
+
+export const STORY: { decisions: Decision[]; controls: Control[]; components: Component[]; stack: StackChoice[] } = story;
 
 /** A file in the repository on GitHub. */
 export function repoUrl(path: string): string {

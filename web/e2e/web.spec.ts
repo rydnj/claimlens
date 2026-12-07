@@ -74,6 +74,46 @@ test("how it's built is public, linked from the nav, with its drawings, and no C
   expect(image.headers()["content-type"]).toBe("image/png");
 });
 
+test("the climate switch overrides the system's setting, survives a reload, and clears when they match", async ({
+  page,
+  context,
+}) => {
+  const csp = await watchCsp(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const html = page.locator("html");
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect(html).not.toHaveAttribute("data-climate");
+  const daylight = await ground();
+
+  await page.getByRole("button", { name: "Switch to dark" }).click();
+  await expect(html).toHaveAttribute("data-climate", "nocturne");
+  expect(await ground()).not.toBe(daylight);
+  await page.reload();
+  await expect(html).toHaveAttribute("data-climate", "nocturne");
+
+  await page.getByRole("button", { name: "Switch to light" }).click();
+  await expect(html).not.toHaveAttribute("data-climate");
+  expect(await ground()).toBe(daylight);
+  expect((await context.cookies()).some((cookie) => cookie.name === "cl_climate")).toBe(false);
+  expect(await csp.violations()).toEqual([]);
+});
+
+test("the wallpaper is a tile from this site, and it switches off in forced colours", async ({ page, request }) => {
+  const csp = await watchCsp(page);
+  await page.goto("/");
+  const mask = () => page.evaluate(() => getComputedStyle(document.body, "::before").maskImage);
+  const tile = /url\("(?<href>[^"]+damask[^"]*\.svg)"\)/.exec(await mask())?.groups?.href ?? "";
+  expect(new URL(tile).origin).toBe(new URL(page.url()).origin);
+  const served = await request.get(new URL(tile).pathname);
+  expect(served.status()).toBe(200);
+  expect(served.headers()["content-type"]).toContain("image/svg+xml");
+  expect(await csp.violations()).toEqual([]);
+
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(await page.evaluate(() => getComputedStyle(document.body, "::before").display)).toBe("none");
+});
+
 test("the first Tab lands on a skip link, which moves focus to the content", async ({ page }) => {
   await page.goto("/how-its-built");
   await page.keyboard.press("Tab");

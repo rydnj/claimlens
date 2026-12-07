@@ -240,8 +240,8 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border: 1px solid var(--line);
-  color: var(--ink-3);
+  border: 1px solid color-mix(in oklab, var(--rubric) 40%, var(--line));
+  color: var(--rubric);
   font-family: var(--face-mono);
   font-size: 0.7rem;
 }

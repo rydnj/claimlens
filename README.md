@@ -6,7 +6,7 @@ A governed AI analyst for insurance claims data. Non-technical users ask questio
 
 ## At a glance
 
-The model writes the SQL, but it is never trusted with the data: a policy server checks every query, and the database itself masks what each role can see. The web app's public **How it's built** page (`/how-its-built`) explains the design for engineers and recruiters: the architecture, a question's path, the defense in depth, how accuracy was measured, the key decisions with their alternatives, and how it was built. Run the stack as [Running locally](#running-locally) says and open it, or read its source in [web/app/how-its-built/](web/app/how-its-built/).
+The model writes the SQL, but it is never trusted with the data: a policy server checks every query, and the database itself masks what each role can see. The web app's public **How it's built** page (`/how-its-built`) explains the design: the architecture, a question's path, the defense in depth, how accuracy was measured, the key decisions with their alternatives, how it was built, and why each part of the stack was chosen. Run the stack as [Running locally](#running-locally) says and open it, or read its source in [web/app/how-its-built/](web/app/how-its-built/).
 
 <table>
   <tr>

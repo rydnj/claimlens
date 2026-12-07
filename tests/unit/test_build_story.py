@@ -16,7 +16,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 STORY = ROOT / "web" / "lib" / "build-story.json"
 DECISIONS = ROOT / "docs" / "DECISIONS.md"
-TEXT_FIELDS = ("short", "chose", "over", "because", "name", "does", "stops", "tech")
+TEXT_FIELDS = ("short", "chose", "over", "because", "name", "does", "stops", "tech", "layer")
 PATH_FIELDS = ("where", "proof", "path")
 
 
@@ -27,12 +27,16 @@ def _story() -> dict[str, Any]:
 
 def _entries() -> list[dict[str, Any]]:
     story = _story()
-    return [*story["decisions"], *story["controls"], *story["components"]]
+    return [*story["decisions"], *story["controls"], *story["components"], *story["stack"]]
+
+
+def _titles() -> dict[str, str]:
+    log = DECISIONS.read_text(encoding="utf-8")
+    return dict(re.findall(r"^### D(\d+)\. (.+)$", log, flags=re.MULTILINE))
 
 
 def test_every_cited_decision_is_in_the_log_under_the_same_title() -> None:
-    log = DECISIONS.read_text(encoding="utf-8")
-    titles = dict(re.findall(r"^### D(\d+)\. (.+)$", log, flags=re.MULTILINE))
+    titles = _titles()
     cited = _story()["decisions"]
     assert cited
     assert len({entry["id"] for entry in cited}) == len(cited)
@@ -53,3 +57,16 @@ def test_the_curated_text_carries_no_number_of_its_own() -> None:
         for field in TEXT_FIELDS:
             if field in entry:
                 assert not re.search(r"\d", entry[field]), (field, entry[field])
+
+
+def test_each_stack_choice_names_what_it_was_weighed_against_and_the_records_behind_it() -> None:
+    titles = _titles()
+    stack = _story()["stack"]
+    assert stack
+    assert len({entry["layer"] for entry in stack}) == len(stack)
+    for entry in stack:
+        for field in ("chose", "over", "because"):
+            assert entry[field], (entry["layer"], field)
+        assert entry["records"], entry["layer"]
+        for record in entry["records"]:
+            assert titles.get(str(record["id"])) == record["title"], (entry["layer"], record["id"])

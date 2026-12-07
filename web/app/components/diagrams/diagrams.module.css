@@ -104,8 +104,12 @@
 }
 
 /* The sequence: one lane per participant, a row per step. */
+/* By night the case is close to the ground, so the band lifts toward the ink instead. */
 .band {
-  fill: color-mix(in oklab, var(--case) var(--tint), transparent);
+  fill: light-dark(
+    color-mix(in oklab, var(--case) var(--tint), transparent),
+    color-mix(in oklab, var(--ink) 5%, transparent)
+  );
 }
 
 .svg .bandLabel {
@@ -116,12 +120,6 @@
   letter-spacing: 0.14em;
 }
 
-/* By night the case is close to the ground, so the band lifts toward the ink instead. */
-@media (prefers-color-scheme: dark) {
-  .band {
-    fill: color-mix(in oklab, var(--ink) 5%, transparent);
-  }
-}
 
 .laneHead rect {
   fill: var(--dial);
@@ -173,13 +171,14 @@
   stroke: var(--rule);
 }
 
+/* A step's number is in the rubric, as the list beside it is (globals.css). */
 .number circle {
   fill: none;
-  stroke: var(--rule);
+  stroke: color-mix(in oklab, var(--rubric) 45%, var(--rule));
 }
 
 .svg .number text {
-  fill: var(--ink-3);
+  fill: var(--rubric);
   font-family: var(--face-mono);
   font-size: 10px;
 }
