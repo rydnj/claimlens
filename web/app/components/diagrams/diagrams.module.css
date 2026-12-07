@@ -211,6 +211,26 @@
   }
 }
 
+/* A phone draws the tall drawing at about four fifths of its size, so its text is set larger
+   to stay readable. The boxes leave room for it. */
+.tall text {
+  font-size: 12.5px;
+}
+
+.tall .boxTitle {
+  font-size: 15px;
+}
+
+.tall .boxTech,
+.tall .link text {
+  font-size: 11.5px;
+}
+
+.tall .zoneLabel,
+.tall .zoneNote {
+  font-size: 12px;
+}
+
 @media (forced-colors: active) {
   .box rect,
   .laneHead rect,

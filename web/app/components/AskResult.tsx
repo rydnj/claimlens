@@ -182,10 +182,12 @@ export function AskResult({
 
       {traceId !== null && (
         <p className={styles.links}>
-          <a href={`/traces/${traceId}`}>Trace</a>
+          <a href={`/traces/${traceId}`} rel="noreferrer" target="_blank" title="Opens in a new tab">
+            Trace<span aria-hidden="true"> ↗</span>
+          </a>
           {langfuseTraceUrl !== null && (
-            <a href={`${langfuseTraceUrl}${traceId}`} rel="noreferrer" target="_blank">
-              Open in Langfuse
+            <a href={`${langfuseTraceUrl}${traceId}`} rel="noreferrer" target="_blank" title="Opens in a new tab">
+              Open in Langfuse<span aria-hidden="true"> ↗</span>
             </a>
           )}
           <span className={styles.requestId}>request {result.request_id}</span>

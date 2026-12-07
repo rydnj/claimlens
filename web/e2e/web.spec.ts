@@ -129,6 +129,24 @@ test.describe("against the mock agent", () => {
     await expect(page.getByTestId("metric")).toContainText("The number of claims");
   });
 
+  test("a trace opens in a new tab, so the answer stays on its page", async ({ page, context }) => {
+    await page.goto("/login");
+    await page.getByTestId("login-supervisor").click();
+    await page.getByRole("textbox", { name: "Question", exact: true }).fill("Who are the top five patients by charges?");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    await expect(page.getByTestId("result-table")).toBeVisible();
+    for (const name of ["Trace", "Open the full trace"]) {
+      const opened = context.waitForEvent("page");
+      await page.getByRole("link", { name, exact: true }).click();
+      const tab = await opened;
+      await expect(tab).toHaveURL(/\/traces\/[0-9a-f]{32}$/);
+      await expect(tab.getByTestId("spans").locator(":scope > li").first()).toBeVisible();
+      await tab.close();
+    }
+    await expect(page).toHaveURL(/\/ask$/);
+    await expect(page.getByTestId("result-table")).toBeVisible();
+  });
+
   test("logging out clears the session", async ({ page, context }) => {
     await page.goto("/login");
     await page.getByTestId("login-sales").click();

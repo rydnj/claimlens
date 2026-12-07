@@ -23,7 +23,7 @@ Every colour is an OKLCH value from the language's palette.
 ## Pages
 
 - **Overview (`/`, public).** What ClaimLens is, then six figures, the same question asked as each role, how a question flows, accuracy against cost and the red team. The policy server's step in the flow is set in the case's lacquer: it is the hop the design is about.
-- **Ask (`/ask`, login).** The question box with three example questions for the role, the answer as the record in focus, and a side panel for the answer: role, model, time, cost, tokens, steps and a small timeline, from the question's own trace.
+- **Ask (`/ask`, login).** The question box with three example questions for the role, the answer as the record in focus, and a side panel for the answer: role, model, time, cost, tokens, steps and a small timeline, from the question's own trace. The full trace opens in a new tab, so the answer stays (D332).
 - **Evaluation (`/evaluation`, public).** The development and held-out sets, as two links that read as one control. Each set has the scatter, what the benchmark asks, every setup with its interval, the red team and the CI gate.
 - **Trace (`/traces/{id}`, login).** Where the time went, as a timeline, then every span's attributes.
 - **How it's built (`/how-its-built`, public).** For engineers and recruiters: four figures, then the idea, the architecture, a question's path, the defense in depth, how accuracy was measured, the key decisions, how it was built and the stack. On a wide screen a contents list stays beside the sections. Its prose is `web/lib/build-story.json`, which a test holds to the decision log and the code (D324, D325).
@@ -75,5 +75,5 @@ An error from the web app itself shows as the alert state, and a login notice as
 
 - **No inline styles,** since the content security policy forbids them. Every style is in a stylesheet.
 - **No `<svg>` of the record's own in the result or trace views.** The test for injected markup forbids it there. So the glyphs and the seal are CSS masks over empty spans, drawn from shapes in `web/app/components/signals/` and `web/app/components/seal/`. The answer's chart is a slot that the ask form fills, and it has its own injection test (D321).
-- **The test ids the tests use:** `status`, `answer`, `result-table`, `result-chart`, `metric`, `sql-N`, `role`, `spans` and `login-ROLE`. The names the end-to-end tests click must also stay: Ask, Send reply, Trace, Log out, Skip to content, and the sections' Evaluation and How it's built links.
+- **The test ids the tests use:** `status`, `answer`, `result-table`, `result-chart`, `metric`, `sql-N`, `role`, `spans` and `login-ROLE`. The names the end-to-end tests click must also stay: Ask, Send reply, Trace, Open the full trace, Log out, Skip to content, and the sections' Evaluation and How it's built links.
 - **Forced colours** (Windows high contrast): glyphs, the gilt seam and the state edges fall back to the system's text colour.

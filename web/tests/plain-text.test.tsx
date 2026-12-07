@@ -136,7 +136,11 @@ describe("the trace links", () => {
     const { getByRole } = render(
       <AskResult result={result()} langfuseTraceUrl="http://localhost:3000/project/p1/traces/" />,
     );
-    expect(getByRole("link", { name: /^trace$/i }).getAttribute("href")).toBe(`/traces/${TRACE_ID}`);
+    const trace = getByRole("link", { name: /^trace$/i });
+    expect(trace.getAttribute("href")).toBe(`/traces/${TRACE_ID}`);
+    // A new tab, so the answer stays on its page: no answer is kept in the browser to restore.
+    expect(trace.getAttribute("target")).toBe("_blank");
+    expect(trace.getAttribute("rel")).toBe("noreferrer");
     expect(getByRole("link", { name: /langfuse/i }).getAttribute("href")).toBe(
       `http://localhost:3000/project/p1/traces/${TRACE_ID}`,
     );

@@ -2699,7 +2699,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 - **Choice:** `web/app/components/diagrams/` draws the architecture and a question's path in SVG, with every position in an attribute, as the charts do (D320).
   - The policy server and the database sit in the case's lacquer: the zone that holds even if the model is jailbroken.
   - Each box and step carries its own `<title>`. The hint to hover shows only where a pointer can hover and the drawing is shown.
-  - The architecture has a wide drawing, and a tall one for narrow screens.
+  - The architecture has a wide drawing, and a tall one for narrow screens. A phone draws the tall one at about four fifths of its size, so its text is set larger.
   - The sequence shows on wide screens only. The numbered list below it holds the same steps, for phones and screen readers.
 - **Alternatives:**
   - Mermaid rendered in the browser;
@@ -2770,3 +2770,14 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - CI's green run skipped the smoke, having no API secret.
   - The leaky change failed in the unit, database, integration and red-team suites (`results/ci/leaky_change.json`), not at the evaluation gate.
   - A page built to show the project to recruiters must claim no more than ran.
+
+### D332. An answer's trace opens in a new tab, so the answer stays on its page
+- **Choice:** the answer's "Trace" link and the side panel's "Open the full trace" open the trace page in a new tab, marked with an arrow and the note "Opens in a new tab", as the Langfuse links already did. The trace page's link reads "Ask another question". A unit test checks the link's target, and an end-to-end test against the mock opens both links and finds the answer still on its page.
+- **Alternatives:**
+  - keeping the last answer in the browser's session storage, and restoring it on return;
+  - showing the full trace inside the Ask page;
+  - leaving the links as they were.
+- **Why:**
+  - As they were, opening a trace and coming back, by the link or the browser's Back button, showed an empty Ask page. The answer existed only in the page's memory, and the trace was a full page load. Getting it back meant asking again, which on the real stack spends again.
+  - Session storage would keep an answer's rows in the browser after logout. A role switch or the next user of the tab could then see them, so it would need its own policy.
+  - The full trace inside the Ask page would duplicate the trace page. The side panel already shows its summary (D322).

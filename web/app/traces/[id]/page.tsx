@@ -38,10 +38,10 @@ export default async function TracePage({ params }: PageProps<"/traces/[id]">) {
           </p>
           <h1 className={styles.title}>Trace</h1>
           <p className={styles.links}>
-            <Link href="/ask">Back to the question</Link>
+            <Link href="/ask">Ask another question</Link>
             {langfuse !== null && (
-              <a href={langfuse} rel="noreferrer" target="_blank">
-                Open in Langfuse
+              <a href={langfuse} rel="noreferrer" target="_blank" title="Opens in a new tab">
+                Open in Langfuse<span aria-hidden="true"> ↗</span>
               </a>
             )}
           </p>

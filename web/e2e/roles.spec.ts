@@ -104,8 +104,12 @@ for (const [role, expected] of Object.entries(EXPECTED)) {
       expect(rowsShown).toBe(body.table.rows.length);
     }
 
-    // The trace link opens the question's spans, and the role still shows.
-    await page.getByRole("link", { name: "Trace", exact: true }).click();
+    // The trace link opens the question's spans in a new tab, so the answer stays. The spans
+    // are read here, in this page, where the CSP watch and the token check run, and the role
+    // still shows.
+    const traceLink = page.getByRole("link", { name: "Trace", exact: true });
+    await expect(traceLink).toHaveAttribute("target", "_blank");
+    await page.goto((await traceLink.getAttribute("href")) ?? "");
     await expect(page).toHaveURL(new RegExp(`/traces/${body.trace_id}$`));
     await expect(page.getByTestId("role")).toContainText(role);
     const spans = page.getByTestId("spans").locator(":scope > li");

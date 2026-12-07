@@ -129,7 +129,9 @@ export function AnswerPanel({
       )}
       {traceId !== null && (
         <p className={styles.link}>
-          <a href={`/traces/${traceId}`}>Open the full trace</a>
+          <a href={`/traces/${traceId}`} rel="noreferrer" target="_blank" title="Opens in a new tab">
+            Open the full trace<span aria-hidden="true"> ↗</span>
+          </a>
         </p>
       )}
     </aside>
