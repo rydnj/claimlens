@@ -14,10 +14,10 @@ Where the project stands, what only the owner can do, and what comes next, phase
 | 4. Benchmark and red-team suite | Done and merged into `main` (D157 to D175). Claude drafted the candidate items and the 40 attacks. At the owner's request Claude also reviewed them: four fresh review subagents decided every item and attack (D171), so no person has checked the benchmark. The finalize step drew the benchmark and held items out (`results/benchmark/summary.json`), and the attacks pass their direct run (`results/redteam/direct.json`) |
 | 5. Evaluation runs | Done and merged into `main` (D176 to D208). The nine dev runs and the nine held-out runs are saved, the judges were calibrated on 50 labels made by a Claude subagent rather than by you (D193), and the accuracy-versus-cost plot is generated (`results/eval/`). The numbers are in the README's Evaluation section |
 | 6. Observability and cost | Done and merged into `main` (D209 to D223). Traces appear in a self-hosted Langfuse (`results/observability/langfuse_check.json`), and caching and routing each have a measured before-and-after (`results/experiments/`). The numbers are in the README's "Observability and cost" section |
-| 7. Web app, pipeline and deployment | Built on the `phase-7` branch, not yet merged: the web app, CI and the Terraform stack. CI is green (`results/ci/phase7_green.json`), and a deliberately leaky change failed it (`results/ci/leaky_change.json`). The smoke in CI waits on the GitHub secret, and the deploy, demo and destroy are left |
+| 7. Web app, pipeline and deployment | The web app, CI and the Terraform stack are built and merged into `main` ([pull request #1](https://github.com/rydnj/claimlens/pull/1)). CI is green (`results/ci/phase7_green.json`), and a deliberately leaky change failed it (`results/ci/leaky_change.json`). The smoke in CI waits on the GitHub secret, and the deploy, demo and destroy are left |
 | 8. README, video and defense | Not started |
 
-Phases 0 to 6 are on `main`; Phase 3 was merged with the owner's go-ahead on 2026-12-03, and Phases 4 to 6 on 2026-12-04. `main` was first pushed to GitHub (`rydnj/claimlens`) on 2026-12-04, with the owner's go-ahead, and again after Phase 6. Before each push, every new commit was searched for the `.env`'s secret values and for this machine's user paths, and none was found.
+Phases 0 to 6 are on `main`, and so is Phase 7's code; Phase 3 was merged with the owner's go-ahead on 2026-12-03, Phases 4 to 6 on 2026-12-04, and Phase 7's code on 2026-12-07, through its pull request once CI was green. `main` was first pushed to GitHub (`rydnj/claimlens`) on 2026-12-04, with the owner's go-ahead, and again after Phases 6 and 7. Before each push, every new commit was searched for the `.env`'s secret values and for this machine's user paths, and none was found.
 
 ## Your to-do list
 
@@ -78,7 +78,7 @@ Only you can do these. They are listed in the order they block the build.
   - add a CI-only OpenAI key, in an OpenAI project with its own monthly budget, as the repository secret `OPENAI_API_KEY`.
 
   Without them CI skips the Terraform plan and the 30 smoke questions, and runs everything else. Even with the key, the smoke runs only on this repository's pull requests and on pushes to `main`, never on a branch push.
-- [ ] **Install GitHub's CLI and sign in** (`winget install GitHub.cli`, then `gh auth login`), so Claude can open the Phase 7 pull requests and read their CI. Signing in to GitHub in the app's browser also works.
+- [x] **Install GitHub's CLI and sign in** (`winget install GitHub.cli`, then `gh auth login`), so Claude can open the Phase 7 pull requests and read their CI. Signing in to GitHub in the app's browser also works: you signed in there on 2026-12-07, and the pull request was opened from it.
 - [ ] **Run `terraform apply` yourself**, reading every resource first. Deploy from scratch at least twice, record the demo, run `terraform destroy`, and check the Billing console the next day.
 
 ### Phase 8 and housekeeping
@@ -180,7 +180,8 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - on How it's built, why each part of the stack was chosen over the usual alternatives, and an opening line that names no audience (D333, D337);
   - a switch between the two climates, kept in a cookie and drawn by the server; the owner's damask on the ground and in the case; and a rubric colour beside the signals and gold (docs/DESIGN.md, D334 to D336);
   - the decisions, D224 to D337.
-- **Left:** the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; the pull requests; then the deploy, demo and destroy.
+- **Merged** into `main` through [pull request #1](https://github.com/rydnj/claimlens/pull/1), with the owner's go-ahead on 2026-12-07, once its CI was green. `main` was fast-forwarded, as for the earlier phases, so the commits that `results/` cites keep their hashes.
+- **Left:** the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense
 

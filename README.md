@@ -2,7 +2,7 @@
 
 A governed AI analyst for insurance claims data. Non-technical users ask questions in plain English, an agent answers through an MCP server of read-only SQL tools, and patient data is masked by role inside the database. Synthetic data only, generated with [Synthea](https://github.com/synthetichealth/synthea).
 
-> **Status:** Phases 1 to 6 are built and on `main`: the data and metrics layer, the MCP server and policy layer, the agent and its API, the benchmark and red-team suite, the evaluation, and observability and cost. Phase 7 is on the `phase-7` branch: the web app, CI and the Terraform stack for AWS are built and CI is green, while the deploy, demo and destroy are left. Phase 8, the write-up, comes last. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+> **Status:** Phases 1 to 6 are built and on `main`: the data and metrics layer, the MCP server and policy layer, the agent and its API, the benchmark and red-team suite, the evaluation, and observability and cost. Phase 7's web app, CI and Terraform stack for AWS are built and merged into `main`, and CI is green, while the deploy, demo and destroy are left. Phase 8, the write-up, comes last. See [docs/SPEC.md](docs/SPEC.md) for the build spec, [docs/POLICY.md](docs/POLICY.md) for the access policy, [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ## At a glance
 
