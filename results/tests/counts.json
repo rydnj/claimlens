@@ -1,7 +1,7 @@
 {
   "generated": "by uv run python -m scripts.count_tests; do not edit by hand",
-  "date": "2026-12-06",
-  "commit": "00029915a5eeae0f4715f041facd753dda772de6",
+  "date": "2026-12-07",
+  "commit": "5c377c7a974515971b29cbd7e16e7dc7be0c6d68",
   "dirty": false,
   "method": {
     "python": "pytest --collect-only -m MARKER, each suite as CI runs it; no test runs",
@@ -16,7 +16,7 @@
   },
   "web": {
     "unit": 158,
-    "e2e": 12
+    "e2e": 13
   },
-  "total": 3081
+  "total": 3082
 }
