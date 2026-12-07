@@ -2797,7 +2797,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 - **Why:**
   - The owner found that naming engineers and recruiters made the project read as if it were made for them (2026-12-07). The README, DESIGN.md, ROADMAP.md and D324 drop the phrase too.
   - The owner asked for the stack's reasons, since a recruiter asks why this database, why SQL and not NoSQL, and why this stack. Most rows restate a reason this log already records.
-  - This log never weighed a document store against PostgreSQL. The row gives the reason the design itself gives:
+  - This log never weighed a document store against PostgreSQL. The row gives the reason the design itself gives, and the owner confirmed it (2026-12-07):
     - text-to-SQL needs a query language that the validator can parse into a tree and check before the query runs (D15);
     - the access rules live in the database's own logins and views (D12, D41).
   - The log records no reason for FastAPI, or for Next.js over other web frameworks, so the page claims none. They appear only inside rows whose reasons are recorded: the agent's graph, and the session.
