@@ -2786,6 +2786,7 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
 ## Phase 7: the stack's reasons, the climate switch, the wallpaper and the rubric (2026-12-07)
 
 ### D333. How it's built names no audience, and says why each part of the stack was chosen
+- **Revised (2026-12-07):** at the owner's request, the reasons this log never recorded are now written down in D337, and the page's rows give them, with the alternatives a reader usually asks about.
 - **Choice:**
   - The page's opening line no longer says who the page is for. It says that every figure on the page is read from the project's results.
   - Its last section, "Why this stack", gives a row per layer: what was chosen, what it was weighed against, why, and links to the decisions behind it. The chips that list the whole stack stay below it, under "Everything it runs on".
@@ -2872,3 +2873,43 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - The language's research names a precedent: one accent per application, used as a rationed resource (its notes on Hollywood Regency and on corporate identity colour).
   - Red would read as the alert signal, and the signals and gold take the other hues. Purple stays clear of all of them. Its lineage matches Cinzel's Roman capitals, since Tyrian purple was Rome's imperial dye.
   - A hue per section would be a rainbow: colour that means nothing.
+
+### D337. The stack's reasons, written down after the fact for the choices the spec made
+- **Choice:** SPEC.md fixed most of the stack without weighing alternatives. At the owner's request (2026-12-07), the reasons for those choices are written down here, from the project as built. How it's built gives each one in its "Why this stack" row. Every reason is a property of the code or the design, and the cited files show it:
+  - **Relational SQL on PostgreSQL**, over a document store, an embedded engine or a warehouse:
+    - The data is relational. Patients, encounters, claims and their lines are joined by keys, and the questions are joins and aggregates.
+    - SQL has a formal grammar. The validator parses each query with sqlglot, and the database runs the regenerated tree (D15). A document store's query language would need a validator of its own.
+    - The access rules are the database's own: login roles, grants on masked views, and a pre-suppressed cube (D12, D13, D41). SQLite and DuckDB have no logins or grants.
+    - The data fits one server, so a warehouse would add an account and a bill.
+  - **No vector store.** A role's schema and metric catalog sit in one cached prompt prefix (D133), so there is nothing to retrieve.
+  - **LangGraph**, over a tool-calling loop, CrewAI or AutoGen, and the OpenAI Agents SDK. The graph's paths are fixed, and a model's output chooses only among them (D123). Those frameworks are built around the model choosing the next step.
+  - **FastAPI**, over Flask or Django:
+    - The service is asynchronous throughout: the handlers in `agent/api.py` and the graph's nodes in `agent/graph.py`.
+    - Pydantic models check each request and shape each response.
+    - The service has no database of its own, so it needs no ORM.
+    - uvicorn serves it, as it serves the MCP server (`agent/__main__.py`, `mcp_server/__main__.py`).
+  - **sqlglot**, over sqlparse and pglast. Its qualifier resolves every column against the role's manifest, through CTEs and subqueries (`mcp_server/policy/sql_validator.py`). sqlparse describes itself as a non-validating parser. pglast gives PostgreSQL's raw parse nodes, with no such resolution.
+  - **OpenAI's models**, over a Claude model or a self-hosted open-weight one:
+    - One API gives three price points, and its Structured Outputs hold each step to its schema (`agent/llm/openai_client.py`).
+    - Claude labelled the answers, so it could not also be tested (D201).
+    - Fargate has no GPU for an open-weight model.
+  - **Next.js**, over a single-page app, Streamlit or Gradio:
+    - A server of the app's own holds the sealed session, so the token is never readable in the browser (D247).
+    - Each page renders per request, with a fresh nonce (D245, D246).
+    - Streamlit and Gradio draw their own front end, which the app could not hold to its policy.
+  - **Langfuse**, over Langfuse Cloud, LangSmith, Phoenix or Jaeger. It is open source and runs here, so the traces stay local (D209). It shows each model call's tokens and cost, which a general tracer such as Jaeger does not.
+  - **ECS Fargate**, over Lambda or Kubernetes on EKS:
+    - Fargate runs the images that Compose builds, from the same Dockerfiles (D276), as the long-running servers they are.
+    - Lambda would need an adapter for each server, and would reset the in-memory quotas (D135).
+    - An EKS cluster bills for its control plane by the hour.
+  - **The tools.**
+    - uv locks and installs every service and manages Python itself (D1, D2).
+    - Vitest runs TypeScript and ES modules as they are, with Jest's API.
+    - Playwright, over Cypress. Cypress strips a site's content security policy by default and does not support a second tab. The end-to-end tests check both: no CSP violation, and a trace opening in a new tab (`web/e2e/web.spec.ts`).
+- **Alternatives:**
+  - keeping the page's rows to the reasons the log had recorded, as D333 first had them;
+  - writing these reasons as if they had been weighed at the time.
+- **Why:**
+  - The owner expects to be asked why each part was chosen, and asked for answers that hold up (2026-12-07).
+  - This entry is dated and says that the reasons came after the choices, so the log never claims an alternative was weighed when it was not. The page's lead says "the usual alternatives", not "what it was weighed against".
+  - What the rows say of other tools follows those tools' own documentation as this was written.

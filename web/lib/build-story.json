@@ -222,13 +222,29 @@
     {
       "layer": "Database",
       "chose": "PostgreSQL, the same major version in Docker locally and on Amazon RDS",
-      "over": "A document store, or a different engine in the cloud",
-      "because": "Text-to-SQL is the product, and SQL parses into a tree that can be checked against an allowlist before it runs. The guarantees then live in the database itself: each role logs in as its own user, granted only its masked views, so no prompt can switch masking off.",
+      "over": "A document store such as MongoDB; SQLite or DuckDB; a cloud warehouse such as Snowflake or BigQuery",
+      "because": "Claims data is relational: patients, encounters, claims and their lines, joined by keys, and the questions are joins and aggregates. SQL has a formal grammar, so the policy server can parse each query into a tree and check it before it runs, and it is the query language models know best. The access rules live in the database's own login roles and grants, which embedded engines such as SQLite and DuckDB do not have. The data fits one server, so a warehouse would add cost and an account for nothing.",
       "records": [
         {
           "id": 4,
           "title": "PostgreSQL 17.12, pinned by digest and bound to localhost"
         },
+        {
+          "id": 15,
+          "title": "An allowlist validator that executes the regenerated syntax tree"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
+        }
+      ]
+    },
+    {
+      "layer": "Access rules",
+      "chose": "A login per role, granted only its own masked views, and a sales cube suppressed before it is published",
+      "over": "Row-level security, or masking in the application's code",
+      "because": "The rules are about columns and small groups, not rows: an analyst sees patient keys but no initials, and sales sees only summary tables. Views mask columns and swap in each role's own keys, and the cube publishes no count small enough to single anyone out. All of it lives in the database, so no prompt, jailbreak or bug in the agent can switch it off.",
+      "records": [
         {
           "id": 12,
           "title": "Separate login roles instead of `SET ROLE`"
@@ -236,30 +252,74 @@
         {
           "id": 41,
           "title": "Twelve role views over the mart, with keys swapped in by primary-key joins"
+        },
+        {
+          "id": 13,
+          "title": "A pre-suppressed sales cube (owner's choice)"
+        }
+      ]
+    },
+    {
+      "layer": "Retrieval",
+      "chose": "The role's schema and metric catalog in one cached prompt prefix, and tools for everything else",
+      "over": "A vector database and retrieval (RAG)",
+      "because": "There are no documents to search. The agent needs the schema and the metric definitions, and a role's whole catalog fits at the start of one prompt, which the provider caches from one question to the next. A vector store would be one more service to run and secure, and a retrieval miss would hide a table the model needed.",
+      "records": [
+        {
+          "id": 133,
+          "title": "One byte-stable prefix per role, without `prompt_cache_key`"
+        },
+        {
+          "id": 49,
+          "title": "Metrics compile from one YAML file to SQL on the caller's own views"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     },
     {
       "layer": "Agent",
-      "chose": "A LangGraph state graph, served by FastAPI",
-      "over": "A tool-calling loop, in which the model that reads results also picks the next call",
-      "because": "Each step is a node with its own tests, and the planner never sees data. Text injected into a result can change only the wording of one answer, which the filters check; it can never start a query.",
+      "chose": "A LangGraph state graph: classify, plan, query, check and answer, each a node",
+      "over": "A tool-calling loop; multi-agent frameworks such as CrewAI or AutoGen; the OpenAI Agents SDK",
+      "because": "The graph fixes the steps and the order they run in. A model's output chooses only among the paths drawn for it and never calls a tool on its own, and each node is tested by itself. The planner never sees data, and the model that reads rows has no tools, so text injected into a result can change only the wording of one answer. Loop-based and multi-agent frameworks are built around the model choosing the next step, which is exactly what this design rules out.",
       "records": [
         {
           "id": 123,
           "title": "The planner never sees data, and the model that sees data has no tools"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
+        }
+      ]
+    },
+    {
+      "layer": "Agent's API",
+      "chose": "FastAPI, served by uvicorn like the policy server",
+      "over": "Flask or Django",
+      "because": "Every request waits on models and on the policy server. FastAPI is asynchronous throughout, as LangGraph's nodes, OpenAI's client and the MCP client are, and Pydantic models check each request and shape each response. Django brings an ORM and an admin to a service that has no database of its own. Flask, built on synchronous WSGI, would hold a worker for each request while a model thinks.",
+      "records": [
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     },
     {
       "layer": "Tool boundary",
       "chose": "An MCP server on the official Python SDK, called with the user's own token",
-      "over": "Tools as functions inside the agent, or an archived adapter pinned to the old SDK",
-      "because": "The same governed tools serve any MCP client, and the policy stays outside the agent. The agent holds no credential that reads data, so the server judges every call by the user's role.",
+      "over": "Tools as functions inside the agent; a REST API of its own; an archived adapter pinned to the old SDK",
+      "because": "MCP is the standard way for an agent to discover and call tools, so the same governed server works from this agent, from MCP Inspector or from another client, with typed inputs and outputs. A REST API would need its own tool descriptions for every client. The policy stays outside the agent, behind the user's own token: the agent holds no credential that reads data, so the server judges every call by the user's role.",
       "records": [
         {
           "id": 19,
           "title": "MCP Python SDK 2.3.0, and a correction to the spec"
+        },
+        {
+          "id": 78,
+          "title": "Stateless Streamable HTTP with JSON responses"
         },
         {
           "id": 125,
@@ -270,8 +330,8 @@
     {
       "layer": "SQL checks",
       "chose": "sqlglot, pinned exactly: each query is parsed, checked against an allowlist, and its regenerated tree is what runs",
-      "over": "A keyword denylist, or running the text the model wrote",
-      "because": "A denylist misses what nobody thought of. Running the submitted text risks a parser differential, where what was checked is not what runs. The exact pin keeps the tests true of the parser that ships.",
+      "over": "A keyword denylist; sqlparse; pglast; running the text the model wrote",
+      "because": "A denylist misses what nobody thought of. sqlparse is, by its own description, a non-validating parser. pglast wraps PostgreSQL's own parser but stops at raw parse nodes, while sqlglot's qualifier resolves every column, through CTEs and subqueries, against the role's manifest. Running the submitted text would risk a parser differential, so the database runs only the SQL regenerated from the checked tree. The exact pin keeps the tests true of the parser that ships.",
       "records": [
         {
           "id": 15,
@@ -280,34 +340,54 @@
         {
           "id": 117,
           "title": "Exact pins for the policy's libraries, declared direct dependencies, and a hook inside its time budget"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     },
     {
       "layer": "Models",
       "chose": "OpenAI models at a low, a middle and a high price point",
-      "over": "A further model from another provider",
-      "because": "Different price points are what routing and the accuracy-against-cost comparison measure. One provider keeps one client, one price table and one spend ledger, and Claude, which labelled the benchmark's answers, would have been scored by its own labeller.",
+      "over": "A Claude model; an open-weight model the project would host",
+      "because": "One family gave three price points behind one API, with Structured Outputs to hold each step to a schema. Routing and the accuracy-against-cost comparison could then be measured within a small budget, with one client, one price table and one spend ledger. Claude labelled the benchmark's answers, so it could not also be a model under test. An open-weight model would need a GPU host, and Fargate has none.",
       "records": [
         {
           "id": 201,
           "title": "OpenAI only: no fourth model"
+        },
+        {
+          "id": 122,
+          "title": "One model for every call in Phase 3, with effort and output caps set"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     },
     {
       "layer": "Web",
-      "chose": "Next.js with React and strict TypeScript, every page rendered on the server, the session sealed in an encrypted cookie",
-      "over": "A server-side session store, or a signed cookie the browser could read",
-      "because": "The user's token never reaches the browser in a readable form, and no shared store is needed beside one container per service. Rendering per request gives each page a fresh nonce for its scripts.",
+      "chose": "Next.js with React and strict TypeScript, rendering on the server, the session sealed in an encrypted cookie",
+      "over": "A single-page app that calls the agent from the browser; Streamlit or Gradio; a server-side session store",
+      "because": "The user's token must never be readable in the browser, so a server of the app's own stands between the browser and the agent. Next.js gives that server and the React pages in one app and one container. Every page renders per request, so each gets a fresh nonce for a strict content security policy. Streamlit or Gradio would have been quicker for a demo, but they draw their own front end, which the app could not hold to that policy.",
       "records": [
+        {
+          "id": 244,
+          "title": "Next.js 16.5, its `proxy.ts` for the headers (W1)"
+        },
+        {
+          "id": 246,
+          "title": "Every page renders per request (W3)"
+        },
         {
           "id": 247,
           "title": "The session: a sealed cookie, nothing in clear (W4)"
         },
         {
-          "id": 246,
-          "title": "Every page renders per request (W3)"
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     },
@@ -342,8 +422,8 @@
     {
       "layer": "Observability",
       "chose": "OpenTelemetry traces in Langfuse, self-hosted beside the database and apart from it",
-      "over": "Langfuse Cloud, or another tracer such as Arize Phoenix or Jaeger",
-      "because": "A trace is a copy of the data, so it stays on the machine that holds the data; the cloud service would send every question and query to a third party. Langfuse reads OpenTelemetry's attributes, so one tracing system covers every step.",
+      "over": "Langfuse Cloud; LangSmith; Arize Phoenix or Jaeger",
+      "because": "A trace is a copy of the data, so it stays on the machine that holds the data, where a hosted service such as Langfuse Cloud or LangSmith would receive every question and query. Langfuse is open source and runs in Docker at no cost. It reads OpenTelemetry's attributes, so one tracing system covers every step, and it shows each model call's tokens and cost, which Jaeger has no view of.",
       "records": [
         {
           "id": 209,
@@ -352,15 +432,23 @@
         {
           "id": 211,
           "title": "Langfuse reads OpenTelemetry attributes, copied onto every span"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     },
     {
       "layer": "Cloud",
       "chose": "AWS, all in Terraform: ECS Fargate for the services, RDS for PostgreSQL, Cognito for the login",
-      "over": "Aurora Serverless, a NAT gateway, or an outside login provider",
-      "because": "The stack is created for a demo and destroyed after, so it is code from the start, and nothing in it bills by the hour without need. RDS runs the same PostgreSQL major as the local stack, and Cognito needs no second account or hand-registered app.",
+      "over": "Lambda; Kubernetes on EKS; Aurora Serverless; a NAT gateway; an outside login provider",
+      "because": "Fargate runs the images Compose builds, as the long-running servers they are. Lambda would need an adapter for each, and would reset the in-memory quotas, and a Kubernetes cluster bills for its control plane before any service runs. The stack lives for a demo and is destroyed after, so it is code from the start: CI runs Terraform's plan, and nothing in it bills by the hour without need. RDS runs the local stack's PostgreSQL major, and Cognito needs no second account.",
       "records": [
+        {
+          "id": 262,
+          "title": "The Terraform plan is a job of its own (C1)"
+        },
         {
           "id": 284,
           "title": "Tasks in public subnets, the database in private ones with no route out, and no NAT gateway (I5)"
@@ -372,6 +460,10 @@
         {
           "id": 202,
           "title": "Amazon Cognito for the login (Phase 7)"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     },
@@ -390,12 +482,24 @@
     {
       "layer": "Tooling",
       "chose": "One uv project with ruff, strict mypy and pytest; Vitest and Playwright for the web",
-      "over": "A uv workspace with one package per service",
-      "because": "One lockfile and one set of quality gates. At this size a workspace adds ceremony without benefit.",
+      "over": "pip with requirements files, or Poetry; Jest; Cypress",
+      "because": "uv resolves, locks and installs fast and manages Python itself, so one lockfile and one set of quality gates cover every service. Vitest runs TypeScript and ES modules as they are, with Jest's API. Playwright drives a real browser that keeps the site's own security policy and follows a link into a new tab; Cypress runs inside the page, strips that policy by default, and does not support a second tab.",
       "records": [
         {
           "id": 1,
           "title": "One flat uv project"
+        },
+        {
+          "id": 2,
+          "title": "Python 3.12 managed by uv"
+        },
+        {
+          "id": 257,
+          "title": "The e2e runs against a mock, and can run against the stack (W14)"
+        },
+        {
+          "id": 337,
+          "title": "The stack's reasons, written down after the fact for the choices the spec made"
         }
       ]
     }

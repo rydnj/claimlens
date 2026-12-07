@@ -471,7 +471,7 @@ export default function HowItsBuiltPage() {
           <section id="stack" className={`card ${styles.section}`} aria-labelledby="stack-title">
             <h2 id="stack-title">Why this stack</h2>
             <p className="sub">
-              Each choice, what it was weighed against and why, with the logged decisions behind it.
+              Each choice, the usual alternatives, and why this one fits, with the logged decisions behind it.
             </p>
             <ul className={styles.choices}>
               {STORY.stack.map((choice) => (
