@@ -71,7 +71,7 @@ Only you can do these. They are listed in the order they block the build.
 
 ### Phase 7 (web app, pipeline, deployment)
 
-- [ ] **AWS:** create the account access and an AWS Budgets alert at a limit you choose, before anything else is created. The budget exists (2026-12-04); use an administrator user with MFA, not the root user, for everything after.
+- [ ] **AWS:** create the account access and an AWS Budgets alert at a limit you choose, before anything else is created. The budget exists (2026-12-04); use an administrator IAM user with MFA, not the root user, for everything after, and never AWS Organizations, which would end the account's Free Tier credits (D338).
 - [x] **Identity provider:** Amazon Cognito, your choice on 2026-12-04 (D202). It lives in the AWS account, and Terraform creates the user pool and the app, so there is no second account to make. It replaces the local dev token issuer.
 - [ ] **GitHub:** create the public repository and connect GitHub Actions to AWS through OIDC, with no stored access keys. The repository exists (`rydnj/claimlens`, MIT licence, D203). For CI:
   - apply `infra/bootstrap/` ([docs/DEPLOY.md](DEPLOY.md)), then set the repository variable `AWS_ROLE_ARN` to the role it creates;
@@ -181,6 +181,7 @@ Done when the web app works per role, the pipeline is green, a deliberately leak
   - a switch between the two climates, kept in a cookie and drawn by the server; the owner's damask on the ground and in the case; and a rubric colour beside the signals and gold (docs/DESIGN.md, D334 to D336);
   - the decisions, D224 to D337.
 - **Merged** into `main` through [pull request #1](https://github.com/rydnj/claimlens/pull/1), with the owner's go-ahead on 2026-12-07, once its CI was green. `main` was fast-forwarded, as for the earlier phases, so the commits that `results/` cites keep their hashes.
+- **Before the deploy (2026-12-09):** the runbook's sign-in is an IAM user with `aws login`, not IAM Identity Center, so the account never joins AWS Organizations and keeps its Free Tier credits (D338).
 - **Left:** the smoke in CI, which runs on pull requests and on pushes to `main` once the GitHub secret is set; then the deploy, demo and destroy.
 
 ### Phase 8: README, video and defense

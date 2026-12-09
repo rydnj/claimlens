@@ -2,7 +2,7 @@
 Terraform's outputs, and handing a secret to the AWS CLI in a file.
 
 Commands run from the repository's root with the caller's environment, so the AWS CLI
-uses the owner's SSO profile (AWS_PROFILE, docs/DEPLOY.md step 1). Every AWS call names
+uses the owner's profile (AWS_PROFILE, docs/DEPLOY.md step 1). Every AWS call names
 the region, us-east-1, as the stack does.
 """
 

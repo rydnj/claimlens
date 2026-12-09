@@ -13,9 +13,9 @@ Browser --HTTPS--> CloudFront --HTTP + secret header--> load balancer (CloudFron
 - **What stays after destroy, on purpose:** the bootstrap (step 2): the state bucket, GitHub's OIDC provider and CI's read-only role.
 - **Commands** are PowerShell, run from the repository's root.
 
-## 1. Install the tools and set up SSO
+## 1. Install the tools and sign in
 
-1. Install the AWS CLI v2, Terraform 1.10 or later, Docker Desktop and GitHub's CLI, with winget or from each maker's page:
+1. Install the AWS CLI v2 (a version that has `aws login`), Terraform 1.10 or later, Docker Desktop and GitHub's CLI, with winget or from each maker's page:
 
    ```powershell
    winget install --exact --id Amazon.AWSCLI
@@ -33,12 +33,29 @@ Browser --HTTPS--> CloudFront --HTTP + secret header--> load balancer (CloudFron
    winget install --exact --id GitHub.cli
    ```
 
-2. Check that an AWS Budgets alert exists at a limit you chose (SPEC asks for it before anything else).
-3. In IAM Identity Center, create a user for yourself with MFA, and give it the `AdministratorAccess` permission set on your account. Never create access keys.
-4. Set up the CLI's SSO profile, named `claimlens`, then use it in this shell:
+2. Check the account's plan and credits, under Billing and Cost Management, Credits. AWS says its free plan covers select services only, without listing each one; if an apply stops because a service needs the paid plan, upgrade then, as remaining credits carry over (AWS Free Tier FAQ). Never join AWS Organizations from this account, which also rules out IAM Identity Center: a free plan account that joins is upgraded to the paid plan and can no longer use its credits (AWS Free Tier terms, D338).
+3. Check that an AWS Budgets alert exists at a limit you chose (SPEC asks for it before anything else).
+4. Lock the root user: give it an MFA device, never create its access keys, and keep it for billing and account settings.
+5. In IAM, create an administrator user for yourself: console access, the `AdministratorAccess` policy attached directly, and an MFA device. Sign out of root and sign in as it, from the sign-in URL on the IAM dashboard. Never create access keys.
+6. Sign the CLI in as that user with `aws login`, into a profile named `claimlens-login`. A browser tab opens for the sign-in:
 
    ```powershell
-   aws configure sso
+   aws configure set region us-east-1 --profile claimlens-login
+   ```
+
+   ```powershell
+   aws login --profile claimlens-login
+   ```
+
+   Its credentials are short-lived and renew themselves for up to 12 hours (AWS SDKs and Tools Reference Guide, "Login with console credentials"). After that, run `aws login --profile claimlens-login` again.
+7. Terraform's AWS provider is built on the AWS SDK for Go v2, which that guide lists as not reading these credentials. So a second profile, `claimlens`, hands them over through `credential_process`, and every later command, Terraform's included, uses it:
+
+   ```powershell
+   aws configure set region us-east-1 --profile claimlens
+   ```
+
+   ```powershell
+   aws configure set credential_process "aws configure export-credentials --profile claimlens-login --format process" --profile claimlens
    ```
 
    ```powershell
@@ -46,14 +63,10 @@ Browser --HTTPS--> CloudFront --HTTP + secret header--> load balancer (CloudFron
    ```
 
    ```powershell
-   aws sso login
-   ```
-
-   ```powershell
    aws sts get-caller-identity
    ```
 
-   Every later command, Terraform's included, uses that profile. When the session expires, run `aws sso login` again.
+   It shows your administrator user's ARN. Set `AWS_PROFILE` again in every new shell.
 
 ## 2. Apply the bootstrap and initialise the backend
 
