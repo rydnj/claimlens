@@ -21,7 +21,7 @@ terraform {
 }
 
 provider "aws" {
-  region = "us-east-1"
+  region = "us-east-2"
 
   default_tags {
     tags = {
@@ -202,7 +202,7 @@ data "aws_iam_policy_document" "plan" {
       "secretsmanager:DescribeSecret",
       "secretsmanager:GetResourcePolicy",
     ]
-    resources = ["arn:aws:secretsmanager:us-east-1:${local.account_id}:secret:claimlens/*"]
+    resources = ["arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:claimlens/*"]
   }
 
   statement {
@@ -213,7 +213,7 @@ data "aws_iam_policy_document" "plan" {
       "ecr:GetRepositoryPolicy",
       "ecr:ListTagsForResource",
     ]
-    resources = ["arn:aws:ecr:us-east-1:${local.account_id}:repository/claimlens/*"]
+    resources = ["arn:aws:ecr:us-east-2:${local.account_id}:repository/claimlens/*"]
   }
 
   statement {

@@ -50,7 +50,7 @@ data "aws_availability_zones" "available" {
 }
 
 locals {
-  region     = "us-east-1"
+  region     = "us-east-2"
   account_id = data.aws_caller_identity.current.account_id
   zones      = slice(data.aws_availability_zones.available.names, 0, 2)
   vpc_cidr   = "10.40.0.0/16"

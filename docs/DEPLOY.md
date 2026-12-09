@@ -33,14 +33,13 @@ Browser --HTTPS--> CloudFront --HTTP + secret header--> load balancer (CloudFron
    winget install --exact --id GitHub.cli
    ```
 
-2. Check the account's plan and credits, under Billing and Cost Management, Credits. AWS says its free plan covers select services only, without listing each one; if an apply stops because a service needs the paid plan, upgrade then, as remaining credits carry over (AWS Free Tier FAQ). Never join AWS Organizations from this account, which also rules out IAM Identity Center: a free plan account that joins is upgraded to the paid plan and can no longer use its credits (AWS Free Tier terms, D338).
-3. Check that an AWS Budgets alert exists at a limit you chose (SPEC asks for it before anything else).
-4. Lock the root user: give it an MFA device, never create its access keys, and keep it for billing and account settings.
-5. In IAM, create an administrator user for yourself: console access, the `AdministratorAccess` policy attached directly, and an MFA device. Sign out of root and sign in as it, from the sign-in URL on the IAM dashboard. Never create access keys.
-6. Sign the CLI in as that user with `aws login`, into a profile named `claimlens-login`. A browser tab opens for the sign-in:
+2. Know your account. An account made through AWS's sign-up since September 2026 comes as a *project*: one AWS account in an organization AWS sets up, tied to one Region chosen from your contact address (`us-east-2` in the US). You sign in with Google, Apple, GitHub or Amazon, and the console and the CLI act through a role in the project's account. The stack deploys to the project's Region, `us-east-2` (D338).
+3. Keep the free plan's credits: check the balance and expiry in AWS Settings or Billing and Cost Management, and do not add a payment method, upgrade the plan or activate advanced features until you mean to. Check that an AWS Budgets alert exists at a limit you chose (SPEC asks for it before anything else).
+4. Never create access keys. For an older account without projects, sign in as an IAM administrator user with MFA instead, and never join AWS Organizations: a free plan account that joins is upgraded to the paid plan and can no longer use its credits (AWS Free Tier terms).
+5. Sign the CLI in to the project with `aws login` (AWS CLI 2.32.0 or later), into a profile named `claimlens-login`. A browser tab opens for the sign-in:
 
    ```powershell
-   aws configure set region us-east-1 --profile claimlens-login
+   aws configure set region us-east-2 --profile claimlens-login
    ```
 
    ```powershell
@@ -48,10 +47,10 @@ Browser --HTTPS--> CloudFront --HTTP + secret header--> load balancer (CloudFron
    ```
 
    Its credentials are short-lived and renew themselves for up to 12 hours (AWS SDKs and Tools Reference Guide, "Login with console credentials"). After that, run `aws login --profile claimlens-login` again.
-7. Terraform's AWS provider is built on the AWS SDK for Go v2, which that guide lists as not reading these credentials. So a second profile, `claimlens`, hands them over through `credential_process`, and every later command, Terraform's included, uses it:
+6. Terraform's AWS provider is built on the AWS SDK for Go v2, which that guide lists as not reading these credentials. So a second profile, `claimlens`, hands them over through `credential_process`, and every later command, Terraform's included, uses it:
 
    ```powershell
-   aws configure set region us-east-1 --profile claimlens
+   aws configure set region us-east-2 --profile claimlens
    ```
 
    ```powershell
@@ -66,7 +65,7 @@ Browser --HTTPS--> CloudFront --HTTP + secret header--> load balancer (CloudFron
    aws sts get-caller-identity
    ```
 
-   It shows your administrator user's ARN. Set `AWS_PROFILE` again in every new shell.
+   It shows an assumed role in the project's account. Set `AWS_PROFILE` again in every new shell.
 
 ## 2. Apply the bootstrap and initialise the backend
 
@@ -276,7 +275,7 @@ Read the list before answering `yes`: everything in the stack goes, and nothing 
 The next day:
 
 - **Billing:** Billing and Cost Management, Bills, this month by service. Charges should stop at the destroy's hour.
-- **Leftovers:** Resource Groups, Tag Editor, in us-east-1 and global, for the tag `Project = claimlens`: only the bootstrap's resources should remain. Also look for what SPEC names: Elastic IP addresses and RDS snapshots (there should be none), and log groups under `/claimlens/` and `/aws/rds/instance/claimlens/`.
+- **Leftovers:** Resource Groups, Tag Editor, in us-east-2 and global, for the tag `Project = claimlens`: only the bootstrap's resources should remain. Also look for what SPEC names: Elastic IP addresses and RDS snapshots (there should be none), and log groups under `/claimlens/` and `/aws/rds/instance/claimlens/`.
 - **Secrets Manager:** the secret RDS made for the master password (`rds!db-...`) goes with the instance; check that it is gone or scheduled for deletion.
 
 The deployed ledger goes with the destroy, and the local ledger never saw what it spent: at most $0.25 for each UTC day the deployment was up. The next deploy counts those days in `$earlierDays` (step 3). Local runs do not, so until the local ledger can take in what a deployment spent, the OpenAI project's own budget is the backstop for that difference.

@@ -22,16 +22,16 @@ import pytest
 from scripts.aws import common, demo_users, load_database, push_images, upload_secrets
 
 COMMIT = "0123abcd" * 5
-REGISTRY = "123456789012.dkr.ecr.us-east-1.amazonaws.com"
+REGISTRY = "123456789012.dkr.ecr.us-east-2.amazonaws.com"
 URLS = {name: f"{REGISTRY}/claimlens/{name}" for name in ("web", "agent", "mcp", "loader")}
 ECR_TOKEN = "ecr-login-token-that-must-stay-hidden"
 OPENAI_KEY = "sk-proj-test-key-that-must-stay-hidden-0000"
 FINGERPRINT_KEY = "ab" * 32
-POOL = "us-east-1_TESTPOOL"
-TASK_ARN = "arn:aws:ecs:us-east-1:123456789012:task/claimlens/0f1e2d3c4b5a"
+POOL = "us-east-2_TESTPOOL"
+TASK_ARN = "arn:aws:ecs:us-east-2:123456789012:task/claimlens/0f1e2d3c4b5a"
 LOADER_TASK = {
     "cluster": "claimlens",
-    "task_definition": "arn:aws:ecs:us-east-1:123456789012:task-definition/claimlens-loader:3",
+    "task_definition": "arn:aws:ecs:us-east-2:123456789012:task-definition/claimlens-loader:3",
     "launch_type": "FARGATE",
     "network_configuration": {
         "awsvpcConfiguration": {
@@ -400,7 +400,7 @@ def test_load_database_uploads_the_dump_runs_the_loader_and_waits(
             "s3://claimlens-dump-test/claimlens.dump",
             "--only-show-errors",
             "--region",
-            "us-east-1",
+            "us-east-2",
         ]
     ]
     (run_task,) = loader.commands("aws", "ecs", "run-task")
@@ -519,7 +519,7 @@ def test_demo_users_get_random_passwords_printed_once_and_never_on_a_command_lin
             "--message-action",
             "SUPPRESS",
             "--region",
-            "us-east-1",
+            "us-east-2",
             "--output",
             "json",
         ]
@@ -537,7 +537,7 @@ def test_demo_users_get_random_passwords_printed_once_and_never_on_a_command_lin
             "--group-name",
             role,
             "--region",
-            "us-east-1",
+            "us-east-2",
             "--output",
             "json",
         ]
@@ -607,7 +607,7 @@ def test_demo_users_recreate_gives_one_role_a_new_subject(
             "--username",
             "demo-analyst",
             "--region",
-            "us-east-1",
+            "us-east-2",
             "--output",
             "json",
         ]

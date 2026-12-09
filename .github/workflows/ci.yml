@@ -291,7 +291,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: us-east-1
+          aws-region: us-east-2
           # The plan prints ARNs, which hold the account number, and this log is public.
           mask-aws-account-id: true
       - name: Plan the stack, without taking the state lock

@@ -3,6 +3,6 @@
 # number, so it is passed on the command line rather than kept in this public file
 # (docs/DEPLOY.md, step 2).
 key          = "claimlens/terraform.tfstate"
-region       = "us-east-1"
+region       = "us-east-2"
 use_lockfile = true
 encrypt      = true

@@ -13,7 +13,7 @@ output "backend_config" {
   value = {
     bucket       = aws_s3_bucket.state.bucket
     key          = local.state_key
-    region       = "us-east-1"
+    region       = "us-east-2"
     use_lockfile = true
     encrypt      = true
   }

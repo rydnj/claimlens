@@ -3,7 +3,7 @@ Terraform's outputs, and handing a secret to the AWS CLI in a file.
 
 Commands run from the repository's root with the caller's environment, so the AWS CLI
 uses the owner's profile (AWS_PROFILE, docs/DEPLOY.md step 1). Every AWS call names
-the region, us-east-1, as the stack does.
+the region, us-east-2, as the stack does.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from typing import Any
 from scripts.private_files import restrict_to_owner, write_private
 
 ROOT = Path(__file__).resolve().parents[2]
-REGION = "us-east-1"
+REGION = "us-east-2"
 ERROR_TAIL = 800  # characters of a failed command's error output to show
 
 

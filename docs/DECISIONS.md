@@ -2914,13 +2914,17 @@ A fresh session reviewed the Phase 7 change, as SPEC.md's working pattern asks, 
   - This entry is dated and says that the reasons came after the choices, so the log never claims an alternative was weighed when it was not. The page's lead says "the usual alternatives", not "what it was weighed against".
   - What the rows say of other tools follows those tools' own documentation as this was written.
 
-### D338. The owner signs in as an IAM user through `aws login`, not through IAM Identity Center
-- **Choice:** docs/DEPLOY.md step 1 now has the owner create an IAM user with console access, MFA and `AdministratorAccess`, and sign the CLI in as it with `aws login`. The CLI's credentials are short-lived and renew themselves for up to 12 hours, so the account still never has a long-lived access key. Terraform's AWS provider is built on the AWS SDK for Go v2, which AWS's guide lists as not reading these credentials, so a second profile, `claimlens`, hands them over through `credential_process` (`aws configure export-credentials --format process`). Every command after step 1 is unchanged, and the deploy scripts call the AWS CLI (`scripts/aws/common.py`), which reads either profile.
+### D338. The owner's AWS account is a project in us-east-2, and the CLI signs in to it with `aws login`
+- **Choice:**
+  - The stack, its bootstrap, the deploy scripts and CI's plan move from us-east-1 to us-east-2. The owner's account came through AWS's project sign-up, which ties a project to one Region chosen from the contact address, and us-east-2 is that Region in the US (AWS Account Management guide, "Create a project").
+  - The CLI signs in to the project with `aws login`, whose credentials are short-lived and renew themselves for up to 12 hours, so the account never has a long-lived access key.
+  - Terraform's AWS provider is built on the AWS SDK for Go v2, which AWS's guide lists as not reading these credentials. A second profile, `claimlens`, hands them over through `credential_process` (`aws configure export-credentials --format process`), so every command after step 1 of docs/DEPLOY.md is as it was. The deploy scripts call the AWS CLI (`scripts/aws/common.py`), which reads either profile.
 - **Alternatives:**
-  - IAM Identity Center, as step 1 first had it. It reaches an AWS account through AWS Organizations;
-  - an IAM user with access keys, which are long-lived;
-  - the root user.
+  - keeping us-east-1, which AWS's pages do not say a project can use;
+  - IAM Identity Center, as step 1 first had it, which reaches an account through AWS Organizations;
+  - an IAM user, as this entry first had it on 2026-12-09, before the owner found the account was a project, which signs in as a role and needs no IAM user;
+  - access keys, which are long-lived.
 - **Why:**
-  - AWS's Free Tier terms say a free plan account that joins AWS Organizations is upgraded to the paid plan and can no longer use or earn its credits. The owner raised this on 2026-12-09, and AWS's Free Tier terms and FAQ confirm it.
-  - `aws login`, like Identity Center, gives the CLI short-lived credentials from a sign-in with MFA, and never an access key.
-  - The `credential_process` profile keeps the runbook's later steps as they were, `AWS_PROFILE = "claimlens"` included.
+  - Following the project's Region avoids depending on behaviour AWS does not document for projects, and nothing in the stack needs us-east-1: CloudFront serves its own certificate, and its origin-facing prefix list exists in every Region.
+  - AWS's Free Tier terms say a free plan account that joins AWS Organizations can no longer use its credits. A project is already in the organization AWS made for it, so step 1 tells the owner only what to leave alone: adding a payment method, upgrading the plan and activating advanced features.
+  - `aws login` gives the CLI short-lived credentials from the owner's own sign-in, and never an access key.
